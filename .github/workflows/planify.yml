@@ -124,8 +124,10 @@ jobs:
             "$rt_locale"
 
           test -f "$work_root/AppDir/share/gtk-4.0/emoji/ru.gresource"
+          test "$(ls -1 "$work_root/AppDir/share/gtk-4.0/emoji" | wc -l)" -eq 1
           test -f "$work_root/AppDir/share/locale/ru/LC_MESSAGES/gtk40.mo"
           test -f "$work_root/AppDir/share/locale/ru/LC_MESSAGES/libadwaita.mo"
+          test "$(find "$work_root/AppDir/share/locale" -mindepth 1 -maxdepth 1 ! -name 'ru' ! -name 'en*' | wc -l)" -eq 0
           test -f "$work_root/AppDir/share/glib-2.0/schemas/org.gtk.gtk4.Settings.FileChooser.gschema.xml"
           ! ls "$work_root/AppDir/lib"/libecal* "$work_root/AppDir/lib"/libgoa* >/dev/null 2>&1
 
