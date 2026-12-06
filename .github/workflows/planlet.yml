@@ -79,7 +79,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends \
             flatpak flatpak-builder dbus elfutils libglib2.0-bin \
-            librsvg2-common librsvg2-bin squashfs-tools zstd binutils curl python3
+            librsvg2-common librsvg2-bin squashfs-tools zstd zsync binutils curl python3
 
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak config --user --set extra-languages "ru"
@@ -134,15 +134,21 @@ jobs:
           curl -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o "$work_root/appimagetool.AppImage"
           chmod +x "$work_root/appimagetool.AppImage"
           (cd "$work_root" && ./appimagetool.AppImage --appimage-extract >/dev/null && mv squashfs-root appimagetool-root)
-          ARCH=x86_64 "$work_root/appimagetool-root/AppRun" --comp zstd \
-            "$work_root/AppDir" "$work_root/out/Planlet-x86_64.AppImage"
+          (cd "$work_root/out" && ARCH=x86_64 "$work_root/appimagetool-root/AppRun" --comp zstd \
+            -u "gh-releases-zsync|skyarse|Planlet|latest|Planlet-x86_64.AppImage.zsync" \
+            "$work_root/AppDir" "Planlet-x86_64.AppImage")
           chmod +x "$work_root/out/Planlet-x86_64.AppImage"
-          ls -lh "$work_root/out/Planlet-x86_64.AppImage" "$bundle"
+          test -f "$work_root/out/Planlet-x86_64.AppImage.zsync"
+          readelf -p .upd_info "$work_root/out/Planlet-x86_64.AppImage" | grep -Fq "gh-releases-zsync|skyarse|Planlet|latest|Planlet-x86_64.AppImage.zsync"
+          grep -Fq "Filename: Planlet-x86_64.AppImage" "$work_root/out/Planlet-x86_64.AppImage.zsync"
+          ls -lh "$work_root/out/Planlet-x86_64.AppImage" "$work_root/out/Planlet-x86_64.AppImage.zsync" "$bundle"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: appimage-x86_64
-          path: ${{ runner.temp }}/planlet-build/out/Planlet-x86_64.AppImage
+          path: |
+            ${{ runner.temp }}/planlet-build/out/Planlet-x86_64.AppImage
+            ${{ runner.temp }}/planlet-build/out/Planlet-x86_64.AppImage.zsync
           if-no-files-found: error
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
