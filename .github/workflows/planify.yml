@@ -129,7 +129,8 @@ jobs:
             --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
             "$work_root/repo" "$bundle" io.github.alainm23.planify.Devel "$channel"
 
-          meta=$(flatpak info --show-metadata "$bundle")
+          dbus-run-session -- flatpak install --user --no-related --no-deps -y "$bundle"
+          meta=$(flatpak info --user --show-metadata "io.github.alainm23.planify.Devel//$channel")
           grep -Fq "wayland" <<<"$meta"
           ! grep -Eq "org\.gnome\.evolution|org\.gnome\.OnlineAccounts" <<<"$meta"
           ls -lh "$bundle"
