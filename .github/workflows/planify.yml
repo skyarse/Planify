@@ -129,7 +129,7 @@ jobs:
           test -f "$work_root/AppDir/share/locale/ru/LC_MESSAGES/libadwaita.mo"
           test "$(find "$work_root/AppDir/share/locale" -mindepth 1 -maxdepth 1 ! -name 'ru' ! -name 'en*' | wc -l)" -eq 0
           test -f "$work_root/AppDir/share/glib-2.0/schemas/org.gtk.gtk4.Settings.FileChooser.gschema.xml"
-          ! ls "$work_root/AppDir/lib"/libecal* "$work_root/AppDir/lib"/libgoa* >/dev/null 2>&1
+          ! ls "$work_root/AppDir/lib"/libecal* "$work_root/AppDir/lib"/libgoa* "$work_root/AppDir/lib"/libgst* >/dev/null 2>&1
 
           curl -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o "$work_root/appimagetool.AppImage"
           chmod +x "$work_root/appimagetool.AppImage"
