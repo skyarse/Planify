@@ -14,35 +14,32 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  appimage:
+  tests:
     runs-on: ubuntu-24.04
     container:
       image: debian:trixie
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
 
-      - name: Install build and staging dependencies
+      - name: Build and run Rust and Meson unit tests
         run: |
+          set -euo pipefail
           export DEBIAN_FRONTEND=noninteractive
           apt-get update -qq
           apt-get install -y -qq --no-install-recommends \
             meson ninja-build valac rustc gcc g++ git pkg-config gettext \
-            desktop-file-utils appstream python3 binutils ca-certificates curl file \
+            desktop-file-utils appstream python3 ca-certificates \
             libglib2.0-dev-bin gobject-introspection libgirepository1.0-dev \
-            libgtk-4-dev libgtk-4-common libadwaita-1-dev libgee-0.8-dev libsqlite3-dev \
+            libgtk-4-dev libadwaita-1-dev libgee-0.8-dev libsqlite3-dev \
             libjson-glib-dev libsoup-3.0-dev libical-dev \
             libsecret-1-dev libspelling-1-dev libgtksourceview-5-dev \
-            libportal-dev libportal-gtk4-dev libicu-dev libxml2-dev \
-            librsvg2-bin adwaita-icon-theme libenchant-2-2 squashfs-tools zstd
+            libportal-dev libportal-gtk4-dev libicu-dev libxml2-dev
 
-      - name: Build, test, and package AppImage
-        run: |
-          set -euo pipefail
-          rm -rf /tmp/planify-src /tmp/build /tmp/destdir /tmp/AppDir /tmp/out
-          mkdir -p /tmp/planify-src /tmp/out
+          rm -rf /tmp/planify-src /tmp/build /tmp/destdir
+          mkdir -p /tmp/planify-src
           tar -xzf rust-preview/Planify-4.20-AppImage-source.tar.gz -C /tmp/planify-src
           src=/tmp/planify-src/rust-preview
 
@@ -61,37 +58,13 @@ jobs:
           ninja -C /tmp/build
 
           DESTDIR=/tmp/destdir ninja -C /tmp/build install
-          strip --strip-unneeded /tmp/destdir/usr/lib/libplanify.so.0.1 /tmp/destdir/usr/bin/* /tmp/destdir/usr/libexec/* 2>/dev/null || true
           glib-compile-schemas /tmp/destdir/usr/share/glib-2.0/schemas
 
           GSETTINGS_SCHEMA_DIR=/tmp/destdir/usr/share/glib-2.0/schemas \
           GSETTINGS_BACKEND=memory \
           meson test -C /tmp/build --suite core --suite cli --print-errorlogs
 
-          python3 "$src/build-aux/appimage/stage.py" \
-            /tmp/destdir/usr \
-            /usr/lib/x86_64-linux-gnu \
-            /tmp/AppDir
-
-          test -f /tmp/AppDir/share/gtk-4.0/emoji/ru.gresource
-          test -f /tmp/AppDir/share/locale/ru/LC_MESSAGES/gtk40.mo
-          test -f /tmp/AppDir/share/locale/ru/LC_MESSAGES/libadwaita.mo
-          ! ls /tmp/AppDir/lib/libecal* /tmp/AppDir/lib/libgoa* >/dev/null 2>&1
-
-          curl -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o /tmp/appimagetool.AppImage
-          chmod +x /tmp/appimagetool.AppImage
-          (cd /tmp && ./appimagetool.AppImage --appimage-extract >/dev/null && mv squashfs-root appimagetool-root)
-          ARCH=x86_64 /tmp/appimagetool-root/AppRun --comp zstd /tmp/AppDir /tmp/out/Planify-x86_64.AppImage
-          chmod +x /tmp/out/Planify-x86_64.AppImage
-          ls -lh /tmp/out/Planify-x86_64.AppImage
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: appimage-x86_64
-          path: /tmp/out/Planify-x86_64.AppImage
-          if-no-files-found: error
-
-  flatpak:
+  packages:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -99,21 +72,25 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build and verify Flatpak
+      - name: Build Flatpak and GNOME 50 AppImage
         shell: bash
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends flatpak flatpak-builder dbus elfutils libglib2.0-bin librsvg2-common
+          sudo apt-get install -y -qq --no-install-recommends \
+            flatpak flatpak-builder dbus elfutils libglib2.0-bin \
+            librsvg2-common librsvg2-bin squashfs-tools zstd binutils curl python3
+
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak config --user --set extra-languages "ru"
 
           channel=dev
           if [[ "$GITHUB_REF" == refs/heads/main ]]; then
             channel=stable
           fi
 
-          work_root="$RUNNER_TEMP/planify-flatpak"
-          mkdir -p "$work_root/src" "$work_root/bundle"
+          work_root="$RUNNER_TEMP/planify-build"
+          mkdir -p "$work_root/src" "$work_root/out"
           tar -xzf rust-preview/Planify-4.20-AppImage-source.tar.gz -C "$work_root/src"
           src="$work_root/src/rust-preview"
 
@@ -124,7 +101,10 @@ jobs:
             "$work_root/app" \
             "$src/build-aux/io.github.alainm23.planify.Devel.json"
 
-          bundle="$work_root/bundle/Planify-x86_64.flatpak"
+          # Ensure Russian GTK4/libadwaita catalogs are installed in the user GNOME 50 Locale runtime
+          flatpak install --user --or-update -y flathub org.gnome.Platform.Locale/x86_64/50 || true
+
+          bundle="$work_root/out/Planify-x86_64.flatpak"
           flatpak build-bundle --arch=x86_64 \
             --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
             "$work_root/repo" "$bundle" io.github.alainm23.planify.Devel "$channel"
@@ -133,17 +113,45 @@ jobs:
           meta=$(flatpak info --user --show-metadata "io.github.alainm23.planify.Devel//$channel")
           grep -Fq "wayland" <<<"$meta"
           ! grep -Eq "org\.gnome\.evolution|org\.gnome\.OnlineAccounts" <<<"$meta"
-          ls -lh "$bundle"
+
+          # Stage AppImage using the GNOME 50 runtime (GTK 4.22.5, GLIBC_2.38 max)
+          rt_files="$HOME/.local/share/flatpak/runtime/org.gnome.Platform/x86_64/50/active/files"
+          rt_locale="$HOME/.local/share/flatpak/runtime/org.gnome.Platform.Locale/x86_64/50/active/files"
+          python3 "$src/build-aux/appimage/stage.py" \
+            "$work_root/app/files" \
+            "$rt_files" \
+            "$work_root/AppDir" \
+            "$rt_locale"
+
+          test -f "$work_root/AppDir/share/gtk-4.0/emoji/ru.gresource"
+          test -f "$work_root/AppDir/share/locale/ru/LC_MESSAGES/gtk40.mo"
+          test -f "$work_root/AppDir/share/locale/ru/LC_MESSAGES/libadwaita.mo"
+          test -f "$work_root/AppDir/share/glib-2.0/schemas/org.gtk.gtk4.Settings.FileChooser.gschema.xml"
+          ! ls "$work_root/AppDir/lib"/libecal* "$work_root/AppDir/lib"/libgoa* >/dev/null 2>&1
+
+          curl -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o "$work_root/appimagetool.AppImage"
+          chmod +x "$work_root/appimagetool.AppImage"
+          (cd "$work_root" && ./appimagetool.AppImage --appimage-extract >/dev/null && mv squashfs-root appimagetool-root)
+          ARCH=x86_64 "$work_root/appimagetool-root/AppRun" --comp zstd \
+            "$work_root/AppDir" "$work_root/out/Planify-x86_64.AppImage"
+          chmod +x "$work_root/out/Planify-x86_64.AppImage"
+          ls -lh "$work_root/out/Planify-x86_64.AppImage" "$bundle"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: appimage-x86_64
+          path: ${{ runner.temp }}/planify-build/out/Planify-x86_64.AppImage
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: flatpak-x86_64
-          path: ${{ runner.temp }}/planify-flatpak/bundle/Planify-x86_64.flatpak
+          path: ${{ runner.temp }}/planify-build/out/Planify-x86_64.flatpak
           if-no-files-found: error
 
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [appimage, flatpak]
+    needs: [tests, packages]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
