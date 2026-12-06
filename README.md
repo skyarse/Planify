@@ -25,14 +25,14 @@
 
 ### AppImage
 
-Скачайте `Planlet-<version>-x86_64.AppImage`, сделайте файл исполняемым и запустите:
+Скачайте `Planlet-x86_64.AppImage`, сделайте файл исполняемым и запустите:
 
 ```sh
-chmod +x Planlet-*-x86_64.AppImage
-./Planlet-*-x86_64.AppImage
+chmod +x Planlet-x86_64.AppImage
+./Planlet-x86_64.AppImage
 ```
 
-AppImage хранит данные и настройки в изолированном профиле `~/.local/share/planlet` и `~/.config/planlet`, автоматически подхватывает оформление GTK 4 (`~/.config/gtk-4.0`) и при первом запуске переносит существующий профиль от прежних сборок `planify-rust-preview`.
+В AppImage встроена информация об обновлениях (`gh-releases-zsync` через `Planlet-x86_64.AppImage.zsync`), поэтому менеджеры вроде **Gear Lever** автоматически подхватывают обновления из GitHub Releases. AppImage хранит данные и настройки в изолированном профиле `~/.local/share/planlet` и `~/.config/planlet`, автоматически подхватывает оформление GTK 4 (`~/.config/gtk-4.0`) и при первом запуске переносит существующий профиль от прежних сборок `planify-rust-preview`.
 
 ### Flatpak
 

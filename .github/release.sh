@@ -27,13 +27,13 @@ if [[ -z "$release_tag" ]]; then
 fi
 
 ver="${release_tag#v}"
-appimage_asset="Planlet-${ver}-x86_64.AppImage"
+appimage_asset="Planlet-x86_64.AppImage"
+zsync_asset="Planlet-x86_64.AppImage.zsync"
 flatpak_asset="Planlet-${ver}-x86_64.flatpak"
 
-mv Planlet-x86_64.AppImage "$appimage_asset"
 mv Planlet-x86_64.flatpak "$flatpak_asset"
 chmod +x "$appimage_asset"
-sha256sum "$appimage_asset" "$flatpak_asset" > SHA256SUMS
+sha256sum "$appimage_asset" "$zsync_asset" "$flatpak_asset" > SHA256SUMS
 
 cat > release-notes.md <<EOF
 ## Planlet ${release_tag}
@@ -45,7 +45,7 @@ Built from commit \`${GITHUB_SHA}\`.
 SHA-256 checksums are in \`SHA256SUMS\`.
 EOF
 
-gh release create "$release_tag" "$appimage_asset" "$flatpak_asset" SHA256SUMS \
+gh release create "$release_tag" "$appimage_asset" "$zsync_asset" "$flatpak_asset" SHA256SUMS \
   --repo "$GITHUB_REPOSITORY" \
   --target "$GITHUB_SHA" \
   --title "Planlet ${release_tag}" \
