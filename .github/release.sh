@@ -6,31 +6,45 @@ release_tag=$(git tag --points-at "$GITHUB_SHA" | awk -v re="$version_pattern" '
 if [[ -n "$release_tag" ]] && gh release view "$release_tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
   exit 0
 fi
+
+base_version=$(tar -xOf rust-preview/Planify-4.20-AppImage-source.tar.gz rust-preview/meson.build \
+  | awk -F"'" '/version:/ {print $2; exit}')
+if [[ -z "$base_version" ]]; then
+  base_version="4.20.0"
+fi
+IFS=. read -r base_major base_minor base_patch <<< "$base_version"
+base_patch=${base_patch:-0}
+
 if [[ -z "$release_tag" ]]; then
-  previous_tag=$(git tag --merged "$GITHUB_SHA" --sort=-version:refname | awk -v re="$version_pattern" '$0 ~ re && !found++')
-  release_tag=v0.1.0
-  if [[ -n "$previous_tag" ]]; then
-    IFS=. read -r major minor patch <<< "${previous_tag#v}"
-    release_tag="v$major.$minor.$((patch + 1))"
+  previous_series_tag=$(git tag --merged "$GITHUB_SHA" --sort=-version:refname \
+    | awk -v prefix="v${base_major}.${base_minor}." 'index($0, prefix) == 1 {print; exit}')
+  if [[ -n "$previous_series_tag" ]]; then
+    IFS=. read -r major minor patch <<< "${previous_series_tag#v}"
+    release_tag="v${major}.${minor}.$((patch + 1))"
+  else
+    release_tag="v${base_major}.${base_minor}.${base_patch}"
   fi
 fi
 
-asset="plan-tasks-${release_tag#v}-x86_64.flatpak"
-mv plan-tasks-x86_64.flatpak "$asset"
-sha256sum "$asset" > SHA256SUMS
-if [[ "$release_tag" == v0.1.0 ]]; then
-  cat > release-notes.md <<'EOF'
-### Added
+ver="${release_tag#v}"
+appimage_asset="Planify-${ver}-x86_64.AppImage"
+flatpak_asset="Planify-${ver}-x86_64.flatpak"
 
-- Local projects, sections, tasks and subtasks with list and board views.
-- Search, labels, priorities, due dates, pinned tasks and basic recurrence.
-- Read-only CalDAV import from Baïkal into a local copy for offline viewing.
-- A Linux x86-64 Flatpak using KDE Platform 6.11.
+mv Planify-x86_64.AppImage "$appimage_asset"
+mv Planify-x86_64.flatpak "$flatpak_asset"
+chmod +x "$appimage_asset"
+sha256sum "$appimage_asset" "$flatpak_asset" > SHA256SUMS
 
+cat > release-notes.md <<EOF
+See the changes associated with this release.
+
+Built from commit \`${GITHUB_SHA}\`.
+
+SHA-256 checksums are in \`SHA256SUMS\`.
 EOF
-else
-  printf 'See the changes associated with this release.\n\n' > release-notes.md
-fi
-printf 'Built from commit `%s`.\n\nSHA-256 checksums are in `SHA256SUMS`.\n' "$GITHUB_SHA" >> release-notes.md
-gh release create "$release_tag" "$asset" SHA256SUMS --repo "$GITHUB_REPOSITORY" \
-  --target "$GITHUB_SHA" --title "Plan Tasks $release_tag" --notes-file release-notes.md
+
+gh release create "$release_tag" "$appimage_asset" "$flatpak_asset" SHA256SUMS \
+  --repo "$GITHUB_REPOSITORY" \
+  --target "$GITHUB_SHA" \
+  --title "Planify ${release_tag}" \
+  --notes-file release-notes.md

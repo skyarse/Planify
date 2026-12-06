@@ -1,0 +1,164 @@
+name: Planify
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  appimage:
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Install build and staging dependencies
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends \
+            meson ninja-build valac rustc gcc g++ git pkg-config gettext \
+            desktop-file-utils appstream python3 binutils ca-certificates curl file \
+            libglib2.0-dev-bin gobject-introspection libgirepository1.0-dev \
+            libgtk-4-dev libgtk-4-common libadwaita-1-dev libgee-0.8-dev libsqlite3-dev \
+            libjson-glib-dev libsoup-3.0-dev libical-dev \
+            libsecret-1-dev libspelling-1-dev libgtksourceview-5-dev \
+            libportal-dev libportal-gtk4-dev libicu-dev libxml2-dev \
+            librsvg2-bin adwaita-icon-theme libenchant-2-2 squashfs-tools zstd
+
+      - name: Build, test, and package AppImage
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/planify-src /tmp/build /tmp/destdir /tmp/AppDir /tmp/out
+          mkdir -p /tmp/planify-src /tmp/out
+          tar -xzf rust-preview/Planify-4.20-AppImage-source.tar.gz -C /tmp/planify-src
+          src=/tmp/planify-src/rust-preview
+
+          rustc --edition=2021 --test "$src/core/Utils/markdown_spans.rs" -o /tmp/test_markdown_spans
+          /tmp/test_markdown_spans
+
+          meson setup /tmp/build "$src" \
+            --prefix=/usr \
+            --libdir=lib \
+            --buildtype=release \
+            -Dprofile=development \
+            -Dportal=true \
+            -Devolution=false \
+            -Dgoa=false \
+            -Dspelling=enabled
+          ninja -C /tmp/build
+
+          DESTDIR=/tmp/destdir ninja -C /tmp/build install
+          strip --strip-unneeded /tmp/destdir/usr/lib/libplanify.so.0.1 /tmp/destdir/usr/bin/* /tmp/destdir/usr/libexec/* 2>/dev/null || true
+          glib-compile-schemas /tmp/destdir/usr/share/glib-2.0/schemas
+
+          GSETTINGS_SCHEMA_DIR=/tmp/destdir/usr/share/glib-2.0/schemas \
+          GSETTINGS_BACKEND=memory \
+          meson test -C /tmp/build --suite core --suite cli --print-errorlogs
+
+          python3 "$src/build-aux/appimage/stage.py" \
+            /tmp/destdir/usr \
+            /usr/lib/x86_64-linux-gnu \
+            /tmp/AppDir
+
+          test -f /tmp/AppDir/share/gtk-4.0/emoji/ru.gresource
+          test -f /tmp/AppDir/share/locale/ru/LC_MESSAGES/gtk40.mo
+          test -f /tmp/AppDir/share/locale/ru/LC_MESSAGES/libadwaita.mo
+          ! ls /tmp/AppDir/lib/libecal* /tmp/AppDir/lib/libgoa* >/dev/null 2>&1
+
+          curl -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o /tmp/appimagetool.AppImage
+          chmod +x /tmp/appimagetool.AppImage
+          (cd /tmp && ./appimagetool.AppImage --appimage-extract >/dev/null && mv squashfs-root appimagetool-root)
+          ARCH=x86_64 /tmp/appimagetool-root/AppRun --comp zstd /tmp/AppDir /tmp/out/Planify-x86_64.AppImage
+          chmod +x /tmp/out/Planify-x86_64.AppImage
+          ls -lh /tmp/out/Planify-x86_64.AppImage
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: appimage-x86_64
+          path: /tmp/out/Planify-x86_64.AppImage
+          if-no-files-found: error
+
+  flatpak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Build and verify Flatpak
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends flatpak flatpak-builder dbus elfutils libglib2.0-bin
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+          channel=dev
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            channel=stable
+          fi
+
+          work_root="$RUNNER_TEMP/planify-flatpak"
+          mkdir -p "$work_root/src" "$work_root/bundle"
+          tar -xzf rust-preview/Planify-4.20-AppImage-source.tar.gz -C "$work_root/src"
+          src="$work_root/src/rust-preview"
+
+          flatpak-builder --user --install-deps-from=flathub --disable-rofiles-fuse \
+            --state-dir="$work_root/state" \
+            --repo="$work_root/repo" \
+            --default-branch="$channel" \
+            "$work_root/app" \
+            "$src/build-aux/io.github.alainm23.planify.Devel.json"
+
+          bundle="$work_root/bundle/Planify-x86_64.flatpak"
+          flatpak build-bundle --arch=x86_64 \
+            --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+            "$work_root/repo" "$bundle" io.github.alainm23.planify.Devel "$channel"
+
+          meta=$(flatpak info --show-metadata "$bundle")
+          grep -Fq "wayland" <<<"$meta"
+          ! grep -Eq "org\.gnome\.evolution|org\.gnome\.OnlineAccounts" <<<"$meta"
+          ls -lh "$bundle"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: flatpak-x86_64
+          path: ${{ runner.temp }}/planify-flatpak/bundle/Planify-x86_64.flatpak
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [appimage, flatpak]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: appimage-x86_64
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: flatpak-x86_64
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/release.sh
