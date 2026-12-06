@@ -104,7 +104,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends flatpak flatpak-builder dbus elfutils libglib2.0-bin
+          sudo apt-get install -y -qq --no-install-recommends flatpak flatpak-builder dbus elfutils libglib2.0-bin librsvg2-common
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
           channel=dev
