@@ -1,4 +1,4 @@
-name: Planify
+name: Planlet
 
 on:
   push:
@@ -38,10 +38,10 @@ jobs:
             libsecret-1-dev libspelling-1-dev libgtksourceview-5-dev \
             libportal-dev libportal-gtk4-dev libicu-dev libxml2-dev
 
-          rm -rf /tmp/planify-src /tmp/build /tmp/destdir
-          mkdir -p /tmp/planify-src
-          tar -xzf rust-preview/Planify-4.20-AppImage-source.tar.gz -C /tmp/planify-src
-          src=/tmp/planify-src/rust-preview
+          rm -rf /tmp/planlet-src /tmp/build /tmp/destdir
+          mkdir -p /tmp/planlet-src
+          tar -xzf rust-preview/Planlet-source.tar.gz -C /tmp/planlet-src
+          src=/tmp/planlet-src/rust-preview
 
           rustc --edition=2021 --test "$src/core/Utils/markdown_spans.rs" -o /tmp/test_markdown_spans
           /tmp/test_markdown_spans
@@ -50,7 +50,7 @@ jobs:
             --prefix=/usr \
             --libdir=lib \
             --buildtype=release \
-            -Dprofile=development \
+            -Dprofile=default \
             -Dportal=true \
             -Devolution=false \
             -Dgoa=false \
@@ -89,9 +89,9 @@ jobs:
             channel=stable
           fi
 
-          work_root="$RUNNER_TEMP/planify-build"
+          work_root="$RUNNER_TEMP/planlet-build"
           mkdir -p "$work_root/src" "$work_root/out"
-          tar -xzf rust-preview/Planify-4.20-AppImage-source.tar.gz -C "$work_root/src"
+          tar -xzf rust-preview/Planlet-source.tar.gz -C "$work_root/src"
           src="$work_root/src/rust-preview"
 
           flatpak-builder --user --install-deps-from=flathub --disable-rofiles-fuse \
@@ -99,22 +99,20 @@ jobs:
             --repo="$work_root/repo" \
             --default-branch="$channel" \
             "$work_root/app" \
-            "$src/build-aux/io.github.alainm23.planify.Devel.json"
+            "$src/build-aux/io.github.skyarse.Planlet.json"
 
-          # Ensure Russian GTK4/libadwaita catalogs are installed in the user GNOME 50 Locale runtime
           flatpak install --user --or-update -y flathub org.gnome.Platform.Locale/x86_64/50 || true
 
-          bundle="$work_root/out/Planify-x86_64.flatpak"
+          bundle="$work_root/out/Planlet-x86_64.flatpak"
           flatpak build-bundle --arch=x86_64 \
             --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
-            "$work_root/repo" "$bundle" io.github.alainm23.planify.Devel "$channel"
+            "$work_root/repo" "$bundle" io.github.skyarse.Planlet "$channel"
 
           dbus-run-session -- flatpak install --user --no-related --no-deps -y "$bundle"
-          meta=$(flatpak info --user --show-metadata "io.github.alainm23.planify.Devel//$channel")
+          meta=$(flatpak info --user --show-metadata "io.github.skyarse.Planlet//$channel")
           grep -Fq "wayland" <<<"$meta"
           ! grep -Eq "org\.gnome\.evolution|org\.gnome\.OnlineAccounts" <<<"$meta"
 
-          # Stage AppImage using the GNOME 50 runtime (GTK 4.22.5, GLIBC_2.38 max)
           rt_files="$HOME/.local/share/flatpak/runtime/org.gnome.Platform/x86_64/50/active/files"
           rt_locale="$HOME/.local/share/flatpak/runtime/org.gnome.Platform.Locale/x86_64/50/active/files"
           python3 "$src/build-aux/appimage/stage.py" \
@@ -125,30 +123,32 @@ jobs:
 
           test -f "$work_root/AppDir/share/gtk-4.0/emoji/ru.gresource"
           test "$(ls -1 "$work_root/AppDir/share/gtk-4.0/emoji" | wc -l)" -eq 1
+          test -f "$work_root/AppDir/share/locale/ru/LC_MESSAGES/io.github.skyarse.Planlet.mo"
           test -f "$work_root/AppDir/share/locale/ru/LC_MESSAGES/gtk40.mo"
           test -f "$work_root/AppDir/share/locale/ru/LC_MESSAGES/libadwaita.mo"
           test "$(find "$work_root/AppDir/share/locale" -mindepth 1 -maxdepth 1 ! -name 'ru' ! -name 'en*' | wc -l)" -eq 0
           test -f "$work_root/AppDir/share/glib-2.0/schemas/org.gtk.gtk4.Settings.FileChooser.gschema.xml"
-          ! ls "$work_root/AppDir/lib"/libecal* "$work_root/AppDir/lib"/libgoa* "$work_root/AppDir/lib"/libgst* >/dev/null 2>&1
+          test -f "$work_root/AppDir/io.github.skyarse.Planlet.png"
+          ! ls "$work_root/AppDir/lib"/libecal* "$work_root/AppDir/lib"/libgoa* >/dev/null 2>&1
 
           curl -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o "$work_root/appimagetool.AppImage"
           chmod +x "$work_root/appimagetool.AppImage"
           (cd "$work_root" && ./appimagetool.AppImage --appimage-extract >/dev/null && mv squashfs-root appimagetool-root)
           ARCH=x86_64 "$work_root/appimagetool-root/AppRun" --comp zstd \
-            "$work_root/AppDir" "$work_root/out/Planify-x86_64.AppImage"
-          chmod +x "$work_root/out/Planify-x86_64.AppImage"
-          ls -lh "$work_root/out/Planify-x86_64.AppImage" "$bundle"
+            "$work_root/AppDir" "$work_root/out/Planlet-x86_64.AppImage"
+          chmod +x "$work_root/out/Planlet-x86_64.AppImage"
+          ls -lh "$work_root/out/Planlet-x86_64.AppImage" "$bundle"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: appimage-x86_64
-          path: ${{ runner.temp }}/planify-build/out/Planify-x86_64.AppImage
+          path: ${{ runner.temp }}/planlet-build/out/Planlet-x86_64.AppImage
           if-no-files-found: error
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: flatpak-x86_64
-          path: ${{ runner.temp }}/planify-build/out/Planify-x86_64.flatpak
+          path: ${{ runner.temp }}/planlet-build/out/Planlet-x86_64.flatpak
           if-no-files-found: error
 
   release:

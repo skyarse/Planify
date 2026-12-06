@@ -7,7 +7,7 @@ if [[ -n "$release_tag" ]] && gh release view "$release_tag" --repo "$GITHUB_REP
   exit 0
 fi
 
-base_version=$(tar -xOf rust-preview/Planify-4.20-AppImage-source.tar.gz rust-preview/meson.build \
+base_version=$(tar -xOf rust-preview/Planlet-source.tar.gz rust-preview/meson.build \
   | awk -F"'" '/version:/ {print $2; exit}')
 if [[ -z "$base_version" ]]; then
   base_version="4.20.0"
@@ -27,16 +27,18 @@ if [[ -z "$release_tag" ]]; then
 fi
 
 ver="${release_tag#v}"
-appimage_asset="Planify-${ver}-x86_64.AppImage"
-flatpak_asset="Planify-${ver}-x86_64.flatpak"
+appimage_asset="Planlet-${ver}-x86_64.AppImage"
+flatpak_asset="Planlet-${ver}-x86_64.flatpak"
 
-mv Planify-x86_64.AppImage "$appimage_asset"
-mv Planify-x86_64.flatpak "$flatpak_asset"
+mv Planlet-x86_64.AppImage "$appimage_asset"
+mv Planlet-x86_64.flatpak "$flatpak_asset"
 chmod +x "$appimage_asset"
 sha256sum "$appimage_asset" "$flatpak_asset" > SHA256SUMS
 
 cat > release-notes.md <<EOF
-See the changes associated with this release.
+## Planlet ${release_tag}
+
+Lightweight Linux task manager (fork of [Planify](https://github.com/alainm23/planify)).
 
 Built from commit \`${GITHUB_SHA}\`.
 
@@ -46,5 +48,5 @@ EOF
 gh release create "$release_tag" "$appimage_asset" "$flatpak_asset" SHA256SUMS \
   --repo "$GITHUB_REPOSITORY" \
   --target "$GITHUB_SHA" \
-  --title "Planify ${release_tag}" \
+  --title "Planlet ${release_tag}" \
   --notes-file release-notes.md

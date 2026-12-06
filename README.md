@@ -1,35 +1,48 @@
-# Planify
+<p align="center">
+  <img src="data/planlet-logo.svg" width="96" height="96" alt="Planlet logo">
+</p>
 
-Планировщик задач для Linux (x86_64) с локальной базой SQLite и синхронизацией по CalDAV, Nextcloud и Todoist. Сборка на базе **Planify 4.20** (Vala, GTK 4, libadwaita, SQLite и Rust-модуль разбора Markdown), оптимизированная по памяти и адаптированная под Wayland и KDE Plasma.
+<h1 align="center">Planlet</h1>
 
-## Быстрый старт
+<p align="center">
+  Лёгкий планировщик задач для Linux (<code>x86_64</code>) с SQLite, CalDAV, Nextcloud и Todoist.<br>
+  Форк <a href="https://github.com/alainm23/planify">Planify</a> (GTK 4, libadwaita, Vala, Rust), оптимизированный по памяти, размеру и стабильности под Wayland и KDE Plasma.
+</p>
 
-Готовые пакеты для Linux `x86_64` и контрольные суммы `SHA256SUMS` публикуются на странице [релизов GitHub](https://github.com/skyarse/Planify/releases/latest).
+<p align="center">
+  <a href="https://github.com/skyarse/Planlet/releases/latest"><img src="https://img.shields.io/github/v/release/skyarse/Planlet?label=release" alt="Latest Release"></a>
+  <a href="https://github.com/skyarse/Planlet/actions/workflows/planlet.yml"><img src="https://github.com/skyarse/Planlet/actions/workflows/planlet.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="GPL-3.0-or-later"></a>
+</p>
+
+## О проекте
+
+**Planlet** — облегчённый и доработанный форк [alainm23/planify](https://github.com/alainm23/planify). Сохраняет весь основной функционал планировщика (локальные проекты, секции, подзадачи, метки, приоритеты, напоминания, повторы, режимы «Список» и «Доска», синхронизацию с CalDAV / Baïkal / Nextcloud / Todoist), но избавлен от тяжёлых зависимостей, утечек памяти и лишних языков.
+
+## Установка
+
+Готовые пакеты для Linux `x86_64` и контрольные суммы `SHA256SUMS` доступны на странице [релизов GitHub](https://github.com/skyarse/Planlet/releases/latest).
 
 ### AppImage
 
-Скачайте `Planify-<version>-x86_64.AppImage`, сделайте файл исполняемым и запустите:
+Скачайте `Planlet-<version>-x86_64.AppImage`, сделайте файл исполняемым и запустите:
 
 ```sh
-chmod +x Planify-*-x86_64.AppImage
-./Planify-*-x86_64.AppImage
+chmod +x Planlet-*-x86_64.AppImage
+./Planlet-*-x86_64.AppImage
 ```
 
-AppImage хранит настройки и локальную базу отдельно от других сборок — в профиле `planify-rust-preview` (`~/.local/share/planify-rust-preview`, `~/.config/planify-rust-preview`), и автоматически подхватывает системную конфигурацию GTK 4 (`~/.config/gtk-4.0`).
-
-Для обновления достаточно заменить файл `.AppImage` новой версией — данные профиля сохраняются.
+AppImage хранит данные и настройки в изолированном профиле `~/.local/share/planlet` и `~/.config/planlet`, автоматически подхватывает оформление GTK 4 (`~/.config/gtk-4.0`) и при первом запуске переносит существующий профиль от прежних сборок `planify-rust-preview`.
 
 ### Flatpak
 
-Убедитесь, что подключён репозиторий Flathub (нужен для рантайма `org.gnome.Platform//50`), затем установите пакет:
+Подключите Flathub (нужен для рантайма `org.gnome.Platform//50`) и установите пакет:
 
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user Planify-*-x86_64.flatpak
-flatpak run io.github.alainm23.planify.Devel
+flatpak install --user Planlet-*-x86_64.flatpak
+flatpak run io.github.skyarse.Planlet
 ```
-
-Для обновления установите новый `.flatpak` той же командой `flatpak install --user` — пользовательские данные и настройки сохраняются.
 
 ### Проверка контрольных сумм
 
@@ -37,20 +50,19 @@ flatpak run io.github.alainm23.planify.Devel
 sha256sum -c SHA256SUMS
 ```
 
-## Возможности и отличия сборки
+## Отличия от оригинального Planify
 
-- Локальные проекты, секции, подзадачи, метки, приоритеты, напоминания, повторы, режимы «Список» и «Доска» (Kanban), поиск и резервные копии.
-- Синхронизация задач по CalDAV (включая Baïkal), Nextcloud и Todoist.
-- Лёгкая сборка без зависимостей Evolution Data Server и GNOME Online Accounts (`-Devolution=false -Dgoa=false`).
-- Виртуализированный пикер эмодзи для проектов на `Gtk.GridView` с поддержкой русского и английского поиска и категорий GTK.
-- Индексированный SQLite в режиме WAL, ленивое создание тяжёлых виджетов строк задач и исправленные утечки сигналов и поповеров.
-- Поддержка аппаратного рендеринга Wayland / Vulkan и нативного оформления GTK 4 в KDE Plasma.
+- **Без Evolution и GOA**: сборка без Evolution Data Server и GNOME Online Accounts (`-Devolution=false -Dgoa=false`).
+- **Низкий расход RAM**: виртуализированный пикер эмодзи на `Gtk.GridView` (с русским и английским поиском), ленивое создание тяжёлых виджетов строк задач, SQLite в режиме WAL с индексами, безопасная отписка сигналов через `GLib.WeakRef` (`Utils.SignalMap`) и освобождение памяти после синхронизации.
+- **Стабильность на Wayland / KDE Plasma**: рантайм `org.gnome.Platform//50` (GTK 4.22, libadwaita 1.9), адаптивная вёрстка для узких окон, воспроизведение звука завершения задач через `pw-play`/`paplay` в AppImage без падений GStreamer.
+- **Только нужные языки**: в поставке оставлены только английский и русский (`en` / `ru`) — меньше вес пакетов и исходников.
 
-## Исходный код и проверка
+## Сборка и CI
 
-Исходники и скрипты упаковки AppImage/Flatpak находятся в архиве [rust-preview/Planify-4.20-AppImage-source.tar.gz](rust-preview/Planify-4.20-AppImage-source.tar.gz). Сборка, модульные тесты (Rust и Meson) и упаковка выполняются автоматически в GitHub Actions ([.github/workflows/planify.yml](.github/workflows/planify.yml)).
+Исходный код и сценарии упаковки хранятся в [rust-preview/Planlet-source.tar.gz](rust-preview/Planlet-source.tar.gz). Автоматическая сборка, тесты (Rust + Meson) и упаковка AppImage/Flatpak выполняются в [.github/workflows/planlet.yml](.github/workflows/planlet.yml).
 
-## Лицензия и авторы
+## Лицензия и происхождение
 
-Распространяется по лицензии **GPL-3.0-or-later** (полный текст в [LICENSE](LICENSE)).
-Основано на проекте [alainm23/planify](https://github.com/alainm23/planify).
+Распространяется по лицензии **GPL-3.0-or-later** (см. [LICENSE](LICENSE)).
+
+**Planlet** является форком проекта **[Planify](https://github.com/alainm23/planify)** авторства Alain M. Все права на оригинальный код и дизайн сохраняются за авторами upstream в соответствии с GPL-3.0.
