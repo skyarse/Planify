@@ -34,6 +34,7 @@ core/QuickAddCore.vala
 core/Services/BackupExporter.vala
 core/Services/CalDAV/CalDAVClient.vala
 core/Services/CalDAV/Core.vala
+core/Services/CalDAV/OfflineQueue.vala
 core/Services/CalDAV/Providers/Nextcloud.vala
 core/Services/CalDAV/WebDAVClient.vala
 core/Services/ColorSchemeSettings.vala

@@ -564,6 +564,15 @@ public class Objects.Project : Objects.BaseObject {
 
         foreach (var item in items) {
             if (item.parent_id != "") {
+                // In CalDAV initial sync, a task can arrive before its section VTODO;
+                // once all sections are in Store, re-bind section links before parent links.
+                Objects.Section? related_section = Services.Store.instance ().get_section (item.parent_id);
+                if (related_section != null) {
+                    item.section_id = related_section.id;
+                    item.parent_id = "";
+                    continue;
+                }
+
                 Objects.Item? parent_item = Services.Store.instance ().get_item (item.parent_id);
                 if (parent_item == null) {
                     parent_item = batch_map.has_key (item.parent_id) ? batch_map[item.parent_id] : null;

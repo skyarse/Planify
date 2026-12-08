@@ -31,7 +31,7 @@ public class Objects.Section : Objects.BaseObject {
     public bool hidded { get; set; default = false; }
     public string extra_data { get; set; default = ""; }
 
-    public static string CALDAV_PREFIX = "List : ";
+    public const string CALDAV_PREFIX = "List : ";
 
     string _ical_url = "";
     public string ical_url {
@@ -501,23 +501,31 @@ public class Objects.Section : Objects.BaseObject {
     }
 
     public string to_vtodo () {
+        ICal.Component vcal = new ICal.Component.vcalendar ();
+        vcal.add_property (new ICal.Property.version ("2.0"));
+        vcal.add_property (new ICal.Property.prodid ("-//Planlet App (https://github.com/skyarse/Planlet)//EN"));
+
         ICal.Component ical = new ICal.Component.vtodo ();
         ical.set_uid (id);
         ical.set_dtstamp (new ICal.Time.current_with_zone (ICal.Timezone.get_utc_timezone ()));
         ical.set_summary (CALDAV_PREFIX + name);
         ical.set_status (ICal.PropertyStatus.NEEDSACTION);
 
-        return "%s%s%s".printf (
-            "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Planlet App (https://github.com/skyarse/Planlet)\n",
-            ical.as_ical_string (),
-            "END:VCALENDAR\n"
-        );
+        vcal.add_component (ical);
+        return vcal.as_ical_string ();
     }
 
     public void patch_from_vtodo (string data, string _ical_url) {
-        ICal.Component ical = ICal.Parser.parse_string (data);
-        id = ical.get_uid ();
-        var summary = ical.get_summary ();
+        ICal.Component? ical = ICal.Parser.parse_string (data);
+        if (ical == null) {
+            return;
+        }
+        ICal.Component? ical_vtodo = ical.get_first_component (ICal.ComponentKind.VTODO_COMPONENT);
+        if (ical_vtodo == null) {
+            return;
+        }
+        id = ical_vtodo.get_uid () ?? "";
+        var summary = ical_vtodo.get_summary ();
         if (summary != null && summary.has_prefix (CALDAV_PREFIX)) {
             name = summary.substring (CALDAV_PREFIX.length).strip ();
         } else {
@@ -526,10 +534,7 @@ public class Objects.Section : Objects.BaseObject {
         extra_data = Util.generate_extra_data (_ical_url, "", ical.as_ical_string ());
     }
 
-    public static bool is_vtodo_section (string summary) {
-        if (CALDAV_PREFIX == null) {
-            return false;
-        }
+    public static bool is_vtodo_section (string? summary) {
         return summary != null && summary.has_prefix (CALDAV_PREFIX);
     }
 
@@ -558,6 +563,9 @@ public class Objects.Section : Objects.BaseObject {
         foreach (Objects.Item subitem in Services.Store.instance ().get_subitems (item)) {
             yield delete_item_caldav_recursive (subitem, caldav_client);
         }
-        yield caldav_client.delete_item (item);
+        var response = yield caldav_client.delete_item (item);
+        if (!response.status) {
+            throw new IOError.FAILED (response.error ?? "Failed to delete item in section");
+        }
     }
 }

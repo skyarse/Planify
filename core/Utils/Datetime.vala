@@ -300,8 +300,8 @@ public class Utils.Datetime {
                 recurrency_weeks += "6,";
             }
 
-            if (recurrency_weeks != null && recurrency_weeks.split (",").length > 0) {
-                recurrency_weeks.slice (0, -1);
+            if (recurrency_weeks != null && recurrency_weeks.has_suffix (",")) {
+                recurrency_weeks = recurrency_weeks.slice (0, -1);
             }
 
             due.recurrency_weeks = recurrency_weeks;
@@ -678,7 +678,9 @@ public class Utils.Datetime {
      */
 
     public static DateTime ical_to_date_time_local (ICal.Time date) {
-        assert (!date.is_null_time ());
+        if (date.is_null_time ()) {
+            return new DateTime.now_local ();
+        }
         var converted = ical_convert_to_local (date);
         int year, month, day, hour, minute, second;
         converted.get_date (out year, out month, out day);
@@ -690,6 +692,9 @@ public class Utils.Datetime {
     /** Converts the given ICal.Time to the local (or system) timezone */
     public static ICal.Time ical_convert_to_local (ICal.Time time) {
         var system_tz = get_system_timezone ();
+        if (system_tz == null) {
+            return time;
+        }
         return time.convert_to_zone (system_tz);
     }
 
@@ -739,9 +744,16 @@ public class Utils.Datetime {
     public static ICal.Timezone ? get_system_timezone () {
         #if WITH_EVOLUTION
         return ECal.util_get_system_timezone ();
-        #else    
+        #else
         string tzid = new GLib.TimeZone.local ().get_identifier ();
-        return ICal.Timezone.get_builtin_timezone (tzid);
+        var tz = ICal.Timezone.get_builtin_timezone (tzid);
+        if (tz == null) {
+            tz = ICal.Timezone.get_builtin_timezone_from_tzid (tzid);
+        }
+        if (tz == null) {
+            tz = ICal.Timezone.get_utc_timezone ();
+        }
+        return tz;
         #endif
     }
 

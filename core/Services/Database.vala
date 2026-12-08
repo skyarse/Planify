@@ -2058,7 +2058,7 @@ public class Services.Database : GLib.Object {
         Sqlite.Statement stmt;
 
         sql = """
-            INSERT OR IGNORE INTO Queue (uuid, object_id, query, temp_id, args, source_id, date_added)
+            INSERT OR REPLACE INTO Queue (uuid, object_id, query, temp_id, args, source_id, date_added)
             VALUES ($uuid, $object_id, $query, $temp_id, $args, $source_id, $date_added);
         """;
 

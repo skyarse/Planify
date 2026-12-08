@@ -204,6 +204,7 @@ public class MainWindow : Adw.ApplicationWindow {
         });
 
         Services.Database.get_default ().opened.connect (() => {
+            Services.CalDAV.OfflineQueue.get_default ().initialize ();
             if (!Services.Database.get_default ().verify_integrity ()) {
                 view_stack.visible_child = error_db_page;
                 return;
