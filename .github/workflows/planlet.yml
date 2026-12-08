@@ -67,7 +67,7 @@ jobs:
 
           GSETTINGS_SCHEMA_DIR=/tmp/destdir/usr/share/glib-2.0/schemas \
           GSETTINGS_BACKEND=memory \
-          meson test -C /tmp/build --suite core --suite cli --print-errorlogs
+          meson test -C /tmp/build --suite core --suite cli --suite caldav --print-errorlogs
 
   packages:
     runs-on: ubuntu-24.04

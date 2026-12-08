@@ -41,11 +41,15 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
 
         foreach (var response in multi_status.responses ()) {
             foreach (var propstat in response.propstats ()) {
+                if (propstat.prop == null) continue;
                 foreach (var principal in propstat.prop.get_elements_by_tag_name ("current-user-principal")) {
                     var href_elements = principal.get_elements_by_tag_name ("href");
                     foreach (var href in href_elements) {
+                        if (href.text_content == null) continue;
                         string link = href.text_content.strip ();
-                        return get_absolute_url (link);
+                        if (link != "") {
+                            return get_absolute_url (link);
+                        }
                     }
                 }
             }
@@ -69,11 +73,15 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
 
         foreach (var response in multi_status.responses ()) {
             foreach (var propstat in response.propstats ()) {
+                if (propstat.prop == null) continue;
                 foreach (var calendar_home in propstat.prop.get_elements_by_tag_name ("calendar-home-set")) {
                     var href_elements = calendar_home.get_elements_by_tag_name ("href");
                     foreach (var href in href_elements) {
+                        if (href.text_content == null) continue;
                         string link = href.text_content.strip ();
-                        return get_absolute_url (link);
+                        if (link != "") {
+                            return get_absolute_url (link);
+                        }
                     }
                 }
             }
@@ -98,14 +106,15 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
         foreach (var response in multi_status.responses ()) {
             foreach (var propstat in response.propstats ()) {
                 var prop = propstat.prop;
+                if (prop == null) continue;
 
                 var names = prop.get_elements_by_tag_name ("displayname");
-                if (names.size > 0) {
+                if (names.size > 0 && names[0].text_content != null) {
                     source.caldav_data.user_displayname = names[0].text_content.strip ();
                 }
 
                 var emails = prop.get_elements_by_tag_name ("email-address");
-                if (emails.size > 0) {
+                if (emails.size > 0 && emails[0].text_content != null) {
                     source.caldav_data.user_email = emails[0].text_content.strip ();
                 };
             }
@@ -276,7 +285,7 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
                     </d:propfind>
         """;
 
-        var multi_status = yield propfind (project.calendar_url, xml, "1", cancellable);
+        var multi_status = yield propfind (project.calendar_url, xml, "0", cancellable);
 
         foreach (var response in multi_status.responses ()) {
 
@@ -408,6 +417,9 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
                     progress_callback (responses.size, responses.size, _ ("Loaded tasks for %s…").printf (project.name));
                 }
                 project.add_items_batched (items_list);
+                foreach (var batched_item in items_list) {
+                    batched_item.sync_reminders_from_calendar_data ();
+                }
                 Idle.add ((owned) callback);
                 return false;
             }
@@ -442,97 +454,121 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
         project.loading = true;
         project.sync_started ();
 
-        yield fetch_project_details (project, cancellable);
-
-        Services.LogService.get_default ().debug ("CalDAV", "sync_id after fetch_project_details: '%s'".printf (project.sync_id ?? "(null)"));
-
-        if (project.sync_id == null || project.sync_id == "") {
-            Services.LogService.get_default ().warn ("CalDAV", "No sync-token from server, falling back to etag-based sync for '%s'".printf (project.name));
-            project.loading = false;
-            project.freeze_update = false;
-            yield etag_sync_project (project, cancellable);
-            project.sync_finished ();
-            return;
-        }
-
-        WebDAVMultiStatus multi_status;
         try {
-            multi_status = yield report (project.calendar_url, xml, "1", cancellable);
-        } catch (Error e) {
-            if (e is GLib.IOError.CANCELLED) {
-                throw e;
-            }
-            // sync-collection fails with a 412 Precondition Failed on Vikunja (but it sends a sync-token?)
+            yield fetch_project_details (project, cancellable);
 
-            Services.LogService.get_default ().warn ("CalDAV", "sync-collection failed, falling back to ETag sync: %s".printf (e.message));
+            Services.LogService.get_default ().debug ("CalDAV", "sync_id after fetch_project_details: '%s'".printf (project.sync_id ?? "(null)"));
+
+            if (project.sync_id == null || project.sync_id == "") {
+                Services.LogService.get_default ().warn ("CalDAV", "No sync-token from server, falling back to etag-based sync for '%s'".printf (project.name));
+                yield etag_sync_project (project, cancellable);
+                return;
+            }
+
+            WebDAVMultiStatus multi_status;
+            try {
+                multi_status = yield report (project.calendar_url, xml, "1", cancellable);
+            } catch (Error e) {
+                if (e is GLib.IOError.CANCELLED) {
+                    throw e;
+                }
+                // sync-collection fails with a 412 Precondition Failed on Vikunja (but it sends a sync-token?)
+
+                Services.LogService.get_default ().warn ("CalDAV", "sync-collection failed, falling back to ETag sync: %s".printf (e.message));
+                yield etag_sync_project (project, cancellable);
+                return;
+            }
+            project.freeze_update = true;
+
+            foreach (WebDAVResponse response in multi_status.responses ()) {
+                string? href = response.href;
+                if (href == null) {
+                    continue;
+                }
+                var url = get_absolute_url (href);
+
+                if (response.status == Soup.Status.NOT_FOUND) {
+                    delete_local_resource_by_url (url);
+                    continue;
+                }
+
+                foreach (WebDAVPropStat propstat in response.propstats ()) {
+                    if (propstat.status == Soup.Status.NOT_FOUND) {
+                        delete_local_resource_by_url (url);
+                    } else if (propstat.status == Soup.Status.OK) {
+                        bool has_component_parameter = false;
+                        bool is_vtodo = false;
+
+                        var getcontenttype = propstat.get_first_prop_with_tagname ("getcontenttype");
+                        if (getcontenttype != null && getcontenttype.text_content != null) {
+                            string ct = getcontenttype.text_content.down ();
+                            has_component_parameter = ct.contains ("component");
+                            is_vtodo = ct.contains ("vtodo");
+                        }
+
+                        if (!has_component_parameter) {
+                            Services.LogService.get_default ().debug ("CalDAV", "No 'component' parameter present in getcontenttype.");
+                            // See https://datatracker.ietf.org/doc/html/rfc5545#section-8.1 -> The component parameter is optional. If it is not present, the iCal data must always be fetched and parsed.
+                        }
+
+                        if (!has_component_parameter || is_vtodo) {
+                            var getetag = propstat.get_first_prop_with_tagname ("getetag");
+                            string etag = (getetag != null && getetag.text_content != null) ? getetag.text_content.strip () : "";
+
+                            string vtodo_content = yield get_vtodo_by_url (url, cancellable);
+                            upsert_vtodo_content (project, url, etag, vtodo_content);
+                        }
+                    }
+                }
+            }
+
+            resolve_out_of_order_section_links (project);
+
+            var sync_token = multi_status.get_first_text_content_by_tag_name ("sync-token");
+            if (sync_token != null && sync_token != project.sync_id) {
+                project.sync_id = sync_token;
+                project.update_local ();
+            } else if (sync_token == null) {
+                // Some CalDAV providers do not support sync-token. Keep token empty
+                // so subsequent syncs always take the ETag fallback path.
+                project.sync_id = "";
+                project.update_local ();
+            }
+
+            project.count_update ();
+            Services.Store.instance ().update_project (project);
+        } finally {
             project.loading = false;
             project.freeze_update = false;
-            yield etag_sync_project (project, cancellable);
             project.sync_finished ();
+        }
+    }
+
+    private void delete_local_resource_by_url (string url) {
+        Objects.Item? item = Services.Store.instance ().get_item_by_ical_url (url);
+        if (item != null) {
+            Services.Store.instance ().delete_item (item);
             return;
         }
-        project.freeze_update = true;
+        Objects.Section? section = Services.Store.instance ().get_section_by_ical_url (url);
+        if (section != null) {
+            Services.Store.instance ().delete_section (section);
+        }
+    }
 
-        foreach (WebDAVResponse response in multi_status.responses ()) {
-            string? href = response.href;
-            var url = get_absolute_url (href);
-
-            if (response.status == Soup.Status.NOT_FOUND) {
-                Objects.Item ? item = Services.Store.instance ().get_item_by_ical_url (url);
-                if (item != null) {
-                    Services.Store.instance ().delete_item (item);
-                }
-
-                continue;
-            }
-
-            foreach (WebDAVPropStat propstat in response.propstats ()) {
-                if (propstat.status == Soup.Status.NOT_FOUND) {
-                    Objects.Item ? item = Services.Store.instance ().get_item_by_ical_url (url);
-                    if (item != null) {
-                        Services.Store.instance ().delete_item (item);
-                    }
-                } else {
-                    bool has_component_parameter = false;
-                    bool is_vtodo = false;
-
-                    var getcontenttype = propstat.get_first_prop_with_tagname ("getcontenttype");
-                    if (getcontenttype != null) {
-                        has_component_parameter = getcontenttype.text_content.down ().contains ("component");
-                        is_vtodo = getcontenttype.text_content.down ().contains ("vtodo");
-                    }
-
-                    if (!has_component_parameter) {
-                        Services.LogService.get_default ().debug ("CalDAV", "No 'component' parameter present in getcontenttype.");
-                        // See https://datatracker.ietf.org/doc/html/rfc5545#section-8.1 -> The component parameter is optional. If it is not present, the iCal data must always be fetched and parsed.
-                    }
-
-                    if (!has_component_parameter || is_vtodo) {
-                        var getetag = propstat.get_first_prop_with_tagname ("getetag");
-                        string etag = getetag != null ? getetag.text_content.strip () : "";
-
-                        string vtodo_content = yield get_vtodo_by_url (url, cancellable);
-                        upsert_vtodo_content (project, url, etag, vtodo_content);
-                    }
+    private void resolve_out_of_order_section_links (Objects.Project project) {
+        foreach (var item in Services.Store.instance ().get_items_by_project (project)) {
+            if (item.parent_id != "") {
+                Objects.Section? section = Services.Store.instance ().get_section (item.parent_id);
+                if (section != null) {
+                    string old_parent = item.parent_id;
+                    item.section_id = section.id;
+                    item.parent_id = "";
+                    Services.Store.instance ().update_item (item);
+                    Services.EventBus.get_default ().item_moved (item, item.project_id, "", old_parent);
                 }
             }
         }
-
-        var sync_token = multi_status.get_first_text_content_by_tag_name ("sync-token");
-        if (sync_token != null && sync_token != project.sync_id) {
-            project.sync_id = sync_token;
-            project.update_local ();
-        } else if (sync_token == null) {
-            // Some CalDAV providers do not support sync-token. Keep token empty
-            // so subsequent syncs always take the ETag fallback path.
-            project.sync_id = "";
-            project.update_local ();
-        }
-
-        project.loading = false;
-        project.freeze_update = false;
-        project.count_update ();
-        Services.Store.instance ().update_project (project);
     }
 
 
@@ -544,8 +580,12 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
     *
     */
     private void upsert_vtodo_content (Objects.Project project, string url, string etag, string vtodo_content, Gee.ArrayList<Objects.Item>? batched_items = null) {
-        ICal.Component vcalendar = new ICal.Component.from_string (vtodo_content);
-        ICal.Component vtodo_comp = vcalendar.get_first_component (ICal.ComponentKind.VTODO_COMPONENT);
+        ICal.Component? vcalendar = new ICal.Component.from_string (vtodo_content);
+        if (vcalendar == null) {
+            Services.LogService.get_default ().warn ("CalDAV", "Skipping unparseable iCalendar payload from %s".printf (url));
+            return;
+        }
+        ICal.Component? vtodo_comp = vcalendar.get_first_component (ICal.ComponentKind.VTODO_COMPONENT);
         while (vtodo_comp != null) {
             string uid = vtodo_comp.get_uid ();
             string summary = vtodo_comp.get_summary () ?? "";
@@ -658,7 +698,7 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
             foreach (var propstat in response.propstats ()) {
                 if (propstat.status != Soup.Status.OK) continue;
                 var getetag = propstat.get_first_prop_with_tagname ("getetag");
-                server_map[url] = getetag != null ? getetag.text_content.strip () : "";
+                server_map[url] = (getetag != null && getetag.text_content != null) ? getetag.text_content.strip () : "";
             }
         }
 
@@ -689,20 +729,26 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
                 Services.LogService.get_default ().debug ("CalDAV", "Deleting stale section: %s".printf (stale_section.name));
                 Services.Store.instance ().delete_section (stale_section);
             }
-            // Step 3: fetch and update only changed/new items
+            // Step 3: fetch and update only changed/new items and sections
             foreach (var entry in server_map.entries) {
                 string url = entry.key;
                 string server_etag = entry.value;
 
                 Objects.Item? local_item = Services.Store.instance ().get_item_by_ical_url (url);
                 if (local_item != null && server_etag != "" && local_item.etag == server_etag) {
-                    // ETag matches, skip
+                    continue;
+                }
+
+                Objects.Section? local_section = Services.Store.instance ().get_section_by_ical_url (url);
+                if (local_section != null && server_etag != "" && local_section.etag == server_etag) {
                     continue;
                 }
 
                 string vtodo_content = yield get_vtodo_by_url (url, cancellable);
                 upsert_vtodo_content (project, url, server_etag, vtodo_content);
             }
+
+            resolve_out_of_order_section_links (project);
         } finally {
             project.freeze_update = false;
             project.count_update ();
@@ -724,15 +770,15 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
         </d:propfind>
         """;
 
-        var multi_status = yield propfind (project.calendar_url, xml, "1", cancellable);
+        var multi_status = yield propfind (project.calendar_url, xml, "0", cancellable);
 
         foreach (var response in multi_status.responses ()) {
             foreach (var propstat in response.propstats ()) {
                 if (propstat.status != Soup.Status.OK) continue;
 
                 var sync_token = propstat.get_first_prop_with_tagname ("sync-token");
-                if (sync_token != null) {
-                    project.sync_id = sync_token.text_content;
+                if (sync_token != null && sync_token.text_content != null) {
+                    project.sync_id = sync_token.text_content.strip ();
                     project.update_local ();
                 }
             }
@@ -846,13 +892,29 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
         return response;
     }
 
+    private async string resolve_etag_after_put (string url, string? response_etag) {
+        if (response_etag != null && response_etag.strip () != "") {
+            return response_etag.strip ();
+        }
+        try {
+            var head_res = yield send_request_ex ("HEAD", url, "", null, null, null,
+                                                  { Soup.Status.OK, Soup.Status.NO_CONTENT });
+            if (head_res.etag != null && head_res.etag.strip () != "") {
+                return head_res.etag.strip ();
+            }
+        } catch (Error e) {
+            Services.LogService.get_default ().debug ("CalDAV", "HEAD after PUT did not return ETag: %s".printf (e.message));
+        }
+        return "";
+    }
+
     public async HttpResponse add_item (Objects.Item item, bool update = false) {
         Services.LogService.get_default ().info ("CalDAV", update ? "Updating item" : "Adding item");
         var url = update ? item.ical_url : GLib.Path.build_path ("/", item.project.calendar_url, "%s.ics".printf (item.id));
         var body = item.to_vtodo ();
 
         var expected = update ? new Soup.Status[]{ Soup.Status.NO_CONTENT, Soup.Status.CREATED, Soup.Status.OK }
-                              : new Soup.Status[]{ Soup.Status.CREATED, Soup.Status.OK };
+                              : new Soup.Status[]{ Soup.Status.CREATED, Soup.Status.OK, Soup.Status.NO_CONTENT };
 
         HttpResponse response = new HttpResponse ();
 
@@ -862,8 +924,9 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
                 headers = new HashTable<string, string> (str_hash, str_equal);
                 headers.insert ("If-Match", item.etag);
             }
-            yield send_request ("PUT", url, "text/calendar", body, null, null, expected, headers);
-            item.extra_data = Util.generate_extra_data (url, last_response_etag ?? "", body);
+            var put_res = yield send_request_ex ("PUT", url, "text/calendar", body, null, null, expected, headers);
+            string new_etag = yield resolve_etag_after_put (url, put_res.etag);
+            item.extra_data = Util.generate_extra_data (url, new_etag, body);
             response.status = true;
         } catch (Error e) {
             if ("HTTP 412" in e.message) {
@@ -883,6 +946,7 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
     public async HttpResponse complete_item (Objects.Item item) {
         Services.LogService.get_default ().info ("CalDAV", "Completing item");
         var body = item.to_vtodo ();
+        var expected = new Soup.Status[]{ Soup.Status.NO_CONTENT, Soup.Status.CREATED, Soup.Status.OK };
 
         HttpResponse response = new HttpResponse ();
 
@@ -892,26 +956,36 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
                 headers = new HashTable<string, string> (str_hash, str_equal);
                 headers.insert ("If-Match", item.etag);
             }
-            yield send_request ("PUT", item.ical_url, "text/calendar", body, null, null, { Soup.Status.NO_CONTENT, Soup.Status.CREATED }, headers);
-            item.extra_data = Util.generate_extra_data (item.ical_url, last_response_etag ?? "", body);
+            var put_res = yield send_request_ex ("PUT", item.ical_url, "text/calendar", body, null, null, expected, headers);
+            string new_etag = yield resolve_etag_after_put (item.ical_url, put_res.etag);
+            item.extra_data = Util.generate_extra_data (item.ical_url, new_etag, body);
             response.status = true;
         } catch (Error e) {
             if ("HTTP 412" in e.message) {
-                Services.LogService.get_default ().warn ("CalDAV", "Conflict on complete (412), re-fetching ETag and retrying");
+                Services.LogService.get_default ().warn ("CalDAV", "Conflict on complete (412), re-fetching remote VTODO and retrying");
                 try {
-                    var retry_cancellable = new GLib.Cancellable ();
-                    string vtodo_content = yield get_vtodo_by_url (item.ical_url, retry_cancellable);
-                    // Extract fresh ETag via HEAD or from last GET response
-                    string fresh_etag = last_response_etag ?? "";
-                    item.extra_data = Util.generate_extra_data (item.ical_url, fresh_etag, vtodo_content);
+                    bool desired_checked = item.checked;
+                    string desired_completed_at = item.completed_at;
 
+                    var retry_cancellable = new GLib.Cancellable ();
+                    var get_res = yield send_request_ex ("GET", item.ical_url, "", null, null, retry_cancellable, { Soup.Status.OK });
+                    string fresh_etag = get_res.etag != null ? get_res.etag.strip () : "";
+
+                    // Merge remote edits before re-applying desired completion state so other fields are not clobbered
+                    item.update_from_vtodo (get_res.body, item.ical_url);
+                    item.checked = desired_checked;
+                    item.completed_at = desired_completed_at;
+                    item.extra_data = Util.generate_extra_data (item.ical_url, fresh_etag, get_res.body);
+
+                    string retry_body = item.to_vtodo ();
                     HashTable<string, string>? retry_headers = null;
                     if (fresh_etag != "") {
                         retry_headers = new HashTable<string, string> (str_hash, str_equal);
                         retry_headers.insert ("If-Match", fresh_etag);
                     }
-                    yield send_request ("PUT", item.ical_url, "text/calendar", body, null, null, { Soup.Status.NO_CONTENT, Soup.Status.CREATED }, retry_headers);
-                    item.extra_data = Util.generate_extra_data (item.ical_url, last_response_etag ?? "", body);
+                    var retry_put = yield send_request_ex ("PUT", item.ical_url, "text/calendar", retry_body, null, null, expected, retry_headers);
+                    string final_etag = yield resolve_etag_after_put (item.ical_url, retry_put.etag);
+                    item.extra_data = Util.generate_extra_data (item.ical_url, final_etag, retry_body);
                     response.status = true;
                 } catch (Error retry_error) {
                     Services.LogService.get_default ().error ("CalDAV", "Retry complete failed: %s".printf (retry_error.message));
@@ -959,12 +1033,16 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
     private async HttpResponse move_item_fallback (Objects.Item item, Objects.Project destination_project, string destination) {
         HttpResponse response = new HttpResponse ();
         var body = item.to_vtodo ();
+        string old_url = item.ical_url;
 
         try {
-            yield send_request ("PUT", destination, "text/calendar", body, null, null, { Soup.Status.CREATED, Soup.Status.NO_CONTENT });
-            item.extra_data = Util.generate_extra_data (destination, last_response_etag ?? "", body);
+            var put_res = yield send_request_ex ("PUT", destination, "text/calendar", body, null, null,
+                                                 { Soup.Status.CREATED, Soup.Status.NO_CONTENT, Soup.Status.OK });
+            string new_etag = yield resolve_etag_after_put (destination, put_res.etag);
+            item.extra_data = Util.generate_extra_data (destination, new_etag, body);
 
-            yield send_request ("DELETE", item.ical_url, "", null, null, null, { Soup.Status.NO_CONTENT, Soup.Status.OK });
+            yield send_request ("DELETE", old_url, "", null, null, null,
+                                { Soup.Status.NO_CONTENT, Soup.Status.OK, Soup.Status.NOT_FOUND });
 
             response.status = true;
         } catch (Error e) {
@@ -1013,8 +1091,9 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
                 headers = new HashTable<string, string> (str_hash, str_equal);
                 headers.insert ("If-Match", section.etag);
             }
-            yield send_request ("PUT", url, "text/calendar", body, null, null, expected, headers);
-            section.extra_data = Util.generate_extra_data (url, last_response_etag ?? "", body);
+            var put_res = yield send_request_ex ("PUT", url, "text/calendar", body, null, null, expected, headers);
+            string new_etag = yield resolve_etag_after_put (url, put_res.etag);
+            section.extra_data = Util.generate_extra_data (url, new_etag, body);
             response.status = true;
         } catch (Error e) {
             Services.LogService.get_default ().error ("CalDAV", "Failed to %s section: %s".printf (update ? "update" : "add", e.message));

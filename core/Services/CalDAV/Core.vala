@@ -21,7 +21,10 @@
 
 public class Services.CalDAV.Core : GLib.Object {
 
+    private const uint SESSION_TIMEOUT_SECONDS = 30;
+
     private Gee.HashMap<string, Services.CalDAV.CalDAVClient> clients;
+    private Gee.HashSet<string> syncing_sources;
 
     public signal void sync_progress (int current, int total, string message);
     public signal void deck_detected (Objects.Source source);
@@ -37,14 +40,20 @@ public class Services.CalDAV.Core : GLib.Object {
 
     public Core () {
         clients = new Gee.HashMap<string, Services.CalDAV.CalDAVClient> ();
+        syncing_sources = new Gee.HashSet<string> ();
     }
 
+    private Soup.Session create_session () {
+        var session = new Soup.Session ();
+        session.timeout = SESSION_TIMEOUT_SECONDS;
+        return session;
+    }
 
     public Services.CalDAV.CalDAVClient get_client (Objects.Source source) {
         if (!clients.has_key (source.id)) {
             Services.LogService.get_default ().info ("CalDAV.Core", "Creating new client for source");
             var client = new Services.CalDAV.CalDAVClient (
-                new Soup.Session (),
+                create_session (),
                 source.caldav_data.server_url,
                 source.caldav_data.username,
                 source.caldav_data.password,
@@ -142,7 +151,7 @@ public class Services.CalDAV.Core : GLib.Object {
 
     public async string? resolve_calendar_home (CalDAVType caldav_type, string dav_url, string username, string password, GLib.Cancellable cancellable, bool ignore_ssl = false) throws GLib.Error {
         Services.LogService.get_default ().info ("CalDAV.Core", "Resolving calendar home");
-        var caldav_client = new Services.CalDAV.CalDAVClient (new Soup.Session (), dav_url, username, password, ignore_ssl);
+        var caldav_client = new Services.CalDAV.CalDAVClient (create_session (), dav_url, username, password, ignore_ssl);
 
         try {
             string? principal_url = yield caldav_client.get_principal_url (cancellable);
@@ -174,7 +183,7 @@ public class Services.CalDAV.Core : GLib.Object {
             return response;
         }
 
-        var caldav_client = new Services.CalDAV.CalDAVClient (new Soup.Session (), dav_url, username, password, ignore_ssl);
+        var caldav_client = new Services.CalDAV.CalDAVClient (create_session (), dav_url, username, password, ignore_ssl);
 
         try {
             string? principal_url = yield caldav_client.get_principal_url (cancellable);
@@ -288,6 +297,12 @@ public class Services.CalDAV.Core : GLib.Object {
 
 
     public async void sync (Objects.Source source) {
+        if (syncing_sources.contains (source.id)) {
+            Services.LogService.get_default ().debug ("CalDAV.Core", "Sync already in progress for source, skipping duplicate trigger");
+            return;
+        }
+
+        syncing_sources.add (source.id);
         Services.LogService.get_default ().info ("CalDAV.Core", "Starting sync");
         var caldav_client = get_client (source);
 
@@ -341,6 +356,7 @@ public class Services.CalDAV.Core : GLib.Object {
                 source.sync_failed ();
             }
         } finally {
+            syncing_sources.remove (source.id);
             Util.trim_memory ();
         }
     }

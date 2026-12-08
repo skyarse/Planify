@@ -536,14 +536,22 @@ public class Objects.Item : Objects.BaseObject {
     }
 
     private void patch_from_vtodo (string data, string _ical_url, bool is_update = false) {
-        ICal.Component ical = ICal.Parser.parse_string (data);
-        ICal.Component ? ical_vtodo = ical.get_first_component (ICal.ComponentKind.VTODO_COMPONENT);
+        ICal.Component? ical = ICal.Parser.parse_string (data);
+        if (ical == null) {
+            return;
+        }
+        ICal.Component? ical_vtodo = ical.get_first_component (ICal.ComponentKind.VTODO_COMPONENT);
+        if (ical_vtodo == null) {
+            return;
+        }
 
-        id = ical.get_uid ();
-        content = ical.get_summary ();
+        id = ical_vtodo.get_uid () ?? "";
+        content = ical_vtodo.get_summary () ?? "";
 
-        if (ical.get_description () != null) {
-            description = ical.get_description ();
+        if (ical_vtodo.get_description () != null) {
+            description = ical_vtodo.get_description ();
+        } else if (is_update) {
+            description = "";
         }
 
         ICal.Property ? priority_property = ical_vtodo.get_first_property (ICal.PropertyKind.PRIORITY_PROPERTY);
@@ -564,8 +572,9 @@ public class Objects.Item : Objects.BaseObject {
             priority = Constants.PRIORITY_4;
         }
 
-        if (!ical.get_due ().is_null_time ()) {
-            due.date = Utils.Datetime.ical_to_date_time_local (ical.get_due ()).to_string ();
+        var vtodo_due = ical_vtodo.get_due ();
+        if (!vtodo_due.is_null_time ()) {
+            due.date = Utils.Datetime.ical_to_date_time_local (vtodo_due).to_string ();
         } else if (is_update) {
             due.reset ();
         }
@@ -573,6 +582,14 @@ public class Objects.Item : Objects.BaseObject {
         ICal.Property ? rrule_property = ical_vtodo.get_first_property (ICal.PropertyKind.RRULE_PROPERTY);
         if (rrule_property != null) {
             Utils.Datetime.recurrence_to_due (rrule_property.get_rrule (), due);
+        } else if (is_update) {
+            due.is_recurring = false;
+            due.recurrency_type = RecurrencyType.NONE;
+            due.recurrency_interval = 0;
+            due.recurrency_weeks = "";
+            due.recurrency_count = 0;
+            due.recurrency_end = "";
+            due.recurrency_last_day_of_month = false;
         }
 
         ICal.Property ? related_to_property = ical_vtodo.get_first_property (ICal.PropertyKind.RELATEDTO_PROPERTY);
@@ -602,15 +619,16 @@ public class Objects.Item : Objects.BaseObject {
             }
         } else {
             parent_id = "";
+            section_id = "";
         }
 
         ICal.Property ? percent_property = ical_vtodo.get_first_property (ICal.PropertyKind.PERCENTCOMPLETE_PROPERTY);
         bool is_percent_complete = percent_property != null && percent_property.get_percentcomplete () == 100;
 
-        if (ical.get_status () == ICal.PropertyStatus.COMPLETED || is_percent_complete) {
+        if (ical_vtodo.get_status () == ICal.PropertyStatus.COMPLETED || is_percent_complete) {
             checked = true;
             ICal.Property ? completed_property = ical_vtodo.get_first_property (ICal.PropertyKind.COMPLETED_PROPERTY);
-            if (completed_property != null) {
+            if (completed_property != null && !completed_property.get_completed ().is_null_time ()) {
                 completed_at = Utils.Datetime.get_date_only (
                     Utils.Datetime.ical_to_date_time_local (completed_property.get_completed ())
                 ).to_string ();
@@ -656,16 +674,47 @@ public class Objects.Item : Objects.BaseObject {
             sync_reminders_from_vtodo (ical_vtodo);
         }
 
-        #if WITH_EVOLUTION
-        ECal.Component ecal = new ECal.Component.from_icalcomponent (ical_vtodo);
-
+        var vtodo_categories = get_vtodo_categories (ical_vtodo);
         if (is_update) {
-            check_labels (get_labels_maps_from_caldav (ecal.get_categories_list ()));
+            check_labels (get_labels_maps_from_caldav (vtodo_categories));
         } else {
-            labels = get_caldav_categories (ecal.get_categories_list ());
+            labels = get_caldav_categories (vtodo_categories);
         }
-        #endif
-        // TODO: Reimplement without ECAL
+    }
+
+    private static GLib.SList<string> get_vtodo_categories (ICal.Component vtodo) {
+        var result = new GLib.SList<string> ();
+        ICal.Property? prop = vtodo.get_first_property (ICal.PropertyKind.CATEGORIES_PROPERTY);
+        while (prop != null) {
+            string? raw = prop.get_categories ();
+            if (raw != null && raw.strip () != "") {
+                var current = new StringBuilder ();
+                bool escaped = false;
+                for (int i = 0; i < raw.length; i++) {
+                    char c = raw[i];
+                    if (escaped) {
+                        current.append_c (c);
+                        escaped = false;
+                    } else if (c == '\\') {
+                        escaped = true;
+                    } else if (c == ',') {
+                        string cat = current.str.strip ();
+                        if (cat != "") {
+                            result.append (cat);
+                        }
+                        current.truncate (0);
+                    } else {
+                        current.append_c (c);
+                    }
+                }
+                string last = current.str.strip ();
+                if (last != "") {
+                    result.append (last);
+                }
+            }
+            prop = vtodo.get_next_property (ICal.PropertyKind.CATEGORIES_PROPERTY);
+        }
+        return result;
     }
 
     private static ICal.Property ? find_x_property (ICal.Component component, string x_name) {
@@ -677,6 +726,20 @@ public class Objects.Item : Objects.BaseObject {
             prop = component.get_next_property (ICal.PropertyKind.X_PROPERTY);
         }
         return null;
+    }
+
+    public void sync_reminders_from_calendar_data () {
+        if (calendar_data == null || calendar_data == "") {
+            return;
+        }
+        ICal.Component? vcal = ICal.Parser.parse_string (calendar_data);
+        if (vcal == null) {
+            return;
+        }
+        ICal.Component? vtodo = vcal.get_first_component (ICal.ComponentKind.VTODO_COMPONENT);
+        if (vtodo != null) {
+            sync_reminders_from_vtodo (vtodo);
+        }
     }
 
     public void sync_reminders_from_vtodo (ICal.Component vtodo) {
@@ -699,6 +762,7 @@ public class Objects.Item : Objects.BaseObject {
                                 server_datetimes.add (dt.to_string ());
 
                                 var reminder = new Objects.Reminder ();
+                                reminder.id = Util.get_default ().generate_id (reminder);
                                 reminder.item_id = id;
                                 reminder.reminder_type = ReminderType.ABSOLUTE;
                                 reminder.due.date = dt.to_string ();
@@ -711,8 +775,14 @@ public class Objects.Item : Objects.BaseObject {
             valarm = vtodo.get_next_component (ICal.ComponentKind.VALARM_COMPONENT);
         }
 
+        var existing_snapshot = new Gee.ArrayList<Objects.Reminder> ();
         foreach (var existing in reminders) {
+            existing_snapshot.add (existing);
+        }
+
+        foreach (var existing in existing_snapshot) {
             if (existing.reminder_type == ReminderType.ABSOLUTE &&
+                existing.datetime != null &&
                 !server_datetimes.contains (existing.datetime.to_string ())) {
                 existing.delete ();
             }
@@ -721,19 +791,24 @@ public class Objects.Item : Objects.BaseObject {
 
     private Gee.ArrayList<Objects.Label> get_caldav_categories (GLib.SList<string> categories_list) {
         Gee.ArrayList<Objects.Label> return_value = new Gee.ArrayList<Objects.Label> ();
+        var seen_ids = new Gee.HashSet<string> ();
+        string src_id = project != null ? project.source_id : "";
 
         foreach (string category in categories_list) {
-            Objects.Label label = Services.Store.instance ().get_label_by_name (category, true, project.source_id);
+            Objects.Label label = Services.Store.instance ().get_label_by_name (category, true, src_id);
             if (label == null) {
                 label = new Objects.Label ();
                 label.id = Util.get_default ().generate_id (label);
                 label.name = category;
                 label.color = Util.get_default ().get_random_color ();
-                label.source_id = project.source_id;
+                label.source_id = src_id;
                 Services.Store.instance ().insert_label (label);
             }
 
-            return_value.add (label);
+            if (!seen_ids.contains (label.id)) {
+                seen_ids.add (label.id);
+                return_value.add (label);
+            }
         }
 
         return return_value;
@@ -792,15 +867,16 @@ public class Objects.Item : Objects.BaseObject {
 
     public Gee.HashMap<string, Objects.Label> get_labels_maps_from_caldav (GLib.SList<string> categories_list) {
         Gee.HashMap<string, Objects.Label> return_value = new Gee.HashMap<string, Objects.Label> ();
+        string src_id = project != null ? project.source_id : "";
 
         foreach (string category in categories_list) {
-            Objects.Label label = Services.Store.instance ().get_label_by_name (category, true, project.source_id);
+            Objects.Label label = Services.Store.instance ().get_label_by_name (category, true, src_id);
             if (label == null) {
                 label = new Objects.Label ();
                 label.id = Util.get_default ().generate_id (label);
                 label.name = category;
                 label.color = Util.get_default ().get_random_color ();
-                label.source_id = project.source_id;
+                label.source_id = src_id;
                 Services.Store.instance ().insert_label (label);
             }
 
@@ -926,6 +1002,8 @@ public class Objects.Item : Objects.BaseObject {
                         Services.Store.instance ().update_item (this, update_id);
                     } else if (response.error_code == 412) {
                         Services.EventBus.get_default ().send_conflict_toast (project.source);
+                    } else {
+                        Services.EventBus.get_default ().send_error_toast (response.error_code, response.error ?? _("Failed to update task on CalDAV server"));
                     }
 
                     if (show_loading) loading = false;
@@ -952,6 +1030,10 @@ public class Objects.Item : Objects.BaseObject {
 
                     if (response.status) {
                         Services.Store.instance ().update_item_pin (this);
+                    } else if (response.error_code == 412) {
+                        Services.EventBus.get_default ().send_conflict_toast (project.source);
+                    } else {
+                        Services.EventBus.get_default ().send_error_toast (response.error_code, response.error ?? _("Failed to update task on CalDAV server"));
                     }
 
                     loading = false;
@@ -1337,24 +1419,106 @@ public class Objects.Item : Objects.BaseObject {
         return generator.to_data (null);
     }
 
+    private static void remove_properties_of_kind (ICal.Component comp, ICal.PropertyKind kind) {
+        var to_remove = new Gee.ArrayList<ICal.Property> ();
+        ICal.Property? prop = comp.get_first_property (kind);
+        while (prop != null) {
+            to_remove.add (prop);
+            prop = comp.get_next_property (kind);
+        }
+        foreach (var p in to_remove) {
+            comp.remove_property (p);
+        }
+    }
+
+    private static void remove_x_property (ICal.Component comp, string x_name) {
+        var to_remove = new Gee.ArrayList<ICal.Property> ();
+        ICal.Property? prop = comp.get_first_property (ICal.PropertyKind.X_PROPERTY);
+        while (prop != null) {
+            if (prop.get_x_name () == x_name) {
+                to_remove.add (prop);
+            }
+            prop = comp.get_next_property (ICal.PropertyKind.X_PROPERTY);
+        }
+        foreach (var p in to_remove) {
+            comp.remove_property (p);
+        }
+    }
+
+    private static void remove_parent_related_to (ICal.Component comp) {
+        var to_remove = new Gee.ArrayList<ICal.Property> ();
+        ICal.Property? prop = comp.get_first_property (ICal.PropertyKind.RELATEDTO_PROPERTY);
+        while (prop != null) {
+            ICal.Parameter? reltype_param = prop.get_first_parameter (ICal.ParameterKind.RELTYPE_PARAMETER);
+            if (reltype_param == null || reltype_param.get_reltype () == ICal.ParameterReltype.PARENT) {
+                to_remove.add (prop);
+            }
+            prop = comp.get_next_property (ICal.PropertyKind.RELATEDTO_PROPERTY);
+        }
+        foreach (var p in to_remove) {
+            comp.remove_property (p);
+        }
+    }
+
+    private static void remove_absolute_valarms (ICal.Component comp) {
+        var to_remove = new Gee.ArrayList<ICal.Component> ();
+        ICal.Component? valarm = comp.get_first_component (ICal.ComponentKind.VALARM_COMPONENT);
+        while (valarm != null) {
+            ICal.Property? trigger_prop = valarm.get_first_property (ICal.PropertyKind.TRIGGER_PROPERTY);
+            if (trigger_prop != null) {
+                ICal.Parameter? value_param = trigger_prop.get_first_parameter (ICal.ParameterKind.VALUE_PARAMETER);
+                if (value_param != null && value_param.get_value () == ICal.ParameterValue.DATETIME) {
+                    to_remove.add (valarm);
+                }
+            }
+            valarm = comp.get_next_component (ICal.ComponentKind.VALARM_COMPONENT);
+        }
+        foreach (var a in to_remove) {
+            comp.remove_component (a);
+        }
+    }
+
     public string to_vtodo () {
-        ICal.Component ical = new ICal.Component.vtodo ();
+        // Preserve existing VCALENDAR/VTODO properties from third-party CalDAV clients
+        // (e.g. VTIMEZONE, DTSTART, LOCATION, URL, custom X-properties, relative VALARMs).
+        ICal.Component? vcal = null;
+        ICal.Component? ical = null;
+        if (calendar_data != null && calendar_data != "") {
+            vcal = ICal.Parser.parse_string (calendar_data);
+            if (vcal != null) {
+                ical = vcal.get_first_component (ICal.ComponentKind.VTODO_COMPONENT);
+            }
+        }
+
+        if (vcal == null || ical == null) {
+            vcal = new ICal.Component.vcalendar ();
+            vcal.add_property (new ICal.Property.version ("2.0"));
+            vcal.add_property (new ICal.Property.prodid ("-//Planlet App (https://github.com/skyarse/Planlet)//EN"));
+            ical = new ICal.Component.vtodo ();
+            vcal.add_component (ical);
+        }
 
         ical.set_uid (id);
         ical.set_dtstamp (new ICal.Time.current_with_zone (ICal.Timezone.get_utc_timezone ()));
 
-        var added_datetime = new GLib.DateTime.from_iso8601 (added_at, new GLib.TimeZone.utc ());
-        if (added_datetime != null) {
-            #if IS_LIBICAL4
-            ical.add_property (new ICal.Property.created (new ICal.Time.from_timet_with_zone ((time_t) added_datetime.to_unix (), false, ICal.Timezone.get_utc_timezone ())));
-            #else
-            ical.add_property (new ICal.Property.created (new ICal.Time.from_timet_with_zone ((time_t) added_datetime.to_unix (), 0, ICal.Timezone.get_utc_timezone ())));
-            #endif
+        if (ical.get_first_property (ICal.PropertyKind.CREATED_PROPERTY) == null) {
+            var added_datetime = new GLib.DateTime.from_iso8601 (added_at, new GLib.TimeZone.utc ());
+            if (added_datetime != null) {
+                #if IS_LIBICAL4
+                ical.add_property (new ICal.Property.created (new ICal.Time.from_timet_with_zone ((time_t) added_datetime.to_unix (), false, ICal.Timezone.get_utc_timezone ())));
+                #else
+                ical.add_property (new ICal.Property.created (new ICal.Time.from_timet_with_zone ((time_t) added_datetime.to_unix (), 0, ICal.Timezone.get_utc_timezone ())));
+                #endif
+            }
         }
 
-        ical.set_summary (content);
-        ical.set_description (description);
+        ical.set_summary (content ?? "");
+        remove_properties_of_kind (ical, ICal.PropertyKind.DESCRIPTION_PROPERTY);
+        if (description != null && description != "") {
+            ical.set_description (description);
+        }
 
+        remove_x_property (ical, "X-PINNED");
         if (pinned) {
             var pinned_property = new ICal.Property (ICal.PropertyKind.X_PROPERTY);
             pinned_property.set_x_name ("X-PINNED");
@@ -1362,6 +1526,8 @@ public class Objects.Item : Objects.BaseObject {
             ical.add_property (pinned_property);
         }
 
+        remove_properties_of_kind (ical, ICal.PropertyKind.DUE_PROPERTY);
+        remove_properties_of_kind (ical, ICal.PropertyKind.RRULE_PROPERTY);
         if (has_due) {
             ICal.Time new_icaltime = Utils.Datetime.datetimes_to_icaltime (
                 due.datetime,
@@ -1470,12 +1636,15 @@ public class Objects.Item : Objects.BaseObject {
             }
         }
 
+        remove_parent_related_to (ical);
         if (parent_id != "") {
             ical.add_property (new ICal.Property.relatedto (parent_id));
-        } else if (section_id != "" && project.source_type == SourceType.CALDAV) {
+        } else if (section_id != "" && project != null && project.source_type == SourceType.CALDAV) {
             ical.add_property (new ICal.Property.relatedto (section_id));
         }
 
+        remove_properties_of_kind (ical, ICal.PropertyKind.PERCENTCOMPLETE_PROPERTY);
+        remove_properties_of_kind (ical, ICal.PropertyKind.COMPLETED_PROPERTY);
         if (checked) {
             ical.set_status (ICal.PropertyStatus.COMPLETED);
             ical.add_property (new ICal.Property.percentcomplete (100));
@@ -1503,46 +1672,49 @@ public class Objects.Item : Objects.BaseObject {
             _priority = 0;
         }
 
+        remove_properties_of_kind (ical, ICal.PropertyKind.PRIORITY_PROPERTY);
         ical.add_property (new ICal.Property.priority (_priority));
 
+        remove_properties_of_kind (ical, ICal.PropertyKind.CATEGORIES_PROPERTY);
         if (labels.size > 0) {
             ical.add_property (new ICal.Property.categories (get_labels_names (labels)));
         }
 
+        remove_x_property (ical, "X-APPLE-SORT-ORDER");
         var child_order_property = new ICal.Property (ICal.PropertyKind.X_PROPERTY);
         child_order_property.set_x_name ("X-APPLE-SORT-ORDER");
         child_order_property.set_x (child_order.to_string ());
         ical.add_property (child_order_property);
 
-        var vtodo_string = ical.as_ical_string ();
-        var valarms = build_valarm_strings ();
-        if (valarms != "") {
-            vtodo_string = vtodo_string.replace ("END:VTODO", valarms + "END:VTODO");
-        }
+        remove_absolute_valarms (ical);
+        add_valarm_components (ical);
 
-        var result = "%s%s%s".printf (
-            "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Planlet App (https://github.com/skyarse/Planlet)\n",
-            vtodo_string,
-            "END:VCALENDAR\n"
-        );
-
-        return result;
+        return vcal.as_ical_string ();
     }
 
-    private string build_valarm_strings () {
-        var sb = new StringBuilder ();
+    private void add_valarm_components (ICal.Component vtodo) {
         foreach (var reminder in reminders) {
             var dt = reminder.datetime;
             if (dt == null) continue;
             var utc = dt.to_utc ();
-            string trigger = utc.format ("%Y%m%dT%H%M%SZ");
-            sb.append ("BEGIN:VALARM\n");
-            sb.append ("TRIGGER;VALUE=DATE-TIME:%s\n".printf (trigger));
-            sb.append ("ACTION:DISPLAY\n");
-            sb.append ("DESCRIPTION:%s\n".printf (content));
-            sb.append ("END:VALARM\n");
+
+            #if IS_LIBICAL4
+            var trigger_time = new ICal.Time.from_timet_with_zone ((time_t) utc.to_unix (), false, ICal.Timezone.get_utc_timezone ());
+            #else
+            var trigger_time = new ICal.Time.from_timet_with_zone ((time_t) utc.to_unix (), 0, ICal.Timezone.get_utc_timezone ());
+            #endif
+
+            var trigger = new ICal.Trigger ();
+            trigger.set_time (trigger_time);
+            var trigger_prop = new ICal.Property.trigger (trigger);
+            trigger_prop.add_parameter (new ICal.Parameter.value (ICal.ParameterValue.DATETIME));
+
+            var valarm = new ICal.Component.valarm ();
+            valarm.add_property (trigger_prop);
+            valarm.add_property (new ICal.Property.action (ICal.PropertyAction.DISPLAY));
+            valarm.add_property (new ICal.Property.description (content ?? ""));
+            vtodo.add_component (valarm);
         }
-        return sb.str;
     }
 
     public Objects.Item add_item_if_not_exists (Objects.Item new_item, bool insert = true) {
@@ -2162,6 +2334,9 @@ public class Objects.Item : Objects.BaseObject {
         } else if (response.error_code == 412) {
             loading = false;
             Services.EventBus.get_default ().send_conflict_toast (project.source);
+        } else {
+            loading = false;
+            Services.EventBus.get_default ().send_error_toast (response.error_code, response.error ?? _("Failed to complete task on CalDAV server"));
         }
 
         return response;

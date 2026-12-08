@@ -19,6 +19,15 @@
  * Authored by: Alain M. <alainmh23@gmail.com>
  */
 
+public class Services.CalDAV.WebDAVResult : GLib.Object {
+    public string body { get; construct; }
+    public string? etag { get; construct; }
+
+    public WebDAVResult (string body, string? etag) {
+        Object (body: body, etag: etag);
+    }
+}
+
 public class Services.CalDAV.WebDAVClient : GLib.Object {
 
     protected Soup.Session session;
@@ -66,6 +75,11 @@ public class Services.CalDAV.WebDAVClient : GLib.Object {
     }
 
     protected async string send_request (string method, string url, string content_type, string? body, string? depth, GLib.Cancellable? cancellable, Soup.Status[] expected_statuses, HashTable<string,string>? extra_headers = null) throws GLib.Error {
+        var result = yield send_request_ex (method, url, content_type, body, depth, cancellable, expected_statuses, extra_headers);
+        return result.body;
+    }
+
+    protected async WebDAVResult send_request_ex (string method, string url, string content_type, string? body, string? depth, GLib.Cancellable? cancellable, Soup.Status[] expected_statuses, HashTable<string,string>? extra_headers = null) throws GLib.Error {
         var abs_url = get_absolute_url (url);
         if (abs_url == null)
             throw new GLib.IOError.FAILED ("Invalid URL: %s".printf (url));
@@ -163,9 +177,10 @@ public class Services.CalDAV.WebDAVClient : GLib.Object {
         var response_data = response != null ? response.get_data () : new uint8[0];
         response_data += '\0';
 
-        last_response_etag = msg.response_headers.get_one ("ETag");
+        string? etag = msg.response_headers.get_one ("ETag");
+        last_response_etag = etag;
 
-        return (string) response_data;
+        return new WebDAVResult ((string) response_data, etag);
     }
 
 }
@@ -227,6 +242,9 @@ public class Services.CalDAV.WebDAVResponse : Object {
 
     private void parse_href () {
         foreach (var h in element.get_elements_by_tag_name ("href")) {
+            if (h.text_content == null) {
+                continue;
+            }
             var text = h.text_content.strip ();
             if (text != null && text.length > 0) {
                 href = text;
@@ -237,6 +255,9 @@ public class Services.CalDAV.WebDAVResponse : Object {
 
     private void parse_status () {
         foreach (var s in element.get_elements_by_tag_name ("status")) {
+            if (s.text_content == null) {
+                continue;
+            }
             var text = s.text_content.strip ();
             if (text != null && text.length > 0) {
                 status = parse_status_line (text);
@@ -273,7 +294,7 @@ public class Services.CalDAV.WebDAVPropStat : Object {
 
     public WebDAVPropStat (GXml.DomElement element) {
         var status_list = element.get_elements_by_tag_name ("status");
-        if (status_list.length == 1) {
+        if (status_list.length == 1 && status_list[0].text_content != null) {
             var text = status_list[0].text_content.strip ();
             if (text != null && text.length > 0)
                 status = parse_status_line (text);

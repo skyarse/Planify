@@ -10,3 +10,5 @@ subprojects/gxml**/
 *.AppImage
 *.zsync
 .DS_Store
+__pycache__/
+*.py[cod]

@@ -691,6 +691,19 @@ public class Services.Store : GLib.Object {
         }
     }
 
+    public Objects.Section? get_section_by_ical_url (string ical_url) {
+        Objects.Section? return_value = null;
+        lock (_sections) {
+            foreach (var section in sections) {
+                if (section.ical_url == ical_url) {
+                    return_value = section;
+                    break;
+                }
+            }
+            return return_value;
+        }
+    }
+
     /*
      *  Items
      */

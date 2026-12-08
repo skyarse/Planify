@@ -47,3 +47,22 @@ test_markdown = executable(
 )
 
 test('markdown', test_markdown, suite: ['core'])
+
+test_caldav_sync = executable(
+    'test-caldav-sync',
+    'caldav/test-caldav-sync.vala',
+    dependencies: [ core_dep, glib_dep ],
+    install: false
+)
+
+python3_prog = find_program('python3')
+test(
+    'caldav-sync',
+    python3_prog,
+    args: [
+        join_paths(meson.current_source_dir(), 'caldav', 'run-caldav-suite.py'),
+        test_caldav_sync
+    ],
+    timeout: 60,
+    suite: ['caldav']
+)
