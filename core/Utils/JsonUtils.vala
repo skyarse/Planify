@@ -73,16 +73,20 @@ public class Utils.JsonUtils {
     }
 
     public static bool has_member (string data, string member) {
-        return get_object (data).has_member (member);
+        var obj = get_object (data);
+        return obj != null && obj.has_member (member);
     }
 
     public static bool is_null_member (string data, string member) {
         var obj = get_object (data);
-        return obj.has_member (member) && obj.get_null_member (member);
+        return obj != null && obj.has_member (member) && obj.get_null_member (member);
     }
 
     public static string set_int (string data, string member, int64 val) {
         var obj = get_object (data);
+        if (obj == null) {
+            obj = new Json.Object ();
+        }
         obj.set_int_member (member, val);
         var gen = new Json.Generator ();
         var node = new Json.Node (Json.NodeType.OBJECT);
