@@ -4,6 +4,7 @@
     "runtime-version" : "50",
     "sdk" : "org.gnome.Sdk",
     "sdk-extensions" : ["org.freedesktop.Sdk.Extension.rust-stable"],
+    "separate-locales" : false,
     "command" : "io.github.skyarse.Planlet",
     "finish-args" : [
         "--device=dri",

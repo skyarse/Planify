@@ -31,6 +31,7 @@ public class Dialogs.Preferences.Pages.Appearance : Dialogs.Preferences.Pages.Ba
     private Adw.PreferencesGroup theme_group;
     private Adw.PreferencesGroup accent_group;
     private Gtk.Revealer placeholder_revealer;
+    private bool is_updating_ui = false;
     
     public Appearance (Adw.PreferencesDialog preferences_dialog) {
         Object (
@@ -212,33 +213,61 @@ public class Dialogs.Preferences.Pages.Appearance : Dialogs.Preferences.Pages.Ba
         verify_theme ();
 
         signal_map[system_appearance_switch.notify["active"].connect (() => {
-            Services.Settings.get_default ().settings.set_boolean ("system-appearance",
-                                                                    system_appearance_switch.active);
+            if (is_updating_ui) {
+                return;
+            }
+            var settings = Services.Settings.get_default ().settings;
+            if (settings.get_boolean ("system-appearance") != system_appearance_switch.active) {
+                settings.set_boolean ("system-appearance", system_appearance_switch.active);
+            }
         })] = system_appearance_switch;
 
         signal_map[system_accent_switch.notify["active"].connect (() => {
-            Services.Settings.get_default ().settings.set_boolean ("use-system-accent",
-                                                                    system_accent_switch.active);
+            if (is_updating_ui) {
+                return;
+            }
+            var settings = Services.Settings.get_default ().settings;
+            if (settings.get_boolean ("use-system-accent") != system_accent_switch.active) {
+                settings.set_boolean ("use-system-accent", system_accent_switch.active);
+            }
         })] = system_accent_switch;
 
         signal_map[light_radio.notify["active"].connect (() => {
-            if (light_radio.active) {
-                Services.Settings.get_default ().settings.set_boolean ("dark-mode", false);
-                Services.Settings.get_default ().settings.set_enum ("appearance", 0);
+            if (is_updating_ui || !light_radio.active) {
+                return;
+            }
+            var settings = Services.Settings.get_default ().settings;
+            if (settings.get_enum ("appearance") != 0) {
+                settings.set_enum ("appearance", 0);
+            }
+            if (settings.get_boolean ("dark-mode") != false) {
+                settings.set_boolean ("dark-mode", false);
             }
         })] = light_radio;
 
         signal_map[dark_radio.notify["active"].connect (() => {
-            if (dark_radio.active) {
-                Services.Settings.get_default ().settings.set_boolean ("dark-mode", true);
-                Services.Settings.get_default ().settings.set_enum ("appearance", 1);
+            if (is_updating_ui || !dark_radio.active) {
+                return;
+            }
+            var settings = Services.Settings.get_default ().settings;
+            if (settings.get_enum ("appearance") != 1) {
+                settings.set_enum ("appearance", 1);
+            }
+            if (settings.get_boolean ("dark-mode") != true) {
+                settings.set_boolean ("dark-mode", true);
             }
         })] = dark_radio;
 
         signal_map[blue_radio.notify["active"].connect (() => {
-            if (blue_radio.active) {
-                Services.Settings.get_default ().settings.set_boolean ("dark-mode", true);
-                Services.Settings.get_default ().settings.set_enum ("appearance", 2);
+            if (is_updating_ui || !blue_radio.active) {
+                return;
+            }
+            var settings = Services.Settings.get_default ().settings;
+            if (settings.get_enum ("appearance") != 2) {
+                settings.set_enum ("appearance", 2);
+            }
+            if (settings.get_boolean ("dark-mode") != true) {
+                settings.set_boolean ("dark-mode", true);
             }
         })] = blue_radio;
         
@@ -256,6 +285,7 @@ public class Dialogs.Preferences.Pages.Appearance : Dialogs.Preferences.Pages.Ba
 
         signal_map[Services.Settings.get_default ().settings.changed["system-appearance"].connect (verify_theme)] = Services.Settings.get_default ().settings;
         signal_map[Services.Settings.get_default ().settings.changed["dark-mode"].connect (verify_theme)] = Services.Settings.get_default ().settings;
+        signal_map[Services.Settings.get_default ().settings.changed["appearance"].connect (verify_theme)] = Services.Settings.get_default ().settings;
         signal_map[Services.Settings.get_default ().settings.changed["use-system-accent"].connect (() => {
             Util.get_default ().update_theme ();
         })] = Services.Settings.get_default ().settings;
@@ -266,24 +296,26 @@ public class Dialogs.Preferences.Pages.Appearance : Dialogs.Preferences.Pages.Ba
     }
 
     private void verify_theme () {
+        is_updating_ui = true;
         system_appearance_switch.active =
             Services.Settings.get_default ().settings.get_boolean ("system-appearance");
         light_row.visible = is_light_visible ();
         theme_group.visible = is_dark_modes_visible ();
         placeholder_revealer.reveal_child = !is_dark_modes_visible ();
 
-
-        if (!Services.Settings.get_default ().settings.get_boolean ("dark-mode")) {
+        if (!is_dark_theme ()) {
             light_radio.active = true;
+            is_updating_ui = false;
             return;
         }
 
         int appearance = Services.Settings.get_default ().settings.get_enum ("appearance");
-        if (appearance == 1) {
-            dark_radio.active = true;
-        } else if (appearance == 2) {
+        if (appearance == 2) {
             blue_radio.active = true;
+        } else {
+            dark_radio.active = true;
         }
+        is_updating_ui = false;
     }
 
     public bool is_dark_theme () {

@@ -192,6 +192,7 @@ jobs:
           meta=$(flatpak info --user --show-metadata "io.github.skyarse.Planlet//$channel")
           grep -Fq "wayland" <<<"$meta"
           ! grep -Eq "org\.gnome\.evolution|org\.gnome\.OnlineAccounts" <<<"$meta"
+          test -f "$HOME/.local/share/flatpak/app/io.github.skyarse.Planlet/x86_64/$channel/active/files/share/locale/ru/LC_MESSAGES/io.github.skyarse.Planlet.mo"
 
           rt_files="$HOME/.local/share/flatpak/runtime/org.gnome.Platform/x86_64/50/active/files"
           rt_locale="$HOME/.local/share/flatpak/runtime/org.gnome.Platform.Locale/x86_64/50/active/files"

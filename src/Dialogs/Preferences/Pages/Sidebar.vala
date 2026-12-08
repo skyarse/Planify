@@ -38,7 +38,7 @@ public class Dialogs.Preferences.Pages.Sidebar : Dialogs.Preferences.Pages.BaseP
             title = _("Show Task Count")
         };
 
-        var sidebar_width_row = new Adw.SpinRow.with_range (200, 400, 1) {
+        var sidebar_width_row = new Adw.SpinRow.with_range (200, 500, 1) {
             valign = Gtk.Align.CENTER,
             title = _("Sidebar Width"),
             value = Services.Settings.get_default ().settings.get_int ("pane-position")
@@ -121,8 +121,18 @@ public class Dialogs.Preferences.Pages.Sidebar : Dialogs.Preferences.Pages.BaseP
         views_group.set_sort_func (null);
 
         signal_map[sidebar_width_row.output.connect (() => {
-            Services.Settings.get_default ().settings.set_int ("pane-position", (int) sidebar_width_row.value);
+            int val = (int) sidebar_width_row.value;
+            if (Services.Settings.get_default ().settings.get_int ("pane-position") != val) {
+                Services.Settings.get_default ().settings.set_int ("pane-position", val);
+            }
         })] = sidebar_width_row;
+
+        signal_map[Services.Settings.get_default ().settings.changed["pane-position"].connect (() => {
+            int val = Services.Settings.get_default ().settings.get_int ("pane-position");
+            if ((int) sidebar_width_row.value != val) {
+                sidebar_width_row.value = val;
+            }
+        })] = Services.Settings.get_default ().settings;
 
         destroy.connect (() => {
             clean_up ();

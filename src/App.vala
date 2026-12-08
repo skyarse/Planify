@@ -65,18 +65,11 @@ public class Planify : Adw.Application {
 
     construct {
         string saved_lang = new GLib.Settings ("io.github.skyarse.Planlet").get_string ("app-language");
-        if (saved_lang == "en") {
-            GLib.Environment.set_variable ("LANGUAGE", "en:C", true);
-        } else if (saved_lang == "ru") {
-            GLib.Environment.set_variable ("LANGUAGE", "ru_RU:ru", true);
-        }
-
-        Intl.setlocale (LocaleCategory.ALL, "");
-        string langpack_dir = Environment.get_variable ("PLANIFY_LOCALE_DIR") ??
-            Path.build_filename (Build.INSTALL_PREFIX, "share", "locale");
-        Intl.bindtextdomain (Build.GETTEXT_PACKAGE, langpack_dir);
-        Intl.bind_textdomain_codeset (Build.GETTEXT_PACKAGE, "UTF-8");
-        Intl.textdomain (Build.GETTEXT_PACKAGE);
+        Util.apply_language_setting (
+            saved_lang,
+            Build.GETTEXT_PACKAGE,
+            Path.build_filename (Build.INSTALL_PREFIX, "share", "locale")
+        );
 
         add_main_option_entries (OPTIONS);
         create_dir_with_parents ("/io.github.skyarse.Planlet");
@@ -118,15 +111,11 @@ public class Planify : Adw.Application {
 
     protected override void activate () {
         if (lang != "") {
-            GLib.Environment.set_variable ("LANGUAGE", lang, true);
-        }
-
-        string? env_locale_dir = Environment.get_variable ("PLANIFY_LOCALE_DIR");
-        if (env_locale_dir != null && env_locale_dir != "") {
-            Intl.bindtextdomain ("gtk40", env_locale_dir);
-            Intl.bind_textdomain_codeset ("gtk40", "UTF-8");
-            Intl.bindtextdomain ("libadwaita", env_locale_dir);
-            Intl.bind_textdomain_codeset ("libadwaita", "UTF-8");
+            Util.apply_language_setting (
+                lang,
+                Build.GETTEXT_PACKAGE,
+                Path.build_filename (Build.INSTALL_PREFIX, "share", "locale")
+            );
         }
 
         if (n_version) {
@@ -166,6 +155,7 @@ public class Planify : Adw.Application {
         Util.get_default ().update_font_scale ();
 
         main_window = new MainWindow (this);
+        Util.get_default ().update_theme ();
 
         Services.Settings.get_default ().settings.bind ("window-height", main_window, "default-height", SettingsBindFlags.DEFAULT);
         Services.Settings.get_default ().settings.bind ("window-width", main_window, "default-width", SettingsBindFlags.DEFAULT);
@@ -221,6 +211,41 @@ public class Planify : Adw.Application {
         if (tmp.query_file_type (0) != FileType.DIRECTORY) {
             GLib.DirUtils.create_with_parents (path, 0775);
         }
+    }
+
+    public void apply_language_and_reload (string new_lang) {
+        Util.apply_language_setting (
+            new_lang,
+            Build.GETTEXT_PACKAGE,
+            Path.build_filename (Build.INSTALL_PREFIX, "share", "locale")
+        );
+        refresh_filter_translations ();
+        recreate_main_window ();
+    }
+
+    private void refresh_filter_translations () {
+        Objects.Filters.Inbox.get_default ().name = _("Inbox");
+        Objects.Filters.Inbox.get_default ().keywords = _("inbox") + ";" + _("filters");
+        Objects.Filters.Today.get_default ().name = _("Today");
+        Objects.Filters.Today.get_default ().keywords = _("today") + ";" + _("filters");
+        Objects.Filters.Scheduled.get_default ().name = _("Scheduled");
+        Objects.Filters.Scheduled.get_default ().keywords = "%s;%s;%s".printf (_("scheduled"), _("upcoming"), _("filters"));
+        Objects.Filters.Pinboard.get_default ().name = _("Pinboard");
+        Objects.Filters.Pinboard.get_default ().keywords = _("Pinboard") + ";" + _("filters");
+        Objects.Filters.Labels.get_default ().name = _("Labels");
+        Objects.Filters.Labels.get_default ().keywords = "%s;%s".printf (_("labels"), _("filters"));
+        Objects.Filters.Completed.get_default ().name = _("Completed");
+        Objects.Filters.Completed.get_default ().keywords = "%s;%s;%s".printf (_("completed"), _("filters"), _("logbook"));
+        Objects.Filters.Tomorrow.get_default ().name = _("Tomorrow");
+        Objects.Filters.Tomorrow.get_default ().keywords = "%s;%s;%s".printf (_("tomorrow"), _("filters"), _("date"));
+        Objects.Filters.Anytime.get_default ().name = _("Anytime");
+        Objects.Filters.Anytime.get_default ().keywords = "%s;%s;%s".printf (_("anytime"), _("filters"), _("no date"));
+        Objects.Filters.Repeating.get_default ().name = _("Repeating");
+        Objects.Filters.Repeating.get_default ().keywords = "%s;%s".printf (_("repeating"), _("filters"));
+        Objects.Filters.Unlabeled.get_default ().name = _("Unlabeled");
+        Objects.Filters.Unlabeled.get_default ().keywords = "%s;%s;%s".printf (_("no label"), _("unlabeled"), _("filters"));
+        Objects.Filters.AllItems.get_default ().name = _("All Tasks");
+        Objects.Filters.AllItems.get_default ().keywords = "%s;%s".printf (_("all tasks"), _("all"));
     }
 
     public void recreate_main_window () {
@@ -284,6 +309,14 @@ public class Planify : Adw.Application {
     }
 
     public static int main (string[] args) {
+        // Apply language before Adw.Application/GTK initializes so GTK/Adwaita and app strings share one locale.
+        string saved_lang = new GLib.Settings ("io.github.skyarse.Planlet").get_string ("app-language");
+        Util.apply_language_setting (
+            saved_lang,
+            Build.GETTEXT_PACKAGE,
+            Path.build_filename (Build.INSTALL_PREFIX, "share", "locale")
+        );
+
         Planify app = Planify.instance;
         return app.run (args);
     }

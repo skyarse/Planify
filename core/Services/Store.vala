@@ -442,6 +442,18 @@ public class Services.Store : GLib.Object {
             project_deleted (project);
             _projects.remove (project);
             _projects_by_id.unset (project.id);
+
+            var settings = Services.Settings.get_default ().settings;
+            if (settings.get_string ("local-inbox-project-id") == project.id) {
+                string fallback_id = "";
+                foreach (var p in _projects) {
+                    if (p.inbox_project && !p.is_archived && !p.is_deleted) {
+                        fallback_id = p.id;
+                        break;
+                    }
+                }
+                settings.set_string ("local-inbox-project-id", fallback_id);
+            }
         }
     }
 
@@ -717,6 +729,11 @@ public class Services.Store : GLib.Object {
             clear_project_cache (item.project_id);
             items.add (item);
             _items_by_id[item.id] = item;
+
+            if (item.parent_id != "" && item.parent != null) {
+                item.parent.invalidate_subitems ();
+            }
+
             item_added (item, insert);
 
             if (insert) {
@@ -783,6 +800,10 @@ public class Services.Store : GLib.Object {
             }
             #endif
             
+            if (item.parent_id != "" && item.parent != null) {
+                item.parent.invalidate_subitems ();
+            }
+
             item.updated (update_id);
             item_updated (item, update_id);
         }
@@ -873,6 +894,16 @@ public class Services.Store : GLib.Object {
                 old_section.update_count ();
             }
 
+            if (old_parent_id != "") {
+                var old_parent = get_item (old_parent_id);
+                if (old_parent != null) {
+                    old_parent.invalidate_subitems ();
+                }
+            }
+            if (item.parent_id != "" && item.parent != null) {
+                item.parent.invalidate_subitems ();
+            }
+
             item.updated ();
             item_updated (item, "");
             item_moved (item, old_project_id, old_section_id, old_parent_id);
@@ -882,6 +913,10 @@ public class Services.Store : GLib.Object {
     public void complete_item (Objects.Item item, bool old_checked, bool complete_subitems = true) {
         if (Services.Database.get_default ().complete_item (item, old_checked)) {
             _items_by_project_cache.unset (item.project_id);
+
+            if (item.has_parent && item.parent != null) {
+                item.parent.invalidate_subitems ();
+            }
 
             if (complete_subitems) {
                 foreach (Objects.Item subitem in get_subitems (item)) {

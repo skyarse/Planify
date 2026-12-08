@@ -237,22 +237,98 @@ public class Util : GLib.Object {
         return returned;
     }
 
-    public static string get_user_language () {
-        string[] languages = Intl.get_language_names ();
-        
-        if (languages.length > 0) {
-            string lang = languages[0];
-            
-            if ("_" in lang) {
-                lang = lang.split ("_")[0];
-            } else if ("." in lang) {
-                lang = lang.split (".")[0];
-            }
-            
-            return lang.down ();
+    private static bool orig_locale_captured = false;
+    private static string? orig_language = null;
+    private static string? orig_lc_all = null;
+    private static string? orig_lc_messages = null;
+    private static string? orig_lang = null;
+
+    private static void capture_orig_locale_env () {
+        if (orig_locale_captured) {
+            return;
         }
-        
-        return "en";
+        orig_language = Environment.get_variable ("LANGUAGE");
+        orig_lc_all = Environment.get_variable ("LC_ALL");
+        orig_lc_messages = Environment.get_variable ("LC_MESSAGES");
+        orig_lang = Environment.get_variable ("LANG");
+        orig_locale_captured = true;
+    }
+
+    public static string resolve_app_language (string saved_lang, string? language_env, string? lc_all_env, string? lc_messages_env, string? lang_env) {
+        if (saved_lang == "ru" || saved_lang == "en") {
+            return saved_lang;
+        }
+
+        string candidate = "";
+        if (language_env != null && language_env.strip () != "") {
+            candidate = language_env.split (":")[0].strip ();
+        } else if (lc_all_env != null && lc_all_env.strip () != "") {
+            candidate = lc_all_env.strip ();
+        } else if (lc_messages_env != null && lc_messages_env.strip () != "") {
+            candidate = lc_messages_env.strip ();
+        } else if (lang_env != null && lang_env.strip () != "") {
+            candidate = lang_env.strip ();
+        }
+
+        string code = candidate.down ();
+        if ("@" in code) code = code.split ("@")[0];
+        if ("." in code) code = code.split (".")[0];
+        if ("_" in code) code = code.split ("_")[0];
+        if ("-" in code) code = code.split ("-")[0];
+
+        return (code == "ru") ? "ru" : "en";
+    }
+
+    public static void apply_language_setting (string saved_lang, string gettext_package, string default_locale_dir) {
+        capture_orig_locale_env ();
+
+        string effective = resolve_app_language (saved_lang, orig_language, orig_lc_all, orig_lc_messages, orig_lang);
+
+        // LC_ALL overrides LANGUAGE and LC_MESSAGES on glibc; clear it so explicit selection applies uniformly.
+        Environment.unset_variable ("LC_ALL");
+
+        if (effective == "ru") {
+            Environment.set_variable ("LANGUAGE", "ru_RU:ru", true);
+            Environment.set_variable ("LC_MESSAGES", "ru_RU.UTF-8", true);
+            Environment.set_variable ("LC_TIME", "ru_RU.UTF-8", true);
+            Environment.set_variable ("LANG", "ru_RU.UTF-8", true);
+            Intl.setlocale (LocaleCategory.ALL, "");
+            string? active_msg = Intl.setlocale (LocaleCategory.MESSAGES, null);
+            if (active_msg == null || active_msg == "C" || active_msg == "POSIX") {
+                // GNU gettext ignores LANGUAGE when LC_MESSAGES is C/POSIX; use a UTF-8 locale if ru_RU is absent.
+                if (Intl.setlocale (LocaleCategory.MESSAGES, "en_US.UTF-8") == null) {
+                    Intl.setlocale (LocaleCategory.MESSAGES, "C.UTF-8");
+                }
+            }
+        } else {
+            // Stop GNU gettext from falling through KDE lists like LANGUAGE=en_US:ru into Russian.
+            Environment.set_variable ("LANGUAGE", "C", true);
+            Environment.set_variable ("LC_MESSAGES", "C.UTF-8", true);
+            Environment.set_variable ("LC_TIME", "C.UTF-8", true);
+            Environment.set_variable ("LANG", "C.UTF-8", true);
+            if (Intl.setlocale (LocaleCategory.ALL, "C.UTF-8") == null) {
+                Intl.setlocale (LocaleCategory.ALL, "C");
+            }
+        }
+
+        string? env_locale_dir = Environment.get_variable ("PLANIFY_LOCALE_DIR");
+        string langpack_dir = (env_locale_dir != null && env_locale_dir != "") ? env_locale_dir : default_locale_dir;
+        Intl.bindtextdomain (gettext_package, langpack_dir);
+        Intl.bind_textdomain_codeset (gettext_package, "UTF-8");
+        Intl.textdomain (gettext_package);
+
+        if (env_locale_dir != null && env_locale_dir != "") {
+            Intl.bindtextdomain ("gtk40", env_locale_dir);
+            Intl.bind_textdomain_codeset ("gtk40", "UTF-8");
+            Intl.bindtextdomain ("libadwaita", env_locale_dir);
+            Intl.bind_textdomain_codeset ("libadwaita", "UTF-8");
+        }
+    }
+
+    public static string get_user_language () {
+        capture_orig_locale_env ();
+        string saved = Services.Settings.get_default ().settings.get_string ("app-language");
+        return resolve_app_language (saved, orig_language, orig_lc_all, orig_lc_messages, orig_lang);
     }
 
     public string get_badge_name () {
@@ -313,17 +389,7 @@ public class Util : GLib.Object {
         string card_bg_color = "";
 
         if (dark_mode) {
-            if (appearance_mode == Appearance.DARK) {
-                window_bg_color = "#181818";
-                popover_bg_color = "#202020";
-                sidebar_bg_color = "#1f1f1f";
-                item_border_color = "#3a3a3a";
-                upcoming_bg_color = "#2d2d2d";
-                upcoming_fg_color = "#f0f0f0";
-                selected_color = "#2e3a46";
-                card_bg_color = "#222222";
-                Adw.StyleManager.get_default ().color_scheme = Adw.ColorScheme.FORCE_DARK;
-            } else {
+            if (appearance_mode == Appearance.DARK_BLUE) {
                 window_bg_color = "#0C0D12";
                 popover_bg_color = "#16171D";
                 sidebar_bg_color = "#14151a";
@@ -332,6 +398,16 @@ public class Util : GLib.Object {
                 upcoming_fg_color = "#e6e9ef";
                 selected_color = "#2a303a";
                 card_bg_color = "#1E2026";
+                Adw.StyleManager.get_default ().color_scheme = Adw.ColorScheme.FORCE_DARK;
+            } else {
+                window_bg_color = "#181818";
+                popover_bg_color = "#202020";
+                sidebar_bg_color = "#1f1f1f";
+                item_border_color = "#3a3a3a";
+                upcoming_bg_color = "#2d2d2d";
+                upcoming_fg_color = "#f0f0f0";
+                selected_color = "#2e3a46";
+                card_bg_color = "#222222";
                 Adw.StyleManager.get_default ().color_scheme = Adw.ColorScheme.FORCE_DARK;
             }
         } else {
