@@ -1,0 +1,10 @@
+diff --git a/gdk/wayland/gdkdisplay-wayland.c b/gdk/wayland/gdkdisplay-wayland.c
+--- a/gdk/wayland/gdkdisplay-wayland.c
++++ b/gdk/wayland/gdkdisplay-wayland.c
+@@ -369,3 +369,5 @@
++      /* The feedback parser relies on main_device, which v6 no longer sends. */
+       display_wayland->linux_dmabuf =
+-        wl_registry_bind (display_wayland->wl_registry, id, &zwp_linux_dmabuf_v1_interface, version);
++        wl_registry_bind (display_wayland->wl_registry, id,
++                          &zwp_linux_dmabuf_v1_interface, MIN (version, 5));
+       feedback = zwp_linux_dmabuf_v1_get_default_feedback (display_wayland->linux_dmabuf);

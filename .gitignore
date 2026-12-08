@@ -1,6 +1,5 @@
 *~
 /build/
-/build-*/
 /builddir/
 /.flatpak-builder/
 build-aux/build-dir
