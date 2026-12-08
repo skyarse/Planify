@@ -20,7 +20,11 @@ if [[ -z "$release_tag" ]]; then
     | awk -v prefix="v${base_major}.${base_minor}." 'index($0, prefix) == 1 {print; exit}')
   if [[ -n "$previous_series_tag" ]]; then
     IFS=. read -r major minor patch <<< "${previous_series_tag#v}"
-    release_tag="v${major}.${minor}.$((patch + 1))"
+    next_patch=$((patch + 1))
+    if (( base_patch > next_patch )); then
+      next_patch=$base_patch
+    fi
+    release_tag="v${major}.${minor}.${next_patch}"
   else
     release_tag="v${base_major}.${base_minor}.${base_patch}"
   fi

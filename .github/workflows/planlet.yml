@@ -52,8 +52,6 @@ jobs:
             --buildtype=release \
             -Dprofile=default \
             -Dportal=true \
-            -Devolution=false \
-            -Dgoa=false \
             -Dspelling=enabled
           ninja -C /tmp/build
 
