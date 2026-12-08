@@ -36,7 +36,14 @@ chmod +x Planlet-x86_64.AppImage
 
 ### Flatpak
 
-Подключите Flathub (нужен для рантайма `org.gnome.Platform//50`) и установите пакет:
+Установка с автоматическими обновлениями через подписанный OSTree-репозиторий (после установки обновления подхватываются через `flatpak update` и KDE Discover / GNOME Software):
+
+```sh
+flatpak install --user https://skyarse.github.io/Planlet/Planlet.flatpakref
+flatpak run io.github.skyarse.Planlet
+```
+
+Либо офлайн-установка из `.flatpak`-бандла со страницы релизов (нужен Flathub для рантайма `org.gnome.Platform//50`):
 
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -52,14 +59,14 @@ sha256sum -c SHA256SUMS
 
 ## Отличия от оригинального Planify
 
-- **Без Evolution и GOA**: сборка без Evolution Data Server и GNOME Online Accounts (`-Devolution=false -Dgoa=false`).
+- **Без интеграций GNOME DE**: полностью удалены Evolution Data Server, GNOME Online Accounts, GNOME Shell Search Provider и зависимость от `org.gnome.ScreenSaver` (используется стандартный `org.freedesktop.ScreenSaver`).
 - **Низкий расход RAM**: виртуализированный пикер эмодзи на `Gtk.GridView` (с русским и английским поиском), ленивое создание тяжёлых виджетов строк задач, SQLite в режиме WAL с индексами, безопасная отписка сигналов через `GLib.WeakRef` (`Utils.SignalMap`) и освобождение памяти после синхронизации.
 - **Стабильность на Wayland / KDE Plasma**: рантайм `org.gnome.Platform//50` (GTK 4.22, libadwaita 1.9), адаптивная вёрстка для узких окон, воспроизведение звука завершения задач через `pw-play`/`paplay` в AppImage без падений GStreamer.
 - **Только нужные языки**: в поставке оставлены только английский и русский (`en` / `ru`) — меньше вес пакетов и исходников.
 
 ## Сборка и CI
 
-Исходный код и сценарии упаковки хранятся в [rust-preview/Planlet-source.tar.gz](rust-preview/Planlet-source.tar.gz). Автоматическая сборка, тесты (Rust + Meson) и упаковка AppImage/Flatpak выполняются в [.github/workflows/planlet.yml](.github/workflows/planlet.yml).
+Автоматическая сборка, тесты (Rust + Meson), упаковка AppImage/Flatpak, публикация подписанного OSTree-репозитория на GitHub Pages и проверка безопасности (Trivy) выполняются в [.github/workflows/planlet.yml](.github/workflows/planlet.yml).
 
 ## Лицензия и происхождение
 

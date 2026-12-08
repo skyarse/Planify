@@ -1,0 +1,290 @@
+/*
+ * Copyright © 2023 Alain M. (https://github.com/alainm23/planify)
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public
+ * License along with this program; if not, write to the
+ * Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor,
+ * Boston, MA 02110-1301 USA
+ *
+ * Authored by: Alain M. <alainmh23@gmail.com>
+ */
+
+public class Planify : Adw.Application {
+    public MainWindow main_window;
+
+    public static Planify _instance = null;
+    public static Planify instance {
+        get {
+            if (_instance == null) {
+                _instance = new Planify ();
+            }
+            return _instance;
+        }
+    }
+
+    private static bool run_in_background = false;
+    private static bool n_version = false;
+    private static bool clear_database = false;
+    private static bool show_log_path = false;
+    private static string lang = "";
+
+    
+    #if WITH_LIBPORTAL
+    private Xdp.Portal ? portal = null;
+    #endif
+
+    private const OptionEntry[] OPTIONS = {
+        { "version", 'v', 0, OptionArg.NONE, ref n_version, "Display version number", null },
+        { "reset", 'r', 0, OptionArg.NONE, ref clear_database, "Reset Planlet", null },
+        { "log-path", 0, 0, OptionArg.NONE, ref show_log_path, "Print the log file path", null },
+        { "background", 'b', 0, OptionArg.NONE, out run_in_background, "Run the Application in background", null },
+        { "lang", 'l', 0, OptionArg.STRING, ref lang, "Open Planlet in a specific language", "LANG" },
+        { null }
+    };
+
+    public Planify () {
+        Object (
+            application_id : Build.APPLICATION_ID,
+            flags: ApplicationFlags.HANDLES_OPEN
+        );
+    }
+
+    ~Planify () {
+        debug ("Destroying Planlet\n");
+    }
+
+    construct {
+        string saved_lang = new GLib.Settings ("io.github.skyarse.Planlet").get_string ("app-language");
+        if (saved_lang == "en") {
+            GLib.Environment.set_variable ("LANGUAGE", "en:C", true);
+        } else if (saved_lang == "ru") {
+            GLib.Environment.set_variable ("LANGUAGE", "ru_RU:ru", true);
+        }
+
+        Intl.setlocale (LocaleCategory.ALL, "");
+        string langpack_dir = Environment.get_variable ("PLANIFY_LOCALE_DIR") ??
+            Path.build_filename (Build.INSTALL_PREFIX, "share", "locale");
+        Intl.bindtextdomain (Build.GETTEXT_PACKAGE, langpack_dir);
+        Intl.bind_textdomain_codeset (Build.GETTEXT_PACKAGE, "UTF-8");
+        Intl.textdomain (Build.GETTEXT_PACKAGE);
+
+        add_main_option_entries (OPTIONS);
+        create_dir_with_parents ("/io.github.skyarse.Planlet");
+        create_dir_with_parents ("/io.github.skyarse.Planlet/backups");
+    }
+
+    protected override void open (File[] files, string hint) {
+        activate ();
+
+        foreach (var file in files) {
+            string uri = file.get_uri ();
+            if (uri.has_prefix ("planlet://") || uri.has_prefix ("planify://")) {
+                handle_uri (uri);
+            }
+        }
+    }
+
+    private void handle_uri (string uri) {
+        var parts = uri.replace ("planlet://", "").replace ("planify://", "").split ("?", 2);
+        string path = parts[0];
+
+        if (path.has_prefix ("auth")) {
+            Services.EventBus.get_default ().oauth_callback (uri);
+        } else if (path.has_prefix ("project/")) {
+            string project_id = path.substring (8);
+            Services.EventBus.get_default ().pane_selected (PaneType.PROJECT, project_id);
+        } else if (path.has_prefix ("item/")) {
+            string item_id = path.substring (5);
+            var item = Services.Store.instance ().get_item (item_id);
+            if (item != null) {
+                Services.EventBus.get_default ().pane_selected (PaneType.PROJECT, item.project_id);
+                Timeout.add (275, () => {
+                    Services.EventBus.get_default ().open_item (item);
+                    return GLib.Source.REMOVE;
+                });
+            }
+        }
+    }
+
+    protected override void activate () {
+        if (lang != "") {
+            GLib.Environment.set_variable ("LANGUAGE", lang, true);
+        }
+
+        string? env_locale_dir = Environment.get_variable ("PLANIFY_LOCALE_DIR");
+        if (env_locale_dir != null && env_locale_dir != "") {
+            Intl.bindtextdomain ("gtk40", env_locale_dir);
+            Intl.bind_textdomain_codeset ("gtk40", "UTF-8");
+            Intl.bindtextdomain ("libadwaita", env_locale_dir);
+            Intl.bind_textdomain_codeset ("libadwaita", "UTF-8");
+        }
+
+        if (n_version) {
+            print ("%s\n", Build.VERSION);
+            return;
+        }
+
+        if (show_log_path) {
+            stdout.printf ("%s\n", Services.LogService.get_default ().get_log_path ());
+            return;
+        }
+
+        if (clear_database) {
+            stdout.printf ("Are you sure you want to reset all? (y/n): ");
+            string ? option = stdin.read_line ();
+
+            if (option.down () == "y" || option.down () == "yes") {
+                Services.Database.get_default ().clear_database ();
+                Services.Settings.get_default ().reset_settings ();
+                return;
+            }
+        }
+
+        if (main_window != null) {
+            main_window.present ();
+            return;
+        }
+
+        var provider = new Gtk.CssProvider ();
+        provider.load_from_resource ("/io/github/skyarse/Planlet/index.css");
+
+        Gtk.StyleContext.add_provider_for_display ( // vala-lint=deprecated
+            Gdk.Display.get_default (), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        );
+
+        Util.get_default ().update_theme ();
+        Util.get_default ().update_font_scale ();
+
+        main_window = new MainWindow (this);
+
+        Services.Settings.get_default ().settings.bind ("window-height", main_window, "default-height", SettingsBindFlags.DEFAULT);
+        Services.Settings.get_default ().settings.bind ("window-width", main_window, "default-width", SettingsBindFlags.DEFAULT);
+
+        if (Services.Settings.get_default ().settings.get_boolean ("window-maximized")) {
+            main_window.maximize ();
+        }
+
+        if (run_in_background) {
+            hold ();
+        } else {
+            main_window.show ();
+        }
+
+        Services.Settings.get_default ().settings.bind ("window-maximized", main_window, "maximized", SettingsBindFlags.SET);
+
+        // Actions
+        build_shortcuts ();
+    }
+
+    #if WITH_LIBPORTAL
+    public async bool ask_for_background (Xdp.BackgroundFlags flags = Xdp.BackgroundFlags.AUTOSTART) {
+        bool run_in_background = Services.Settings.get_default ().settings.get_boolean ("run-in-background");
+        string[] daemon_command = run_in_background ? 
+            new string[] { Build.APPLICATION_ID, "--background" } : 
+            new string[] { Build.APPLICATION_ID };
+
+        if (portal == null) {
+            portal = new Xdp.Portal ();
+        }
+
+        string reason = _(
+            "Planlet will automatically start when this device turns on " + "and run when its window is closed so that it can send to-do notifications.");
+        var command = new GenericArray<unowned string> (daemon_command.length);
+        foreach (unowned var arg in daemon_command) {
+            command.add (arg);
+        }
+
+        var window = Xdp.parent_new_gtk (active_window);
+
+        try {
+            return yield portal.request_background (window, reason, command, flags, null);
+        } catch (Error e) {
+            debug ("Error during portal request: %s".printf (e.message));
+            return e is IOError.FAILED;
+        }
+    }
+    #endif
+
+    public void create_dir_with_parents (string dir) {
+        string path = Environment.get_user_data_dir () + dir;
+        File tmp = File.new_for_path (path);
+        if (tmp.query_file_type (0) != FileType.DIRECTORY) {
+            GLib.DirUtils.create_with_parents (path, 0775);
+        }
+    }
+
+    public void recreate_main_window () {
+        if (main_window != null) {
+            main_window.destroy ();
+            main_window = null;
+        }
+        
+        activate ();
+    }
+
+    private void snooze_item (string item_id, int minutes) {
+        var item = Services.Store.instance ().get_item (item_id);
+        if (item != null) {
+            var datetime = new GLib.DateTime.now_local ().add_minutes (minutes);
+            var reminder = new Objects.Reminder ();
+            reminder.due.date = Utils.Datetime.get_todoist_datetime_format (
+                Utils.Datetime.get_datetime_no_seconds (datetime, datetime)
+            );
+            item.add_reminder (reminder);
+        }
+    }
+
+    private void build_shortcuts () {
+        var show_item = new SimpleAction ("show-item", VariantType.STRING);
+        show_item.activate.connect ((parameter) => {
+            Planify.instance.main_window.view_item (parameter.get_string ());
+            activate ();
+        });
+
+        var complete = new SimpleAction ("complete", VariantType.STRING);
+        complete.activate.connect ((parameter) => {
+            var item = Services.Store.instance ().get_item (parameter.get_string ());
+            if (item != null) {
+                if (item.due.is_recurring && !item.due.is_recurrency_end) {
+                    item.update_next_recurrency.begin ((obj, res) => {
+                        item.update_next_recurrency.end (res);
+                    });
+                } else {
+                    item.checked = true;
+                    item.completed_at = new GLib.DateTime.now_local ().to_string ();
+                    Services.Store.instance ().complete_item (item, false);
+                }
+            }
+        });
+
+        var snooze_10 = new SimpleAction ("snooze-10", VariantType.STRING);
+        snooze_10.activate.connect ((parameter) => snooze_item (parameter.get_string (), 10));
+
+        var snooze_30 = new SimpleAction ("snooze-30", VariantType.STRING);
+        snooze_30.activate.connect ((parameter) => snooze_item (parameter.get_string (), 30));
+
+        var snooze_60 = new SimpleAction ("snooze-60", VariantType.STRING);
+        snooze_60.activate.connect ((parameter) => snooze_item (parameter.get_string (), 60));
+
+        add_action (show_item);
+        add_action (complete);
+        add_action (snooze_10);
+        add_action (snooze_30);
+        add_action (snooze_60);
+    }
+
+    public static int main (string[] args) {
+        Planify app = Planify.instance;
+        return app.run (args);
+    }
+}

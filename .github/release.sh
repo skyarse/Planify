@@ -7,8 +7,7 @@ if [[ -n "$release_tag" ]] && gh release view "$release_tag" --repo "$GITHUB_REP
   exit 0
 fi
 
-base_version=$(tar -xOf rust-preview/Planlet-source.tar.gz rust-preview/meson.build \
-  | awk -F"'" '/version:/ {print $2; exit}')
+base_version=$(awk -F"'" '/version:/ {print $2; exit}' meson.build)
 if [[ -z "$base_version" ]]; then
   base_version="4.20.0"
 fi
@@ -20,7 +19,11 @@ if [[ -z "$release_tag" ]]; then
     | awk -v prefix="v${base_major}.${base_minor}." 'index($0, prefix) == 1 {print; exit}')
   if [[ -n "$previous_series_tag" ]]; then
     IFS=. read -r major minor patch <<< "${previous_series_tag#v}"
-    release_tag="v${major}.${minor}.$((patch + 1))"
+    next_patch=$((patch + 1))
+    if (( base_patch > next_patch )); then
+      next_patch=$base_patch
+    fi
+    release_tag="v${major}.${minor}.${next_patch}"
   else
     release_tag="v${base_major}.${base_minor}.${base_patch}"
   fi
@@ -30,10 +33,16 @@ ver="${release_tag#v}"
 appimage_asset="Planlet-x86_64.AppImage"
 zsync_asset="Planlet-x86_64.AppImage.zsync"
 flatpak_asset="Planlet-${ver}-x86_64.flatpak"
+flatpakref_asset="Planlet.flatpakref"
 
 mv Planlet-x86_64.flatpak "$flatpak_asset"
 chmod +x "$appimage_asset"
-sha256sum "$appimage_asset" "$zsync_asset" "$flatpak_asset" > SHA256SUMS
+
+release_assets=("$appimage_asset" "$zsync_asset" "$flatpak_asset")
+if [[ -f "$flatpakref_asset" ]]; then
+  release_assets+=("$flatpakref_asset")
+fi
+sha256sum "${release_assets[@]}" > SHA256SUMS
 
 cat > release-notes.md <<EOF
 ## Planlet ${release_tag}
@@ -45,7 +54,7 @@ Built from commit \`${GITHUB_SHA}\`.
 SHA-256 checksums are in \`SHA256SUMS\`.
 EOF
 
-gh release create "$release_tag" "$appimage_asset" "$zsync_asset" "$flatpak_asset" SHA256SUMS \
+gh release create "$release_tag" "${release_assets[@]}" SHA256SUMS \
   --repo "$GITHUB_REPOSITORY" \
   --target "$GITHUB_SHA" \
   --title "Planlet ${release_tag}" \
