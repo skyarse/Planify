@@ -47,7 +47,6 @@ public class Dialogs.Preferences.Pages.General : Dialogs.Preferences.Pages.BaseP
 
         var language_row = new Adw.ComboRow ();
         language_row.title = _("Language");
-        language_row.subtitle = _("Restart Planlet to apply language changes");
         language_row.model = language_model;
         language_row.selected = current_lang_idx;
 
@@ -186,9 +185,11 @@ public class Dialogs.Preferences.Pages.General : Dialogs.Preferences.Pages.BaseP
             }
             if (Services.Settings.get_default ().settings.get_string ("app-language") != new_lang) {
                 Services.Settings.get_default ().settings.set_string ("app-language", new_lang);
-                preferences_dialog.add_toast (
-                    Util.get_default ().create_toast (_("Restart Planlet to apply language changes"))
-                );
+                preferences_dialog.force_close ();
+                Idle.add (() => {
+                    Planify.instance.apply_language_and_reload (new_lang);
+                    return GLib.Source.REMOVE;
+                });
             }
         })] = language_row;
 

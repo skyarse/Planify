@@ -685,6 +685,57 @@ async void test_offline_queue_async () throws GLib.Error {
     assert_cmpint (oq.pending_count, CompareOperator.EQ, 0);
 }
 
+void test_subtask_cache_invalidation () {
+    var store = Services.Store.instance ();
+    var proj = new Objects.Project ();
+    proj.id = "subtask-proj";
+    proj.name = "Subtask Proj";
+    proj.source_id = SourceType.LOCAL.to_string ();
+    store.insert_project (proj);
+
+    var parent1 = new Objects.Item ();
+    parent1.id = "parent-1";
+    parent1.project_id = proj.id;
+    parent1.content = "Parent 1";
+    store.insert_item (parent1);
+
+    var parent2 = new Objects.Item ();
+    parent2.id = "parent-2";
+    parent2.project_id = proj.id;
+    parent2.content = "Parent 2";
+    store.insert_item (parent2);
+
+    // Prime the cached empty subitems list, matching ItemRow construction before subtasks exist.
+    assert_cmpint (parent1.items.size, CompareOperator.EQ, 0);
+    assert_cmpint (parent2.items.size, CompareOperator.EQ, 0);
+
+    var sub = new Objects.Item ();
+    sub.id = "sub-1";
+    sub.project_id = proj.id;
+    sub.parent_id = parent1.id;
+    sub.content = "Subtask 1";
+    store.insert_item (sub);
+
+    // Newly inserted subtask must be visible on subsequent Item.items lookups (e.g. after view eviction).
+    assert_cmpint (parent1.items.size, CompareOperator.EQ, 1);
+    assert_cmpstr (parent1.items[0].id, CompareOperator.EQ, "sub-1");
+    assert_cmpint (parent1.items_uncomplete.size, CompareOperator.EQ, 1);
+
+    // Completing subtask invalidates items_uncomplete on parent.
+    sub.checked = true;
+    store.complete_item (sub, false);
+    assert_cmpint (parent1.items_uncomplete.size, CompareOperator.EQ, 0);
+
+    // Moving subtask to another parent invalidates both old and new parent caches.
+    sub.checked = false;
+    store.complete_item (sub, true);
+    sub.parent_id = parent2.id;
+    store.move_item (sub, proj.id, "", parent1.id);
+    assert_cmpint (parent1.items.size, CompareOperator.EQ, 0);
+    assert_cmpint (parent2.items.size, CompareOperator.EQ, 1);
+    assert_cmpstr (parent2.items[0].id, CompareOperator.EQ, "sub-1");
+}
+
 int main (string[] args) {
     Test.init (ref args);
 
@@ -705,6 +756,7 @@ int main (string[] args) {
     Test.add_func ("/caldav/fault_injection", test_fault_injection);
     Test.add_func ("/caldav/server_quirks", test_server_quirks);
     Test.add_func ("/caldav/offline_queue_and_3way_merge", test_offline_queue_and_3way_merge);
+    Test.add_func ("/caldav/subtask_cache_invalidation", test_subtask_cache_invalidation);
 
     return Test.run ();
 }

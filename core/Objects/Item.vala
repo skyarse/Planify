@@ -1887,7 +1887,6 @@ public class Objects.Item : Objects.BaseObject {
 
     public void add_item (Objects.Item item) {
         invalidate_subitems ();
-        _items.add (item);
     }
 
     public string to_clipboard_text () {

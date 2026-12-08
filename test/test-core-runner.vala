@@ -24,10 +24,22 @@
  * test/core/ directory.
  */
 
+void test_language_resolution () {
+    assert_cmpstr (Util.resolve_app_language ("ru", "en_US:en", "C", "C", "en_US.UTF-8"), CompareOperator.EQ, "ru");
+    assert_cmpstr (Util.resolve_app_language ("en", "ru_RU:ru", "ru_RU.UTF-8", "ru_RU.UTF-8", "ru_RU.UTF-8"), CompareOperator.EQ, "en");
+    // KDE Plasma commonly sets LANGUAGE=en_US:ru; primary must stay English rather than falling through to ru.
+    assert_cmpstr (Util.resolve_app_language ("", "en_US:ru", null, null, "en_US.UTF-8"), CompareOperator.EQ, "en");
+    assert_cmpstr (Util.resolve_app_language ("", "ru_RU:en_US", null, null, "en_US.UTF-8"), CompareOperator.EQ, "ru");
+    assert_cmpstr (Util.resolve_app_language ("", null, "ru_RU.UTF-8", null, "en_US.UTF-8"), CompareOperator.EQ, "ru");
+    assert_cmpstr (Util.resolve_app_language ("", null, null, "ru_RU.UTF-8", "C"), CompareOperator.EQ, "ru");
+    assert_cmpstr (Util.resolve_app_language ("", null, null, null, "de_DE.UTF-8"), CompareOperator.EQ, "en");
+}
+
 int main (string[] args) {
     Test.init (ref args);
 
     Planify.Tests.ItemSorting.register_tests ();
+    Test.add_func ("/core/language_resolution", test_language_resolution);
 
     return Test.run ();
 }

@@ -833,3 +833,13 @@ checkbutton.theme-selector radio:checked {
 .offline-pill > button:hover {
     background-color: alpha(@warning_color, 0.25);
 }
+
+.sidebar-resize-handle {
+    background-color: transparent;
+    transition: background-color 120ms ease;
+}
+
+.sidebar-resize-handle:hover,
+.sidebar-resize-handle.dragging {
+    background-color: alpha(@accent_color, 0.35);
+}

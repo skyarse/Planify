@@ -828,15 +828,29 @@ public class Layouts.ItemRow : Layouts.ItemBase {
         })] = show_subtasks_button;
 
         signals_map[item.item_added.connect ((subitem) => {
+            if (!item.collapsed) {
+                item.collapsed = true;
+                item.update_local ();
+            }
             if (subitems == null) {
                 ensure_subitems ();
-                check_hide_subtask_button ();
+            } else {
+                subitems.reveal_child = true;
             }
+            check_hide_subtask_button ();
         })] = item;
 
         signals_map[Services.EventBus.get_default ().item_moved.connect ((moved_item, old_project_id, old_section_id, old_parent_id) => {
-            if (subitems == null && moved_item.parent_id == item.id) {
-                ensure_subitems ();
+            if (moved_item.parent_id == item.id) {
+                if (!item.collapsed) {
+                    item.collapsed = true;
+                    item.update_local ();
+                }
+                if (subitems == null) {
+                    ensure_subitems ();
+                } else {
+                    subitems.reveal_child = true;
+                }
                 check_hide_subtask_button ();
             }
         })] = Services.EventBus.get_default ();

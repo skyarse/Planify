@@ -46,6 +46,13 @@ public class MainWindow : Adw.ApplicationWindow {
     private uint trim_memory_idle_id = 0;
     private uint cleanup_timer_id = 0;
     private uint open_item_timeout_id = 0;
+    private uint init_timeout_id = 0;
+    private uint startup_sync_timeout_id = 0;
+    private Gee.HashMap<ulong, GLib.Object> global_signals = new Gee.HashMap<ulong, GLib.Object> ();
+
+    private void track_signal (GLib.Object obj, ulong id) {
+        global_signals[id] = obj;
+    }
 
     public MainWindow (Planify application) {
         Object (
@@ -63,6 +70,14 @@ public class MainWindow : Adw.ApplicationWindow {
     }
 
     public override void dispose () {
+        if (init_timeout_id != 0) {
+            GLib.Source.remove (init_timeout_id);
+            init_timeout_id = 0;
+        }
+        if (startup_sync_timeout_id != 0) {
+            GLib.Source.remove (startup_sync_timeout_id);
+            startup_sync_timeout_id = 0;
+        }
         if (cleanup_timer_id != 0) {
             GLib.Source.remove (cleanup_timer_id);
             cleanup_timer_id = 0;
@@ -75,6 +90,12 @@ public class MainWindow : Adw.ApplicationWindow {
             GLib.Source.remove (trim_memory_idle_id);
             trim_memory_idle_id = 0;
         }
+        foreach (var entry in global_signals.entries) {
+            if (entry.value != null && GLib.SignalHandler.is_connected (entry.value, entry.key)) {
+                entry.value.disconnect (entry.key);
+            }
+        }
+        global_signals.clear ();
         if (item_sidebar_view != null) {
             item_sidebar_view.clean_up ();
             item_sidebar_view = null;
@@ -131,6 +152,21 @@ public class MainWindow : Adw.ApplicationWindow {
         sidebar_view.add_top_bar (sidebar_header);
         sidebar_view.content = sidebar;
 
+        var sidebar_resize_handle = new Gtk.Box (Gtk.Orientation.VERTICAL, 0) {
+            halign = Gtk.Align.END,
+            valign = Gtk.Align.FILL,
+            width_request = 6,
+            hexpand = false,
+            vexpand = true,
+            cursor = new Gdk.Cursor.from_name ("col-resize", null),
+            css_classes = { "sidebar-resize-handle" }
+        };
+
+        var sidebar_overlay = new Gtk.Overlay () {
+            child = sidebar_view
+        };
+        sidebar_overlay.add_overlay (sidebar_resize_handle);
+
         views_stack = new Adw.ViewStack () {
             hexpand = true,
             vexpand = true,
@@ -160,8 +196,51 @@ public class MainWindow : Adw.ApplicationWindow {
 
         overlay_split_view = new Adw.OverlaySplitView () {
             content = toast_overlay,
-            sidebar = sidebar_view
+            sidebar = sidebar_overlay
         };
+
+        double drag_start_local_x = 0;
+        double drag_start_local_y = 0;
+        int drag_current_width = Services.Settings.get_default ().settings.get_int ("pane-position");
+        var sidebar_drag = new Gtk.GestureDrag ();
+        sidebar_resize_handle.add_controller (sidebar_drag);
+
+        sidebar_drag.drag_begin.connect ((start_x, start_y) => {
+            drag_start_local_x = start_x;
+            drag_start_local_y = start_y;
+            drag_current_width = (int) overlay_split_view.min_sidebar_width;
+            sidebar_resize_handle.add_css_class ("dragging");
+        });
+
+        sidebar_drag.drag_update.connect ((offset_x, offset_y) => {
+            if (overlay_split_view.collapsed) {
+                return;
+            }
+            double dest_x, dest_y;
+            if (sidebar_resize_handle.translate_coordinates (
+                    overlay_split_view,
+                    drag_start_local_x + offset_x,
+                    drag_start_local_y + offset_y,
+                    out dest_x,
+                    out dest_y
+                )) {
+                int win_w = overlay_split_view.get_width ();
+                int max_w = int.max (200, int.min (500, win_w > 0 ? win_w / 2 : 500));
+                int clamped = int.max (200, int.min (max_w, (int) Math.round (dest_x)));
+                if (clamped != drag_current_width) {
+                    drag_current_width = clamped;
+                    overlay_split_view.min_sidebar_width = clamped;
+                    overlay_split_view.max_sidebar_width = clamped;
+                }
+            }
+        });
+
+        sidebar_drag.drag_end.connect (() => {
+            sidebar_resize_handle.remove_css_class ("dragging");
+            if (Services.Settings.get_default ().settings.get_int ("pane-position") != drag_current_width) {
+                Services.Settings.get_default ().settings.set_int ("pane-position", drag_current_width);
+            }
+        });
 
         var details_breakpoint = new Adw.Breakpoint (Adw.BreakpointCondition.parse ("max-width: 960sp"));
         details_breakpoint.add_setter (views_split_view, "collapsed", true);
@@ -183,18 +262,21 @@ public class MainWindow : Adw.ApplicationWindow {
 
         content = view_stack;
 
-        Services.Settings.get_default ().settings.bind ("pane-position", overlay_split_view, "min_sidebar_width", GLib.SettingsBindFlags.DEFAULT);
-        Services.Settings.get_default ().settings.bind ("pane-position", overlay_split_view, "max_sidebar_width", GLib.SettingsBindFlags.DEFAULT);
+        Services.Settings.get_default ().settings.bind ("pane-position", overlay_split_view, "min_sidebar_width", GLib.SettingsBindFlags.GET);
+        Services.Settings.get_default ().settings.bind ("pane-position", overlay_split_view, "max_sidebar_width", GLib.SettingsBindFlags.GET);
         Services.Settings.get_default ().settings.bind ("slim-mode", overlay_split_view, "show_sidebar", GLib.SettingsBindFlags.DEFAULT);
 
         overlay_split_view.notify["collapsed"].connect (() => {
+            sidebar_resize_handle.visible = !overlay_split_view.collapsed;
             Services.EventBus.get_default ().mobile_mode = overlay_split_view.collapsed;
             Services.Settings.get_default ().settings.set_boolean ("mobile-mode", overlay_split_view.collapsed);
         });
+        sidebar_resize_handle.visible = !overlay_split_view.collapsed;
         Services.EventBus.get_default ().mobile_mode = overlay_split_view.collapsed;
         Services.Settings.get_default ().settings.set_boolean ("mobile-mode", overlay_split_view.collapsed);
 
-        Timeout.add (250, () => {
+        init_timeout_id = Timeout.add (250, () => {
+            init_timeout_id = 0;
             init_backend ();
             if (!overlay_split_view.collapsed) {
                 overlay_split_view.show_sidebar = true;
@@ -203,81 +285,12 @@ public class MainWindow : Adw.ApplicationWindow {
             return GLib.Source.REMOVE;
         });
 
-        Services.Database.get_default ().opened.connect (() => {
-            Services.CalDAV.OfflineQueue.get_default ().initialize ();
-            if (!Services.Database.get_default ().verify_integrity ()) {
-                view_stack.visible_child = error_db_page;
-                return;
-            }
-
-            view_stack.visible_child = overlay_split_view;
-
-            if (Services.Store.instance ().is_sources_empty ()) {
-                Util.get_default ().create_local_source ();
-            }
-
-            if (Services.Store.instance ().is_database_empty ()) {
-                Util.get_default ().create_inbox_project ();
-                Util.get_default ().create_tutorial_project ();
-                Util.get_default ().create_default_labels ();
-            }
-
-            sidebar.init ();
-
-            Services.Notification.get_default ();
-            Services.TimeMonitor.get_default ().init_timeout ();
-            Services.BackupManager.get_default ().init_auto_backup ();
-
-            go_homepage ();
-
-            Services.Store.instance ().project_deleted.connect (valid_view_removed);
-            Services.Store.instance ().project_archived.connect (valid_view_removed);
-
-            check_archived ();
-
-            Services.DBusServer.get_default ().item_added.connect ((id) => {
-                Objects.Item? item = Services.Database.get_default ().get_item_by_id (id);
-                if (item == null) {
-                    return;
-                }
-                Gee.ArrayList<Objects.Reminder> reminders = Services.Database.get_default ().get_reminders_by_item_id (id);
-
-                Services.Store.instance ().insert_item (item, true, false);
-
-                foreach (Objects.Reminder reminder in reminders) {
-                    item.add_reminder_events (reminder);
-                }
-            });
-
-            var did_startup_sync = false; // Remove hack when upstream issue is resolved
-
-            Timeout.add (Constants.STARTUP_SYNC_TIMEOUT, () => {
-                debug ("Starting startup sync\n");
-                foreach (Objects.Source source in Services.Store.instance ().sources) {
-                    source.run_server ();
-                }
-                _did_startup_sync = true;
-
-                return GLib.Source.REMOVE;
-            });
-
-            Services.Store.instance ().source_added.connect ((source) => {
-                if (source.sync_server) {
-                    source.run_server (true);
-                }
-            });
-
-            setup_network_monitor ();
-            
-#if WITH_EVOLUTION
-            Services.Store.instance ().setup_calendar_events ();
-#endif
-
-            Services.Store.instance ().cleanup_trash_on_startup ();
-        });
+        track_signal (Services.Database.get_default (), Services.Database.get_default ().opened.connect (() => {
+            on_database_opened ();
+        }));
 
         var color_scheme_settings = ColorSchemeSettings.Settings.get_default ();
-        color_scheme_settings.notify["prefers-color-scheme"].connect (() => {
+        track_signal (color_scheme_settings, color_scheme_settings.notify["prefers-color-scheme"].connect (() => {
             if (Services.Settings.get_default ().settings.get_boolean ("system-appearance")) {
                 Services.Settings.get_default ().settings.set_boolean (
                     "dark-mode",
@@ -285,43 +298,46 @@ public class MainWindow : Adw.ApplicationWindow {
                 );
                 Util.get_default ().update_theme ();
             }
-        });
+        }));
 
-        Adw.StyleManager.get_default ().notify["accent-color"].connect (() => {
+        track_signal (Adw.StyleManager.get_default (), Adw.StyleManager.get_default ().notify["accent-color"].connect (() => {
             Util.get_default ().update_theme ();
-        });
+        }));
 
-        Services.Settings.get_default ().settings.changed["system-appearance"].connect (() => {
-            Services.Settings.get_default ().settings.set_boolean (
-                "dark-mode",
-                color_scheme_settings.prefers_color_scheme == ColorSchemeSettings.Settings.ColorScheme.DARK
-            );
+        var gsettings = Services.Settings.get_default ().settings;
+        track_signal (gsettings, gsettings.changed["system-appearance"].connect (() => {
+            if (gsettings.get_boolean ("system-appearance")) {
+                bool sys_dark = color_scheme_settings.prefers_color_scheme == ColorSchemeSettings.Settings.ColorScheme.DARK;
+                if (gsettings.get_boolean ("dark-mode") != sys_dark) {
+                    gsettings.set_boolean ("dark-mode", sys_dark);
+                }
+            }
             Util.get_default ().update_theme ();
-        });
+        }));
 
-        Services.Settings.get_default ().settings.changed["appearance"].connect (Util.get_default ().update_theme);
-        Services.Settings.get_default ().settings.changed["dark-mode"].connect (Util.get_default ().update_theme);
+        track_signal (gsettings, gsettings.changed["appearance"].connect (Util.get_default ().update_theme));
+        track_signal (gsettings, gsettings.changed["dark-mode"].connect (Util.get_default ().update_theme));
 
         #if WITH_LIBPORTAL
-        Services.Settings.get_default ().settings.changed["run-on-startup"].connect (() => {
+        track_signal (gsettings, gsettings.changed["run-on-startup"].connect (() => {
             update_autostart ();
-        });
+        }));
 
-        Services.Settings.get_default ().settings.changed["run-in-background"].connect (() => {
+        track_signal (gsettings, gsettings.changed["run-in-background"].connect (() => {
             bool run_on_startup = Services.Settings.get_default ().settings.get_boolean ("run-on-startup");
             if (run_on_startup) {
                 update_autostart ();
             }
-        });
+        }));
         #endif
 
-        Services.Settings.get_default ().settings.changed["mobile-mode"].connect (() => {
+        track_signal (gsettings, gsettings.changed["mobile-mode"].connect (() => {
             Services.EventBus.get_default ().mobile_mode = Services.Settings.get_default ().settings.get_boolean ("mobile-mode");
-        });
+        }));
 
-        Services.Settings.get_default ().settings.changed["font-scale"].connect (Util.get_default ().update_font_scale);
+        track_signal (gsettings, gsettings.changed["font-scale"].connect (Util.get_default ().update_font_scale));
 
-        Services.EventBus.get_default ().pane_selected.connect ((pane_type, id) => {  
+        track_signal (Services.EventBus.get_default (), Services.EventBus.get_default ().pane_selected.connect ((pane_type, id) => {  
             if (Services.EventBus.get_default ().multi_select_enabled) {
                 clear_multi_select ();
             }
@@ -371,15 +387,15 @@ public class MainWindow : Adw.ApplicationWindow {
 
             Services.EventBus.get_default ().item_edit_active = false;
             Services.EventBus.get_default ().dim_content (false, "");
-        });
+        }));
 
-        Services.EventBus.get_default ().send_toast.connect ((toast) => {
+        track_signal (Services.EventBus.get_default (), Services.EventBus.get_default ().send_toast.connect ((toast) => {
             toast_overlay.add_toast (toast);
-        });
+        }));
 
-        Services.EventBus.get_default ().send_error_toast.connect (send_toast_error);
+        track_signal (Services.EventBus.get_default (), Services.EventBus.get_default ().send_error_toast.connect (send_toast_error));
 
-        Services.EventBus.get_default ().send_conflict_toast.connect ((source) => {
+        track_signal (Services.EventBus.get_default (), Services.EventBus.get_default ().send_conflict_toast.connect ((source) => {
             var toast = new Adw.Toast (_("Task was modified on another device")) {
                 timeout = 5,
                 button_label = _("Sync Now")
@@ -392,15 +408,15 @@ public class MainWindow : Adw.ApplicationWindow {
                 }
             });
             toast_overlay.add_toast (toast);
-        });
+        }));
 
-        Services.EventBus.get_default ().send_task_completed_toast.connect (show_task_completed_toast);
+        track_signal (Services.EventBus.get_default (), Services.EventBus.get_default ().send_task_completed_toast.connect (show_task_completed_toast));
 
         search_button.clicked.connect (() => {
             (new Dialogs.QuickFind.QuickFind ()).present (Planify._instance.main_window);
         });
 
-        Services.EventBus.get_default ().open_item.connect ((item) => {
+        track_signal (Services.EventBus.get_default (), Services.EventBus.get_default ().open_item.connect ((item) => {
             ensure_item_sidebar_view ();
             if (open_item_timeout_id != 0) {
                 GLib.Source.remove (open_item_timeout_id);
@@ -424,11 +440,11 @@ public class MainWindow : Adw.ApplicationWindow {
                     item_sidebar_view.present_item (item);
                 }
             }
-        });
+        }));
 
-        Services.EventBus.get_default ().close_item.connect (() => {
+        track_signal (Services.EventBus.get_default (), Services.EventBus.get_default ().close_item.connect (() => {
             views_split_view.show_sidebar = false;
-        });
+        }));
 
         views_split_view.notify["show-sidebar"].connect (() => {
             if (!views_split_view.show_sidebar) {
@@ -439,10 +455,10 @@ public class MainWindow : Adw.ApplicationWindow {
             }
         });
 
-        Services.Store.instance ().project_archived.connect (check_archived);
-        Services.Store.instance ().project_unarchived.connect (check_archived);
+        track_signal (Services.Store.instance (), Services.Store.instance ().project_archived.connect (check_archived));
+        track_signal (Services.Store.instance (), Services.Store.instance ().project_unarchived.connect (check_archived));
 
-        Services.Settings.get_default ().settings.changed["always-show-details-sidebar"].connect (() => {
+        track_signal (gsettings, gsettings.changed["always-show-details-sidebar"].connect (() => {
             if (Services.Settings.get_default ().settings.get_boolean ("always-show-details-sidebar")) {
                 ensure_item_sidebar_view ();
                 views_split_view.collapsed = false;
@@ -453,9 +469,9 @@ public class MainWindow : Adw.ApplicationWindow {
                     item_sidebar_view.add_css_class ("sidebar");
                 }
             }
-        });
+        }));
 
-        Services.EventBus.get_default ().theme_changed.connect (() => {
+        track_signal (Services.EventBus.get_default (), Services.EventBus.get_default ().theme_changed.connect (() => {
             Appearance appearance_mode = Appearance.get_default ();
             remove_css_class ("theme-dark");
             remove_css_class ("theme-dark-blue");
@@ -465,7 +481,7 @@ public class MainWindow : Adw.ApplicationWindow {
             } else if (appearance_mode == Appearance.DARK_BLUE) {
                 add_css_class ("theme-dark-blue");
             }
-        });
+        }));
 
         // Cleanup unused views periodically
         cleanup_timer_id = Timeout.add_seconds (30, () => {
@@ -522,9 +538,9 @@ public class MainWindow : Adw.ApplicationWindow {
             }
         });
 
-        Services.Settings.get_default ().settings.changed["local-inbox-project-id"].connect (() => {
+        track_signal (gsettings, gsettings.changed["local-inbox-project-id"].connect (() => {
             handle_inbox_project_change ();
-        });
+        }));
 
         close_request.connect (() => {
             if (Services.Settings.get_default ().settings.get_boolean ("run-in-background")) {
@@ -563,7 +579,83 @@ public class MainWindow : Adw.ApplicationWindow {
     }
 
     private void init_backend () {
-        Services.Database.get_default ().init_database ();
+        if (Services.Database.get_default ().is_opened) {
+            on_database_opened ();
+        } else {
+            Services.Database.get_default ().init_database ();
+        }
+    }
+
+    private void on_database_opened () {
+        Services.CalDAV.OfflineQueue.get_default ().initialize ();
+        if (!Services.Database.get_default ().verify_integrity ()) {
+            view_stack.visible_child = error_db_page;
+            return;
+        }
+
+        view_stack.visible_child = overlay_split_view;
+
+        if (Services.Store.instance ().is_sources_empty ()) {
+            Util.get_default ().create_local_source ();
+        }
+
+        if (Services.Store.instance ().is_database_empty ()) {
+            Util.get_default ().create_inbox_project ();
+            Util.get_default ().create_tutorial_project ();
+            Util.get_default ().create_default_labels ();
+        }
+
+        sidebar.init ();
+
+        Services.Notification.get_default ();
+        Services.TimeMonitor.get_default ().init_timeout ();
+        Services.BackupManager.get_default ().init_auto_backup ();
+
+        go_homepage ();
+
+        track_signal (Services.Store.instance (), Services.Store.instance ().project_deleted.connect (valid_view_removed));
+        track_signal (Services.Store.instance (), Services.Store.instance ().project_archived.connect (valid_view_removed));
+
+        check_archived ();
+
+        track_signal (Services.DBusServer.get_default (), Services.DBusServer.get_default ().item_added.connect ((id) => {
+            Objects.Item? item = Services.Database.get_default ().get_item_by_id (id);
+            if (item == null) {
+                return;
+            }
+            Gee.ArrayList<Objects.Reminder> reminders = Services.Database.get_default ().get_reminders_by_item_id (id);
+
+            Services.Store.instance ().insert_item (item, true, false);
+
+            foreach (Objects.Reminder reminder in reminders) {
+                item.add_reminder_events (reminder);
+            }
+        }));
+
+        startup_sync_timeout_id = Timeout.add (Constants.STARTUP_SYNC_TIMEOUT, () => {
+            startup_sync_timeout_id = 0;
+            debug ("Starting startup sync\n");
+            foreach (Objects.Source source in Services.Store.instance ().sources) {
+                source.run_server ();
+            }
+            _did_startup_sync = true;
+
+            return GLib.Source.REMOVE;
+        });
+
+        track_signal (Services.Store.instance (), Services.Store.instance ().source_added.connect ((source) => {
+            if (source.sync_server) {
+                source.run_server (true);
+            }
+        }));
+
+        setup_network_monitor ();
+
+#if WITH_EVOLUTION
+        Services.Store.instance ().setup_calendar_events ();
+#endif
+
+        Services.Store.instance ().cleanup_trash_on_startup ();
     }
 
     private void check_archived () {
@@ -586,12 +678,10 @@ public class MainWindow : Adw.ApplicationWindow {
         }
 
         if (inbox_project == null) {
-            foreach (var proj in store.projects) {
-                if (!proj.is_archived && !proj.is_deleted) {
-                    inbox_project = proj;
-                    break;
-                }
+            if (store.get_source (SourceType.LOCAL.to_string ()) == null) {
+                Util.get_default ().create_local_source ();
             }
+            inbox_project = Util.get_default ().create_inbox_project ();
         }
 
         if (inbox_project != null) {
@@ -867,15 +957,15 @@ public class MainWindow : Adw.ApplicationWindow {
 
         update_productivity_visibility (productivity_item, productivity_mini);
 
-        settings.changed["daily-task-goal"].connect (() => {
+        track_signal (settings, settings.changed["daily-task-goal"].connect (() => {
             update_productivity_visibility (productivity_item, productivity_mini);
             productivity_mini.refresh ();
-        });
+        }));
 
-        settings.changed["use-dynamic-goal"].connect (() => {
+        track_signal (settings, settings.changed["use-dynamic-goal"].connect (() => {
             update_productivity_visibility (productivity_item, productivity_mini);
             productivity_mini.refresh ();
-        });
+        }));
 
         var keyboard_shortcuts_item = new Widgets.ContextMenu.MenuItem (_("Keyboard Shortcuts"));
         keyboard_shortcuts_item.secondary_text = "F1";
@@ -1045,7 +1135,7 @@ public class MainWindow : Adw.ApplicationWindow {
     private void setup_network_monitor () {
         uint network_timeout_id = 0;
         var network_monitor = GLib.NetworkMonitor.get_default ();
-        network_monitor.network_changed.connect (() => {
+        track_signal (network_monitor, network_monitor.network_changed.connect (() => {
             bool available = network_monitor.get_network_available ();
             Services.LogService.get_default ().info ("NetworkMonitor", "Network changed — available: %s".printf (available.to_string ()));
 
@@ -1076,7 +1166,7 @@ public class MainWindow : Adw.ApplicationWindow {
                 }
                 return GLib.Source.REMOVE;
             });
-        });
+        }));
     }
 
     private void cleanup_unused_views () {

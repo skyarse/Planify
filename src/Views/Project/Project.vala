@@ -487,7 +487,7 @@ public class Views.Project : Adw.Bin {
         menu_box.append (paste_item);
         menu_box.append (expand_all_item);
 
-        if (!project.inbox_project) {
+        if (!project.inbox_project && !project.is_inbox_project) {
             menu_box.append (new Widgets.ContextMenu.MenuSeparator ());
             menu_box.append (archive_item);
             menu_box.append (delete_item);
