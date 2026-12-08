@@ -1,4 +1,13 @@
+*~
 /build/
 /build-*/
+/builddir/
 /.flatpak-builder/
+build-aux/build-dir
+build-aux/flatpak_build
+build-aux/.flatpak-builder
+subprojects/gxml**/
 *.flatpak
+*.AppImage
+*.zsync
+.DS_Store

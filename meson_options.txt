@@ -1,0 +1,5 @@
+option('tracing', type: 'boolean', value: false, description: 'add extra debugging information')
+option('profile', type: 'combo', choices: ['default', 'development'], value: 'default')
+option('spelling', type: 'feature')
+option('portal', type : 'boolean', description: 'build with xdg-portal support')
+option('manpage', type: 'boolean', value: false, description: 'install man page')

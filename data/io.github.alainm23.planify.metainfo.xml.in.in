@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>@appid@</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name translate="no">Planlet</name>
+  <summary>Lightweight task manager for Linux</summary>
+  <branding>
+    <color type="primary" scheme_preference="light">#38bdf8</color>
+    <color type="primary" scheme_preference="dark">#1e3a8a</color>
+  </branding>
+  <description>
+    <p>Planlet is a lightweight Linux task manager built with GTK 4, libadwaita, Vala, SQLite, and Rust, forked from Planify.</p>
+    <ul>
+      <li>Local SQLite storage with WAL mode and indexed queries</li>
+      <li>CalDAV (Baïkal, Radicale, Nextcloud) and Todoist synchronization</li>
+      <li>Projects, sections, subtasks, labels, priorities, reminders, recurrence, List and Kanban Board views</li>
+      <li>Low memory footprint without Evolution Data Server or GNOME Online Accounts dependencies</li>
+      <li>Native Wayland and KDE Plasma support</li>
+    </ul>
+  </description>
+  <developer id="io.github.skyarse">
+    <name translate="no">skyarse</name>
+  </developer>
+  <content_rating type="oars-1.1" />
+  <url type="homepage">https://github.com/skyarse/Planlet</url>
+  <url type="bugtracker">https://github.com/skyarse/Planlet/issues</url>
+  <url type="vcs-browser">https://github.com/skyarse/Planlet</url>
+  <launchable type="desktop-id">@appid@.desktop</launchable>
+  <releases>
+    <release version="4.20.10" date="2026-12-08" urgency="medium">
+      <description translate="no">
+        <p>Removed GNOME desktop integrations (Shell Search Provider, GNOME ScreenSaver, Evolution/GOA), fixed notification/backup/database crashes, UTF-8 handling in Quick Add, Preferences scrolling and layout alignment, and signal/timer leaks.</p>
+      </description>
+    </release>
+    <release version="4.20.4" date="2026-12-07" urgency="medium">
+      <description translate="no">
+        <p>Rebranded to Planlet (fork of Planify) with a new logo, narrow-window layout fixes, weak-reference signal safety, audio playback crash fix, and English/Russian-only localization.</p>
+      </description>
+    </release>
+  </releases>
+</component>

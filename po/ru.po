@@ -1,0 +1,4845 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: com.github.alainm23.planner\n"
+"Report-Msgid-Bugs-To: alainmh23@gmail.com\n"
+"POT-Creation-Date: 2026-07-16 18:38-0500\n"
+"PO-Revision-Date: 2026-08-14 00:01+0000\n"
+"Last-Translator: Vladislav Dub <vlad.milosta@outlook.com>\n"
+"Language-Team: Russian <https://hosted.weblate.org/projects/planner/io-"
+"github-alainm23-planify/ru/>\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"X-Generator: Weblate 2026.9.dev0\n"
+
+#: core/Enum.vala:168 core/Widgets/ProjectPicker/ProjectPickerCore.vala:264
+#: core/Widgets/ProjectPicker/ProjectPickerCore.vala:282
+#: src/Dialogs/Preferences/Pages/Backup.vala:619
+#: src/Dialogs/Preferences/Pages/General.vala:55
+msgid "Projects"
+msgstr "Проекты"
+
+#: core/Enum.vala:171 src/Dialogs/Preferences/Pages/Backup.vala:623
+msgid "Sections"
+msgstr "Разделы"
+
+#: core/Enum.vala:174 core/Enum.vala:183
+msgid "Tasks"
+msgstr "Задачи"
+
+#: core/Enum.vala:177 core/Enum.vala:548 core/Objects/Filters/Labels.vala:33
+#: core/Widgets/LabelPicker/LabelButton.vala:76 src/Dialogs/LabelPicker.vala:46
+#: src/Dialogs/Preferences/Pages/Backup.vala:631 src/Layouts/ItemBoard.vala:825
+#: src/Layouts/ItemRow.vala:1262
+msgid "Labels"
+msgstr "Метки"
+
+#: core/Enum.vala:180 src/Dialogs/Preferences/Pages/HomeView.vala:35
+msgid "Filters"
+msgstr "Фильтры"
+
+#: core/Enum.vala:186
+msgid "Lists"
+msgstr "Списки"
+
+#: core/Enum.vala:214
+msgid "Don't Repeat"
+msgstr "Не повторять"
+
+#: core/Enum.vala:216
+#, c-format
+msgid "Every minute"
+msgid_plural "Every %d minutes"
+msgstr[0] "Каждую минуту"
+msgstr[1] "Каждую %d минуту"
+
+#: core/Enum.vala:218
+#, c-format
+msgid "Every hour"
+msgid_plural "Every %d hours"
+msgstr[0] "Каждый час"
+msgstr[1] "Каждые %d часа (-ов)"
+
+#: core/Enum.vala:220
+#, c-format
+msgid "Every day"
+msgid_plural "Every %d days"
+msgstr[0] "Каждый день"
+msgstr[1] "Каждый %d дня (дней)"
+
+#: core/Enum.vala:222
+#, c-format
+msgid "Every week"
+msgid_plural "Every %d weeks"
+msgstr[0] "Каждую неделю"
+msgstr[1] "Каждую (-ые) %d неделю (-ль)"
+
+#: core/Enum.vala:224
+#, c-format
+msgid "Every month"
+msgid_plural "Every %d months"
+msgstr[0] "Каждый месяц"
+msgstr[1] "Каждый (-е) %d месяца (-ев)"
+
+#: core/Enum.vala:226
+#, c-format
+msgid "Every year"
+msgid_plural "Every %d years"
+msgstr[0] "Каждый год"
+msgstr[1] "Каждые %d года (лет)"
+
+#: core/Enum.vala:276 src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:45
+#: src/Dialogs/Preferences/Pages/Accounts/NextcloudSetup.vala:38
+msgid "Nextcloud"
+msgstr "Облако Nextcloud"
+
+#: core/Enum.vala:279 core/Services/CalDAV/CalDAVClient.vala:124
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:46
+#: src/Dialogs/Preferences/Pages/Accounts/CalDAVSetup.vala:42
+msgid "CalDAV"
+msgstr "протокол CalDAV"
+
+#: core/Enum.vala:345 core/Enum.vala:545 core/Widgets/PriorityButton.vala:90
+#: src/Views/Filter.vala:927 src/Views/Filter.vala:966
+#: src/Views/Project/Project.vala:561 src/Views/Project/Project.vala:606
+#: src/Views/Scheduled/Scheduled.vala:236
+#: src/Views/Scheduled/Scheduled.vala:265 src/Views/Today.vala:846
+#: src/Views/Today.vala:875 src/Widgets/ItemDetailCompleted.vala:82
+msgid "Priority"
+msgstr "По приоритету"
+
+#: core/Enum.vala:348
+msgid "Label"
+msgstr "Метка"
+
+#: core/Enum.vala:351 src/Views/Filter.vala:924
+#: src/Views/Project/Project.vala:558 src/Views/Scheduled/Scheduled.vala:233
+#: src/Views/Today.vala:843
+msgid "Due Date"
+msgstr "По сроку выполнения"
+
+#: core/Enum.vala:354 core/Widgets/SectionPicker/SectionButton.vala:35
+#: src/Dialogs/CompletedTasks.vala:315 src/Widgets/ItemDetailCompleted.vala:80
+msgid "Section"
+msgstr "Раздел"
+
+#: core/Enum.vala:357 src/Views/Today.vala:899
+msgid "Assignment"
+msgstr "Назначение"
+
+#: core/Enum.vala:469
+msgid "Task Created"
+msgstr "Задача создана"
+
+#: core/Enum.vala:472
+msgid "Task Updated"
+msgstr "Задача обновлена"
+
+#: core/Enum.vala:536
+msgid "Content"
+msgstr "Содержимое"
+
+#: core/Enum.vala:539 src/Dialogs/Project.vala:151 src/Dialogs/Section.vala:91
+#: src/Layouts/ItemRow.vala:2014 src/Layouts/ItemSidebarView.vala:184
+#: src/Widgets/EventRow.vala:359 src/Widgets/ItemDetailCompleted.vala:115
+msgid "Description"
+msgstr "Описание"
+
+#: core/Enum.vala:542 core/Objects/Filters/Scheduled.vala:48
+msgid "Scheduled"
+msgstr "Предстоящее"
+
+#: core/Enum.vala:551 core/Widgets/PinButton.vala:47
+#: src/Layouts/ItemBoard.vala:806 src/Layouts/ItemBoard.vala:819
+#: src/Layouts/ItemRow.vala:1241 src/Layouts/ItemRow.vala:1256
+msgid "Pin"
+msgstr "Закрепить"
+
+#: core/Enum.vala:554 core/Widgets/DeadlineButton.vala:152
+#: src/Services/ExportService.vala:57
+msgid "Deadline"
+msgstr "Крайний срок"
+
+#: core/Enum.vala:557
+msgid "Parent task"
+msgstr "Родительская задача"
+
+#: core/Objects/Filters/AllItems.vala:33
+msgid "All Tasks"
+msgstr "Все задачи"
+
+#: core/Objects/Filters/AllItems.vala:34
+msgid "all tasks"
+msgstr "все задачи"
+
+#: core/Objects/Filters/AllItems.vala:34
+msgid "all"
+msgstr "все"
+
+#: core/Objects/Filters/Anytime.vala:33
+msgid "Anytime"
+msgstr "В любое время"
+
+#: core/Objects/Filters/Anytime.vala:34
+msgid "anytime"
+msgstr "в любое время"
+
+#: core/Objects/Filters/Anytime.vala:34 core/Objects/Filters/Completed.vala:34
+#: core/Objects/Filters/Inbox.vala:34 core/Objects/Filters/Labels.vala:34
+#: core/Objects/Filters/Pinboard.vala:34 core/Objects/Filters/Priority.vala:139
+#: core/Objects/Filters/Repeating.vala:34
+#: core/Objects/Filters/Scheduled.vala:49 core/Objects/Filters/Today.vala:50
+#: core/Objects/Filters/Tomorrow.vala:34 core/Objects/Filters/Unlabeled.vala:34
+msgid "filters"
+msgstr "фильтры"
+
+#: core/Objects/Filters/Anytime.vala:34
+msgid "no date"
+msgstr "по сроку выполнения"
+
+#: core/Objects/Filters/Completed.vala:33
+#: src/Dialogs/ProductivityReport/SummarySection.vala:58
+#: src/Views/Today.vala:259
+msgid "Completed"
+msgstr "Выполнено"
+
+#: core/Objects/Filters/Completed.vala:34
+msgid "completed"
+msgstr "выполнено"
+
+#: core/Objects/Filters/Completed.vala:34
+msgid "logbook"
+msgstr "журнал действий"
+
+#: core/Objects/Filters/Inbox.vala:33 core/Utils/Util.vala:258
+#: core/Utils/Util.vala:593
+#: core/Widgets/ProjectPicker/ProjectPickerButton.vala:157
+#: core/Widgets/ProjectPicker/ProjectPickerRow.vala:129
+#: src/Views/Project/Board.vala:250 src/Views/Project/List.vala:325
+#: src/Views/Project/Project.vala:127 src/Views/Project/Project.vala:194
+#: src/Widgets/ProjectItemRow.vala:139
+msgid "Inbox"
+msgstr "Входящие"
+
+#: core/Objects/Filters/Inbox.vala:34
+msgid "inbox"
+msgstr "входящие"
+
+#: core/Objects/Filters/Labels.vala:34
+msgid "labels"
+msgstr "метки"
+
+#: core/Objects/Filters/Pinboard.vala:34
+msgid "Pinboard"
+msgstr "Закреплённые"
+
+#: core/Objects/Filters/Priority.vala:127 core/Objects/Item.vala:117
+msgid "Priority 1: high"
+msgstr "Приоритет 1: высокий"
+
+#: core/Objects/Filters/Priority.vala:129 core/Objects/Item.vala:119
+msgid "Priority 2: medium"
+msgstr "Приоритет 2: средний"
+
+#: core/Objects/Filters/Priority.vala:131 core/Objects/Item.vala:121
+msgid "Priority 3: low"
+msgstr "Приоритет 3: низкий"
+
+#: core/Objects/Filters/Priority.vala:133 core/Objects/Item.vala:123
+msgid "Priority 4: none"
+msgstr "Приоритет 4: нет"
+
+#: core/Objects/Filters/Priority.vala:182
+msgid "high"
+msgstr "высокий"
+
+#: core/Objects/Filters/Priority.vala:184
+msgid "medium"
+msgstr "средний"
+
+#: core/Objects/Filters/Priority.vala:186
+msgid "low"
+msgstr "низкий"
+
+#: core/Objects/Filters/Priority.vala:188
+msgid "none"
+msgstr "нет"
+
+#: core/Objects/Filters/Repeating.vala:33
+msgid "Repeating"
+msgstr "Повторяющееся"
+
+#: core/Objects/Filters/Repeating.vala:34
+msgid "repeating"
+msgstr "повторять"
+
+#: core/Objects/Filters/Scheduled.vala:49
+msgid "scheduled"
+msgstr "предстоящее"
+
+#: core/Objects/Filters/Scheduled.vala:49
+msgid "upcoming"
+msgstr "запланировано"
+
+#: core/Objects/Filters/Today.vala:49 core/Utils/Datetime.vala:60
+#: core/Utils/Datetime.vala:81 core/Utils/Datetime.vala:774
+#: core/Utils/Util.vala:261 core/Widgets/Calendar/CalendarHeader.vala:82
+#: core/Widgets/Calendar/CalendarScroll.vala:56
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:389
+#: src/Dialogs/DatePicker.vala:209 src/Layouts/ItemBoard.vala:813
+#: src/Layouts/ItemRow.vala:1248 src/Views/Filter.vala:937
+#: src/Views/Filter.vala:1063 src/Views/Project/Project.vala:573
+#: src/Views/Project/Project.vala:739 src/Views/Today.vala:212
+msgid "Today"
+msgstr "Сегодня"
+
+#: core/Objects/Filters/Today.vala:50
+msgid "today"
+msgstr "сегодня"
+
+#: core/Objects/Filters/Tomorrow.vala:33 core/Utils/Datetime.vala:62
+#: core/Utils/Datetime.vala:776
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:395
+#: core/Widgets/DeadlineButton.vala:217 src/Dialogs/DatePicker.vala:210
+#: src/Layouts/ItemBoard.vala:816 src/Layouts/ItemRow.vala:1251
+msgid "Tomorrow"
+msgstr "Завтра"
+
+#: core/Objects/Filters/Tomorrow.vala:34
+msgid "tomorrow"
+msgstr "завтра"
+
+#: core/Objects/Filters/Tomorrow.vala:34
+msgid "date"
+msgstr "дата"
+
+#: core/Objects/Filters/Unlabeled.vala:33
+msgid "Unlabeled"
+msgstr "Без метки"
+
+#: core/Objects/Filters/Unlabeled.vala:34
+msgid "no label"
+msgstr "без метки"
+
+#: core/Objects/Filters/Unlabeled.vala:34
+msgid "unlabeled"
+msgstr "непомеченн"
+
+#: core/Objects/Item.vala:1594 src/Services/ExportService.vala:138
+msgid "Deadline:"
+msgstr "Срок:"
+
+#: core/Objects/Item.vala:1619
+msgid "Task copied to clipboard"
+msgstr "Задача скопирована в буфер обмена"
+
+#: core/Objects/Item.vala:1636
+msgid "iCalendar Files"
+msgstr "Файлы iCalendar"
+
+#: core/Objects/Item.vala:1652
+msgid "Task exported successfully"
+msgstr "Задача успешно экспортирована"
+
+# c-format
+#: core/Objects/Item.vala:1992 core/Utils/Util.vala:856
+#, c-format
+msgid "Moved to %s"
+msgstr "Перемещено в %s"
+
+# c-format
+#: core/Objects/Label.vala:220
+#, c-format
+msgid "Delete Label %s"
+msgstr "Удалить метку %s"
+
+#: core/Objects/Label.vala:221 core/Objects/Project.vala:889
+#: core/Objects/Section.vala:427
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:198
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:272
+#: src/Layouts/ItemSidebarView.vala:604 src/Services/BackupManager.vala:225
+msgid "This can not be undone"
+msgstr "Это действие не может быть отменено"
+
+#: core/Objects/Label.vala:224 core/Objects/Project.vala:892
+#: core/Objects/Project.vala:966 core/Objects/Section.vala:430
+#: core/Objects/Section.vala:476 core/Utils/Util.vala:457
+#: src/Dialogs/CompletedTasks.vala:172
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:638
+#: src/Dialogs/Preferences/Pages/Accounts/CalDAVSetup.vala:148
+#: src/Dialogs/Preferences/Pages/Accounts/NextcloudSetup.vala:115
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:200
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:274
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:318
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:107
+#: src/Dialogs/Preferences/Pages/Backup.vala:702
+#: src/Dialogs/QuickFind/QuickFind.vala:56 src/Layouts/ItemSidebarView.vala:607
+#: src/Services/BackupManager.vala:228 src/Views/Filter.vala:900
+#: src/Widgets/BypassResolveSwitchRow.vala:48
+#: src/Widgets/IgnoreSSLSwitchRow.vala:48
+#: src/Widgets/MultiSelectToolbar.vala:344
+msgid "Cancel"
+msgstr "Отмена"
+
+#: core/Objects/Label.vala:225 core/Objects/Project.vala:893
+#: core/Objects/Section.vala:431 core/Widgets/DeadlineButton.vala:242
+#: src/Dialogs/CompletedTasks.vala:173
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:201
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:275
+#: src/Dialogs/Preferences/Pages/Backup.vala:468
+#: src/Layouts/ItemSidebarView.vala:608 src/Services/BackupManager.vala:229
+#: src/Views/Filter.vala:901 src/Widgets/AttachmentRow.vala:52
+#: src/Widgets/MultiSelectToolbar.vala:276
+#: src/Widgets/MultiSelectToolbar.vala:345
+msgid "Delete"
+msgstr "Удалить"
+
+#: core/Objects/Project.vala:852
+msgid "The project was copied to the Clipboard."
+msgstr "Проект скопирован в буфер обмена."
+
+# c-format
+#: core/Objects/Project.vala:888
+#, c-format
+msgid "Delete Project %s?"
+msgstr "Удалить проект %s?"
+
+#: core/Objects/Project.vala:962 core/Objects/Section.vala:472
+msgid "Archive?"
+msgstr "Архивировать?"
+
+# # c-format
+#: core/Objects/Project.vala:963 core/Objects/Section.vala:473
+#, c-format
+msgid "This will archive %s and all its tasks."
+msgstr "Это действие заархивирует %s и все его задачи."
+
+#: core/Objects/Project.vala:967 core/Objects/Section.vala:477
+#: src/Layouts/ProjectRow.vala:704 src/Layouts/SectionBoard.vala:614
+#: src/Layouts/SectionRow.vala:706 src/Views/Project/Project.vala:399
+msgid "Archive"
+msgstr "Архивировать"
+
+# c-format
+#: core/Objects/Section.vala:426
+#, c-format
+msgid "Delete Section %s"
+msgstr "Удалить раздел %s"
+
+#: core/Objects/Source.vala:60
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:44
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:38
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:263
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:271
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:288
+msgid "Todoist"
+msgstr "Todoist"
+
+#: core/QuickAddCore.vala:149
+msgid "Task added successfully!"
+msgstr "Задача успешно добавлена!"
+
+#: core/QuickAddCore.vala:165 src/Layouts/ItemRow.vala:402
+#: src/Layouts/ItemSidebarView.vala:123 src/Widgets/ItemDetailCompleted.vala:52
+msgid "To-do name"
+msgstr "Название задания"
+
+#: core/QuickAddCore.vala:195
+msgid "This field is required"
+msgstr "Это поле обязательно для заполнения"
+
+#: core/QuickAddCore.vala:219 src/Dialogs/Project.vala:139
+msgid "Add a description…"
+msgstr "Добавить описание…"
+
+#: core/QuickAddCore.vala:260
+msgid "Set date"
+msgstr "Установить дату"
+
+#: core/QuickAddCore.vala:272 core/Widgets/LabelPicker/LabelButton.vala:57
+#: core/Widgets/LabelPicker/LabelButton.vala:64
+msgid "Add Labels"
+msgstr "Добавить Метки"
+
+#: core/QuickAddCore.vala:277 core/Widgets/PriorityButton.vala:40
+#: core/Widgets/PriorityButton.vala:47
+msgid "Set The Priority"
+msgstr "Установить приоритет"
+
+#: core/QuickAddCore.vala:282
+#: core/Widgets/ReminderPicker/ReminderButton.vala:42
+#: core/Widgets/ReminderPicker/ReminderButton.vala:50
+#: core/Widgets/ReminderPicker/ReminderButton.vala:67
+#: core/Widgets/ReminderPicker/ReminderButton.vala:168
+msgid "Add Reminders"
+msgstr "Добавить напоминания"
+
+#: core/QuickAddCore.vala:326 src/Layouts/SectionBoard.vala:607
+#: src/Layouts/SectionRow.vala:699 src/Views/Scheduled/ScheduledDay.vala:148
+#: src/Views/Scheduled/ScheduledMonth.vala:137
+#: src/Views/Scheduled/ScheduledRange.vala:147 src/Widgets/MagicButton.vala:50
+msgid "Add Task"
+msgstr "Добавить задачу"
+
+#: core/QuickAddCore.vala:332 core/QuickAddCore.vala:1493
+msgid "Keep adding"
+msgstr "Добавить заметку"
+
+#: core/QuickAddCore.vala:349
+msgid "Select a Project"
+msgstr "Выберите проект"
+
+#: core/QuickAddCore.vala:376
+msgid ""
+"I'm sorry, Quick Add can't find any project available, try creating a "
+"project from Planlet."
+msgstr ""
+"Функция быстрого добавления не может найти ни одного доступного проекта. "
+"Попробуйте создать проект в Planlet."
+
+#: core/QuickAddCore.vala:1455 src/MainWindow.vala:792
+msgid "Keyboard Shortcuts"
+msgstr "Комбинации клавиш"
+
+#: core/QuickAddCore.vala:1461
+msgid "Speed up task creation with these shortcuts"
+msgstr "Ускорьте создание задач с помощью этих комбинаций клавиш"
+
+#: core/QuickAddCore.vala:1475
+msgid "Set priority"
+msgstr "Задать важность"
+
+#: core/QuickAddCore.vala:1475
+msgid "p1 = highest, p4 = lowest"
+msgstr "p1 = высший, p4 = низший"
+
+#: core/QuickAddCore.vala:1476
+msgid "Add labels"
+msgstr "Добавить метки"
+
+#: core/QuickAddCore.vala:1476
+msgid "Opens label selector"
+msgstr "Открыть селектор меток"
+
+#: core/QuickAddCore.vala:1477
+msgid "Assign project"
+msgstr "Начать проект"
+
+#: core/QuickAddCore.vala:1477
+msgid "Opens project selector"
+msgstr "Открыть селектор проекта"
+
+#: core/QuickAddCore.vala:1478
+msgid "Set reminder"
+msgstr "Установить напоминания"
+
+#: core/QuickAddCore.vala:1478
+msgid "Opens reminder options"
+msgstr "Открыть настройки напоминания"
+
+#: core/QuickAddCore.vala:1493
+msgid "Toggle stay open after creating task"
+msgstr "Переключатель остаётся открытым после создания задачи"
+
+#: core/QuickAddCore.vala:1499
+msgid "Tip"
+msgstr "Подсказка"
+
+#: core/QuickAddCore.vala:1499
+msgid "Combine shortcuts in the title field for faster creation"
+msgstr "Комбинируйте ярлыки в поле заголовка для более быстрого создания"
+
+#: core/Services/CalDAV/CalDAVClient.vala:330
+#, c-format
+msgid "Loading tasks for %s…"
+msgstr "Загрузка задач для %s…"
+
+#: core/Services/CalDAV/CalDAVClient.vala:341
+#: core/Services/CalDAV/CalDAVClient.vala:408
+#, c-format
+msgid "Loaded tasks for %s…"
+msgstr "Загружено задач для %s…"
+
+#: core/Services/CalDAV/CalDAVClient.vala:401
+#, c-format
+msgid "Syncing task %d of %d"
+msgstr "Синхронизировано %d задач из %d"
+
+#: core/Services/CalDAV/CalDAVClient.vala:779
+msgid ""
+"This server does not allow creating projects via CalDAV. Please create it "
+"directly from your calendar provider's website."
+msgstr ""
+"Этот сервер не позволяет создавать проекты через CalDAV. Пожалуйста, "
+"создайте его напрямую с сайта вашего поставщика календарей."
+
+#: core/Services/CalDAV/CalDAVClient.vala:834
+msgid ""
+"This server does not allow deleting projects via CalDAV. Please delete it "
+"directly from your calendar provider's website."
+msgstr ""
+"Этот сервер не позволяет удалять проекты через CalDAV. Пожалуйста, удалите "
+"его непосредственно с сайта вашего поставщика услуг календаря."
+
+#: core/Services/CalDAV/CalDAVClient.vala:838
+msgid ""
+"This server does not support deleting projects via CalDAV. Please delete it "
+"from the server directly."
+msgstr ""
+"Этот сервер не поддерживает удаление проектов через CalDAV. Пожалуйста, "
+"удалите его напрямую с сервера."
+
+#: core/Services/CalDAV/CalDAVClient.vala:872
+#: core/Services/CalDAV/CalDAVClient.vala:919
+msgid ""
+"Task was modified on another device. Please sync to get the latest version."
+msgstr ""
+"Задача была изменена на другом устройстве. Пожалуйста, синхронизируйте, "
+"чтобы получить последнюю версию."
+
+#: core/Services/CalDAV/Core.vala:170
+msgid "Source already exists"
+msgstr "Источник уже существует"
+
+#: core/Services/CalDAV/Core.vala:181 core/Services/CalDAV/Core.vala:229
+msgid "Failed to resolve principal url"
+msgstr "Не удалось разрешить основной адрес"
+
+#: core/Services/CalDAV/Core.vala:238
+msgid "Starting sync…"
+msgstr "Запуск синхронизации…"
+
+#: core/Services/CalDAV/Core.vala:253
+#, c-format
+msgid "Syncing %s…"
+msgstr "Синхронизация %s…"
+
+#: core/Services/CalDAV/Core.vala:274
+msgid "Sync completed"
+msgstr "Синхронизация завершена"
+
+#: core/Services/CalDAV/Core.vala:324
+msgid "Authentication Expired"
+msgstr "Идентификация Истекла"
+
+#: core/Services/CalDAV/Core.vala:325
+msgid ""
+"Your session has expired. Please remove and re-add your account in "
+"Preferences."
+msgstr ""
+"Сессия истекла, пожалуйста, удалите старый токен и добавьте новый в "
+"настройках."
+
+#: core/Services/CalDAV/Core.vala:332
+msgid "Too Many Requests"
+msgstr "Слишком много запросов"
+
+#: core/Services/CalDAV/Core.vala:333
+msgid ""
+"The server is rate limiting requests. Please wait a few minutes and try "
+"again."
+msgstr ""
+"Сервер ограничивает количество запросов. Пожалуйста, подождите несколько "
+"минут и попробуйте снова."
+
+#: core/Services/CalendarEvents/Util.vala:244
+msgid "On this computer"
+msgstr "На этом компьютере"
+
+#: core/Services/Todoist/Todoist.vala:594 src/Widgets/ErrorView.vala:187
+msgid "The request was incorrect."
+msgstr "Запрос был неверным."
+
+#: core/Services/Todoist/Todoist.vala:595 src/Widgets/ErrorView.vala:188
+msgid ""
+"Authentication is required, and has failed, or has not yet been provided."
+msgstr ""
+"Требуется аутентификация, но она завершилась неудачно или ещё не была "
+"выполнена."
+
+#: core/Services/Todoist/Todoist.vala:596 src/Widgets/ErrorView.vala:189
+msgid "The request was valid, but for something that is forbidden."
+msgstr "Запрос был корректным, но относился к чему-то, что запрещено."
+
+#: core/Services/Todoist/Todoist.vala:597 src/Widgets/ErrorView.vala:190
+msgid "The requested resource could not be found."
+msgstr "Запрошенный ресурс не найден."
+
+#: core/Services/Todoist/Todoist.vala:598 src/Widgets/ErrorView.vala:192
+msgid "The user has sent too many requests in a given amount of time."
+msgstr ""
+"Пользователь отправил слишком много запросов за определённый период времени."
+
+#: core/Services/Todoist/Todoist.vala:599 src/Widgets/ErrorView.vala:193
+msgid "The request failed due to a server error."
+msgstr "Запрос не был выполнен из-за ошибки сервера."
+
+#: core/Services/Todoist/Todoist.vala:600 src/Widgets/ErrorView.vala:194
+msgid "The server is currently unable to handle the request."
+msgstr "В настоящее время сервер не может обработать запрос."
+
+#: core/Services/Todoist/Todoist.vala:601 src/Widgets/ErrorView.vala:197
+msgid "Unknown error"
+msgstr "Неизвестная ошибка"
+
+#: core/Services/Todoist/TodoistAuth.vala:96
+msgid "Invalid API token"
+msgstr "Недействительный API токен"
+
+#: core/Services/Todoist/TodoistItems.vala:26
+#: core/Services/Todoist/TodoistProjects.vala:26
+#: src/Layouts/SidebarSourceRow.vala:81
+msgid ""
+"Todoist has updated their API. Please reconnect your account in Preferences "
+"to continue syncing."
+msgstr ""
+"Todoist обновил свой API. Чтобы продолжить синхронизацию, переподключите "
+"свой аккаунт в настройках."
+
+#: core/Utils/Datetime.vala:64 core/Utils/Datetime.vala:778
+msgid "Yesterday"
+msgstr "Вчера"
+
+#: core/Utils/Datetime.vala:83 core/Utils/Datetime.vala:85
+msgid "days"
+msgstr "д."
+
+#: core/Utils/Datetime.vala:83 core/Utils/Datetime.vala:85
+msgid "day"
+msgstr "день"
+
+# # c-format
+#: core/Utils/Datetime.vala:83
+#, c-format
+msgid "%s %s ago"
+msgstr "%s %s назад"
+
+# # c-format
+#: core/Utils/Datetime.vala:85
+#, c-format
+msgid "%s %s left"
+msgstr "%s %s осталось"
+
+#: core/Utils/Datetime.vala:95
+msgid "%-l:%M:%S %p"
+msgstr "%-l:%M:%S %p"
+
+#: core/Utils/Datetime.vala:98
+msgid "%-l:%M %p"
+msgstr "%-l:%M %p"
+
+#: core/Utils/Datetime.vala:103
+msgid "%H:%M:%S"
+msgstr "%H:%M:%S"
+
+#: core/Utils/Datetime.vala:106
+msgid "%H:%M"
+msgstr "%H:%M"
+
+#: core/Utils/Datetime.vala:467
+msgid "Every last day of month"
+msgstr "Каждый последний день месяца"
+
+#: core/Utils/Datetime.vala:468
+#, c-format
+msgid "Every %d months (last day)"
+msgstr "Каждые %d месяцев (последний день)"
+
+#: core/Utils/Datetime.vala:473
+msgid "Mo,"
+msgstr "Пн,"
+
+#: core/Utils/Datetime.vala:477
+msgid "Tu,"
+msgstr "Вт,"
+
+#: core/Utils/Datetime.vala:481
+msgid "We,"
+msgstr "Ср,"
+
+#: core/Utils/Datetime.vala:485
+msgid "Th,"
+msgstr "Чт,"
+
+#: core/Utils/Datetime.vala:489
+msgid "Fr,"
+msgstr "Пт,"
+
+#: core/Utils/Datetime.vala:493
+msgid "Sa,"
+msgstr "Сб,"
+
+#: core/Utils/Datetime.vala:497
+msgid "Su,"
+msgstr "Вс,"
+
+#: core/Utils/Datetime.vala:782
+#, c-format
+msgid "in %d day"
+msgid_plural "in %d days"
+msgstr[0] "в %d день"
+msgstr[1] "в %d дней"
+
+#: core/Utils/Datetime.vala:784
+#, c-format
+msgid "%d day ago"
+msgid_plural "%d days ago"
+msgstr[0] "%d день назад"
+msgstr[1] "%d дней назад"
+
+#: core/Utils/Datetime.vala:853 core/Widgets/Calendar/CalendarHeader.vala:36
+#: core/Widgets/Calendar/CalendarHeader.vala:57
+msgid "%Y"
+msgstr "%Y"
+
+#: core/Utils/Datetime.vala:858
+msgid "%a %Y"
+msgstr "%a %Y"
+
+#: core/Utils/Datetime.vala:861
+#, c-format
+msgid "%a"
+msgstr "%a"
+
+#: core/Utils/Datetime.vala:866
+msgid "%b"
+msgstr "%b"
+
+#: core/Utils/Util.vala:41
+msgid "Berry Red"
+msgstr "Ягодно-красный"
+
+#: core/Utils/Util.vala:42
+msgid "Red"
+msgstr "Красный"
+
+#: core/Utils/Util.vala:43
+msgid "Orange"
+msgstr "Оранжевый"
+
+#: core/Utils/Util.vala:44
+msgid "Yellow"
+msgstr "Жёлтый"
+
+#: core/Utils/Util.vala:45
+msgid "Olive Green"
+msgstr "Оливковый"
+
+#: core/Utils/Util.vala:46
+msgid "Lime Green"
+msgstr "Лайм"
+
+#: core/Utils/Util.vala:47
+msgid "Green"
+msgstr "Зелёный"
+
+#: core/Utils/Util.vala:48
+msgid "Mint Green"
+msgstr "Мятно-зелёный"
+
+#: core/Utils/Util.vala:49
+msgid "Teal"
+msgstr "Зеленовато-голубой"
+
+#: core/Utils/Util.vala:50
+msgid "Sky Blue"
+msgstr "Небесно-голубой"
+
+#: core/Utils/Util.vala:51
+msgid "Light Blue"
+msgstr "Светло-голубой"
+
+#: core/Utils/Util.vala:52
+msgid "Blue"
+msgstr "Синий"
+
+#: core/Utils/Util.vala:53
+msgid "Grape"
+msgstr "Виноградный"
+
+#: core/Utils/Util.vala:54
+msgid "Violet"
+msgstr "Фиолетовый"
+
+#: core/Utils/Util.vala:55
+msgid "Lavender"
+msgstr "Лавандовый"
+
+#: core/Utils/Util.vala:56
+msgid "Magenta"
+msgstr "Ярко-розовый"
+
+#: core/Utils/Util.vala:57
+msgid "Salmon"
+msgstr "Розовый"
+
+#: core/Utils/Util.vala:58
+msgid "Charcoal"
+msgstr "Аспидно-серый"
+
+#: core/Utils/Util.vala:59
+msgid "Grey"
+msgstr "Серый"
+
+#: core/Utils/Util.vala:60
+msgid "Taupe"
+msgstr "Тауп"
+
+#: core/Utils/Util.vala:218
+msgid "Light"
+msgstr "Светлый"
+
+#: core/Utils/Util.vala:221
+msgid "Dark"
+msgstr "Тёмный"
+
+#: core/Utils/Util.vala:224
+msgid "Dark Blue"
+msgstr "Тёмно-синий"
+
+#: core/Utils/Util.vala:255 src/Dialogs/Preferences/Pages/TaskSetting.vala:55
+#: src/Views/Today.vala:894 src/Widgets/ItemChangeHistoryRow.vala:268
+msgid "None"
+msgstr "Нет"
+
+#: core/Utils/Util.vala:264
+msgid "Today + Inbox"
+msgstr "Сегодня + Входящие"
+
+#: core/Utils/Util.vala:458
+msgid "Delete All"
+msgstr "Удалить все"
+
+#: core/Utils/Util.vala:472
+msgid "Process completed, you need to start Planlet again."
+msgstr "Процесс завершён, нужно снова запустить Planlet."
+
+#: core/Utils/Util.vala:474
+msgid "Ok"
+msgstr "ОК"
+
+#: core/Utils/Util.vala:584
+msgid "On This Computer"
+msgstr "На Этом Компьютере"
+
+#: core/Utils/Util.vala:609
+msgid "Meet Planlet"
+msgstr "Встречайте Planlet"
+
+#: core/Utils/Util.vala:612
+msgid ""
+"This project shows you everything you need to know to hit the ground "
+"running. Don’t hesitate to play around with it – you can always recreate it "
+"from Preferences."
+msgstr ""
+"В этом проекте показано всё, что вам нужно знать, чтобы сразу приступить к "
+"работе. Не стесняйтесь экспериментировать — вы всегда можете воссоздать "
+"проект в настройках."
+
+#: core/Utils/Util.vala:619
+msgid "Tap this task"
+msgstr "Нажмите на эту задачу"
+
+#: core/Utils/Util.vala:620
+msgid ""
+"You're looking at a to-do! Complete it by tapping the checkbox on the left. "
+msgstr "Вы смотрите на задание! Выполните его, нажав на флажок слева. "
+
+#: core/Utils/Util.vala:625
+msgid "Create a new task"
+msgstr "Создать новую задачу"
+
+#: core/Utils/Util.vala:626
+msgid ""
+"Now it's your turn! Tap the '+' button at the bottom of your project, enter "
+"a task description, and tap the 'Add Task' button."
+msgstr ""
+"Сейчас ваша очередь! Нажмите кнопку «+» в нижней части проекта, введите все "
+"оставшиеся данные и нажмите кнопку «Добавить задачу»."
+
+#: core/Utils/Util.vala:631
+msgid "Plan this to-do for today or later"
+msgstr "Запланируйте это задание на сегодня или позже"
+
+#: core/Utils/Util.vala:632
+msgid ""
+"Tap the calendar button at the bottom to decide when to complete this to-do."
+msgstr ""
+"Нажмите кнопку календаря внизу, чтобы решить, когда выполнить это задание."
+
+#: core/Utils/Util.vala:637
+msgid "Reorder your to-dos"
+msgstr "Организуйте свои задания"
+
+#: core/Utils/Util.vala:638
+msgid ""
+"To reorder your list, tap and hold a to-do, then drag it to where it should "
+"go."
+msgstr ""
+"Чтобы изменить список, нажмите и удерживайте задание, а затем перетащите его "
+"на нужное место."
+
+#: core/Utils/Util.vala:643
+msgid "Create a project"
+msgstr "Создайте проект"
+
+#: core/Utils/Util.vala:644
+msgid ""
+"Organize your to-dos better! Go to the left panel and click the '+' button "
+"in the 'On This Computer' section and add a project of your own."
+msgstr ""
+"Организуйте свои задания лучше. Перейдите на боковую панель, нажмите кнопку "
+"«+» в разделе «На этом компьютере» и добавьте собственный проект."
+
+#: core/Utils/Util.vala:649
+msgid "You’re done!"
+msgstr "Готово!"
+
+#: core/Utils/Util.vala:650
+msgid ""
+"That’s all you really need to know. Feel free to start adding your own "
+"projects and to-dos.\n"
+"You can come back to this project later to learn the advanced features "
+"below.\n"
+"We hope you’ll enjoy using Planlet!"
+msgstr ""
+"Это всё, что Вам действительно нужно знать. Не стесняйтесь добавлять свои "
+"проекты и задания.\n"
+"Вы можете вернуться к этому проекту позже, чтобы изучить расширенные "
+"функции, указанные ниже.\n"
+"Мы надеемся, что вам понравится использовать Planlet!"
+
+#: core/Utils/Util.vala:664
+msgid "Tune your setup"
+msgstr "Настройте параметры приложения"
+
+#: core/Utils/Util.vala:672
+msgid "Show your calendar events"
+msgstr "Отобразите события календаря"
+
+#: core/Utils/Util.vala:673
+msgid ""
+"You can display your system's calendar events in Planlet. Go to "
+"'Preferences' 🡒 General 🡒 Calendar Events to turn it on."
+msgstr ""
+"Вы можете отображать события календаря вашей системы в Planlet. Перейдите в "
+"«Настройки» 🡒 «Общие» 🡒 «События календаря», чтобы включить их."
+
+#: core/Utils/Util.vala:679
+msgid "Enable synchronization with third-party services"
+msgstr "Включите синхронизацию со сторонними сервисами"
+
+#: core/Utils/Util.vala:680
+msgid ""
+"Planlet not only creates tasks locally, but can also synchronize with your "
+"Todoist account. Go to 'Preferences' 🡒 'Accounts'."
+msgstr ""
+"Planlet не только создаёт задачи локально, но и может синхронизироваться с "
+"вашей учётной записью Todoist. Перейдите в «Настройки» 🡒 «Учётные записи»."
+
+#: core/Utils/Util.vala:688
+msgid "Boost your productivity"
+msgstr "Повысьте свою продуктивность"
+
+#: core/Utils/Util.vala:696
+msgid "Drag the plus button!"
+msgstr "Перетащите кнопку плюс!"
+
+#: core/Utils/Util.vala:697
+msgid ""
+"That blue button you see at the bottom of each screen is more powerful than "
+"it looks: it's made to move! Drag it up to create a task wherever you want."
+msgstr ""
+"Синяя кнопка, которую вы видите в нижней части каждого экрана, мощнее, чем "
+"кажется: она создана для перемещения. Перетащите её вверх, чтобы создать "
+"задачу там, где вам нужно."
+
+#: core/Utils/Util.vala:703
+msgid "Add labels to your tasks!"
+msgstr "Добавьте метки к своим задачам!"
+
+#: core/Utils/Util.vala:704
+msgid ""
+"Labels help you organize and categorize your tasks. To add a label, click "
+"the label button at the bottom."
+msgstr ""
+"Метки помогают упорядочивать и классифицировать задачи. Чтобы добавить "
+"метку, нажмите на кнопку метки внизу."
+
+#: core/Utils/Util.vala:710
+msgid "Set timely reminders!"
+msgstr "Устанавливайте своевременные напоминания!"
+
+#: core/Utils/Util.vala:711
+msgid ""
+"Get notified about important tasks or events. Tap the clock button below to "
+"add a reminder."
+msgstr ""
+"Получайте уведомления о важных задачах и событиях. Нажмите на кнопку с "
+"часами ниже, чтобы добавить напоминание."
+
+#: core/Utils/Util.vala:722
+msgid "💼️Work"
+msgstr "💼️ Работа"
+
+#: core/Utils/Util.vala:728
+msgid "🎒️School"
+msgstr "🎒️ Учеба"
+
+#: core/Utils/Util.vala:734
+msgid "👉️Delegated"
+msgstr "👉️ Делегировано"
+
+#: core/Utils/Util.vala:740
+msgid "🏡️Home"
+msgstr "🏡️ Дом"
+
+#: core/Utils/Util.vala:746
+msgid "🏃‍♀️️Follow Up"
+msgstr "🏃‍♀️️ Ожидает продолжения"
+
+#: core/Utils/Util.vala:936
+msgid "Task duplicated"
+msgstr "Задача дублирована"
+
+#: core/Utils/Util.vala:972
+msgid "Section duplicated"
+msgstr "Раздел дублирован"
+
+#: core/Utils/Util.vala:998 core/Utils/Util.vala:1024
+msgid "Project duplicated"
+msgstr "Проект дублирован"
+
+#: core/Utils/Util.vala:1066 src/Dialogs/Preferences/Pages/TaskSetting.vala:155
+msgid "At due time"
+msgstr "В указанное время"
+
+#: core/Utils/Util.vala:1069 src/Dialogs/Preferences/Pages/TaskSetting.vala:156
+msgid "10 minutes before"
+msgstr "За 10 минут"
+
+#: core/Utils/Util.vala:1072 src/Dialogs/Preferences/Pages/TaskSetting.vala:157
+msgid "30 minutes before"
+msgstr "За 30 минут"
+
+#: core/Utils/Util.vala:1075 src/Dialogs/Preferences/Pages/TaskSetting.vala:158
+msgid "45 minutes before"
+msgstr "За 45 минут"
+
+#: core/Utils/Util.vala:1078 src/Dialogs/Preferences/Pages/TaskSetting.vala:159
+msgid "1 hour before"
+msgstr "За 1 час"
+
+#: core/Utils/Util.vala:1081 src/Dialogs/Preferences/Pages/TaskSetting.vala:160
+msgid "2 hours before"
+msgstr "За 2 часа"
+
+#: core/Utils/Util.vala:1084 src/Dialogs/Preferences/Pages/TaskSetting.vala:161
+msgid "3 hours before"
+msgstr "За 3 часа"
+
+#: core/Widgets/Calendar/CalendarDay.vala:103
+#: core/Widgets/Calendar/CalendarScroll.vala:353
+msgid "%A, %B %e, %Y"
+msgstr "%A, %B %e, %Y"
+
+#: core/Widgets/Calendar/CalendarHeader.vala:35
+#: core/Widgets/Calendar/CalendarHeader.vala:54
+msgid "%OB"
+msgstr "%OB"
+
+#: core/Widgets/Calendar/CalendarHeader.vala:64
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:728
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:763
+#: src/Layouts/HeaderBar.vala:88
+msgid "Back"
+msgstr "Назад"
+
+#: core/Widgets/Calendar/CalendarHeader.vala:66
+msgid "Previous month"
+msgstr "Прошлый месяц"
+
+#: core/Widgets/Calendar/CalendarHeader.vala:71
+msgid "Forward"
+msgstr "Переслать"
+
+#: core/Widgets/Calendar/CalendarHeader.vala:73
+msgid "Next month"
+msgstr "Следующий месяц"
+
+#: core/Widgets/Calendar/CalendarHeader.vala:110
+#, c-format
+msgid "Previous month, %s"
+msgstr "Прошлый месяц, %s"
+
+#: core/Widgets/Calendar/CalendarHeader.vala:110
+#: core/Widgets/Calendar/CalendarHeader.vala:112
+msgid "%B %Y"
+msgstr "%B %Y"
+
+#: core/Widgets/Calendar/CalendarHeader.vala:112
+#, c-format
+msgid "Next month, %s"
+msgstr "Следующий месяц, %s"
+
+#: core/Widgets/Calendar/CalendarMonth.vala:82
+#: core/Widgets/Calendar/CalendarMonth.vala:183
+#: core/Widgets/Calendar/CalendarMonth.vala:201
+msgid "Choose a date"
+msgstr "Выбрать дату"
+
+#: core/Widgets/Calendar/CalendarWeek.vala:46
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:264
+msgid "Su"
+msgstr "Вс"
+
+#: core/Widgets/Calendar/CalendarWeek.vala:47
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:228
+msgid "Mo"
+msgstr "Пн"
+
+#: core/Widgets/Calendar/CalendarWeek.vala:48
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:234
+msgid "Tu"
+msgstr "Вт"
+
+#: core/Widgets/Calendar/CalendarWeek.vala:49
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:240
+msgid "We"
+msgstr "Ср"
+
+#: core/Widgets/Calendar/CalendarWeek.vala:50
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:246
+msgid "Th"
+msgstr "Чт"
+
+#: core/Widgets/Calendar/CalendarWeek.vala:51
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:252
+msgid "Fr"
+msgstr "Пт"
+
+#: core/Widgets/Calendar/CalendarWeek.vala:52
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:258
+msgid "Sa"
+msgstr "Сб"
+
+#: core/Widgets/Calendar/CalendarWeek.vala:56
+#: src/Dialogs/Preferences/Pages/General.vala:111
+msgid "Sunday"
+msgstr "Воскресенье"
+
+#: core/Widgets/Calendar/CalendarWeek.vala:56
+#: src/Dialogs/Preferences/Pages/General.vala:112
+msgid "Monday"
+msgstr "Понедельник"
+
+#: core/Widgets/Calendar/CalendarWeek.vala:56
+#: src/Dialogs/Preferences/Pages/General.vala:113
+msgid "Tuesday"
+msgstr "Вторник"
+
+#: core/Widgets/Calendar/CalendarWeek.vala:56
+#: src/Dialogs/Preferences/Pages/General.vala:114
+msgid "Wednesday"
+msgstr "Среда"
+
+#: core/Widgets/Calendar/CalendarWeek.vala:57
+#: src/Dialogs/Preferences/Pages/General.vala:115
+msgid "Thursday"
+msgstr "Четверг"
+
+#: core/Widgets/Calendar/CalendarWeek.vala:57
+#: src/Dialogs/Preferences/Pages/General.vala:116
+msgid "Friday"
+msgstr "Пятница"
+
+#: core/Widgets/Calendar/CalendarWeek.vala:57
+#: src/Dialogs/Preferences/Pages/General.vala:117
+msgid "Saturday"
+msgstr "Суббота"
+
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:80
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:197
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:527
+#: core/Widgets/ReminderPicker/ReminderPicker.vala:144
+msgid "Time"
+msgstr "Время"
+
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:91
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:858
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:610
+#: core/Widgets/DateTimePicker/ScheduleButton.vala:250
+#: src/Layouts/ItemBoard.vala:728 src/Layouts/ItemRow.vala:1190
+msgid "until"
+msgstr "до"
+
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:94
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:861
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:614
+#: core/Widgets/DateTimePicker/ScheduleButton.vala:253
+#: src/Layouts/ItemBoard.vala:731 src/Layouts/ItemRow.vala:1193
+msgid "for"
+msgstr " "
+
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:94
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:861
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:614
+#: core/Widgets/DateTimePicker/ScheduleButton.vala:253
+#: src/Layouts/ItemBoard.vala:731 src/Layouts/ItemRow.vala:1193
+msgid "times"
+msgstr "раз(а)"
+
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:94
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:861
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:614
+#: core/Widgets/DateTimePicker/ScheduleButton.vala:253
+#: src/Layouts/ItemBoard.vala:731 src/Layouts/ItemRow.vala:1193
+msgid "time"
+msgstr "раз"
+
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:106
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:199
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:112
+msgid "Repeat"
+msgstr "Повторять"
+
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:162
+#: src/Dialogs/DatePicker.vala:68
+msgid "Type a date…"
+msgstr "Введите дату…"
+
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:401
+#: core/Widgets/DeadlineButton.vala:219
+msgid "Next week"
+msgstr "Следующая неделя"
+
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:545
+#: src/Dialogs/ProductivityReport/ProductivityReport.vala:116
+msgid "Save"
+msgstr "Сохранить"
+
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:581
+msgid "Daily"
+msgstr "Ежедневно"
+
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:585
+msgid "Weekdays"
+msgstr "По будням"
+
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:589
+msgid "Weekends"
+msgstr "Выходные"
+
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:593
+msgid "Weekly"
+msgstr "Еженедельно"
+
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:597
+msgid "Monthly"
+msgstr "Ежемесячно"
+
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:601
+msgid "Yearly"
+msgstr "Ежегодно"
+
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:605
+msgid "Custom"
+msgstr "Установить вручную"
+
+#: core/Widgets/DateTimePicker/DateTimePicker.vala:885
+#: src/Widgets/ItemChangeHistoryRow.vala:281
+msgid "No date"
+msgstr "Нет даты"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:66
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:143
+msgid "Minute(s)"
+msgstr "Минуты(ут)"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:66
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:143
+msgid "Hour(s)"
+msgstr "Часа(ов)"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:66
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:143
+msgid "Day(s)"
+msgstr "Дня(ей)"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:66
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:143
+msgid "Week(s)"
+msgstr "Неделя(и)"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:66
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:143
+msgid "Month(s)"
+msgstr "Месяца(ев)"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:66
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:143
+msgid "Year(s)"
+msgstr "Года(лет)"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:284
+msgid "Last day of month"
+msgstr "Последний день месяца"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:288
+msgid "Repeat from completion date"
+msgstr ""
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:290
+msgid ""
+"Calculate the next occurrence from the day you complete the task instead of "
+"its due date"
+msgstr ""
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:305
+msgid "Never"
+msgstr "Никогда"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:309
+msgid "On Date"
+msgstr "По дате"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:313
+msgid "After"
+msgstr "После"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:386
+#: core/Widgets/MarkdownEditor.vala:1422 src/Layouts/ItemBoard.vala:880
+#: src/Layouts/ItemRow.vala:1346
+msgid "Apply"
+msgstr "Применить"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:399
+msgid "Repeat every"
+msgstr "Повторять каждые"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:408
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:78
+msgid "End"
+msgstr "В конце"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:541
+msgid "Minute"
+msgid_plural "Minutes"
+msgstr[0] "Минут"
+msgstr[1] "Минуты(ут)"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:542
+msgid "Hour"
+msgid_plural "Hours"
+msgstr[0] "Час"
+msgstr[1] "Часов"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:543
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:547
+msgid "Day"
+msgid_plural "Days"
+msgstr[0] "День"
+msgstr[1] "Дней"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:544
+msgid "Week"
+msgid_plural "Weeks"
+msgstr[0] "Неделя"
+msgstr[1] "Недели"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:545
+msgid "Month"
+msgid_plural "Months"
+msgstr[0] "Месяц"
+msgstr[1] "Месяцы"
+
+#: core/Widgets/DateTimePicker/RepeatConfig.vala:546
+msgid "Year"
+msgid_plural "Years"
+msgstr[0] "Год"
+msgstr[1] "Лет"
+
+#: core/Widgets/DateTimePicker/ScheduleButton.vala:69
+#: core/Widgets/DateTimePicker/ScheduleButton.vala:78
+msgid "Date"
+msgstr "Дата"
+
+#: core/Widgets/DateTimePicker/ScheduleButton.vala:73
+#: core/Widgets/DateTimePicker/ScheduleButton.vala:81
+#: core/Widgets/DateTimePicker/ScheduleButton.vala:210
+#: core/Widgets/DateTimePicker/ScheduleButton.vala:214
+msgid "The date you plan to work on this task"
+msgstr "Дата, когда вы планируете работать над этой задачей"
+
+#: core/Widgets/DateTimePicker/ScheduleButton.vala:130
+msgid "Remove date"
+msgstr "Удалить дату"
+
+#: core/Widgets/DateTimePicker/ScheduleButton.vala:171
+#: core/Widgets/DateTimePicker/ScheduleButton.vala:209
+msgid "When do you plan to work on this?"
+msgstr "Когда вы планируете над этим работать?"
+
+#: core/Widgets/DeadlineButton.vala:54 core/Widgets/DeadlineButton.vala:135
+msgid "Set Deadline"
+msgstr "Установить крайний срок"
+
+#: core/Widgets/DeadlineButton.vala:57 core/Widgets/DeadlineButton.vala:90
+#: core/Widgets/DeadlineButton.vala:97 core/Widgets/DeadlineButton.vala:104
+#: core/Widgets/DeadlineButton.vala:139
+msgid "The latest date to complete this task"
+msgstr "Последняя дата завершения этой задачи"
+
+#: core/Widgets/DeadlineButton.vala:59 core/Widgets/DeadlineButton.vala:157
+msgid "What is the latest date to complete this?"
+msgstr "Последний срок когда это нужно завершить ?"
+
+#: core/Widgets/DeadlineButton.vala:218
+msgid "In 3 days"
+msgstr "За 3 дня"
+
+#: core/Widgets/DeadlineButton.vala:220
+msgid "In 2 weeks"
+msgstr "За 2 недели"
+
+#: core/Widgets/DeadlineButton.vala:221
+msgid "In a month"
+msgstr "За месяц"
+
+#: core/Widgets/LabelPicker/LabelButton.vala:81
+#: core/Widgets/LabelPicker/LabelButton.vala:135
+msgid "Select Labels"
+msgstr "Выбрать метки"
+
+#: core/Widgets/LabelPicker/LabelQuickPicker.vala:191
+#, c-format
+msgid "Label not found: Create '%s'"
+msgstr "Матка не найдена: Создать \"%s\""
+
+#: core/Widgets/LabelPicker/LabelsPickerCore.vala:74
+msgid ""
+"Your list of filters will show up here. Create one by entering the name and "
+"pressing the Enter key."
+msgstr ""
+"Здесь появится список ваших фильтров. Создайте его, введя имя и нажав "
+"клавишу Enter."
+
+# c-format
+#: core/Widgets/LabelPicker/LabelsPickerCore.vala:75
+#: core/Widgets/ProjectPicker/ProjectPickerButton.vala:64
+#, c-format
+msgid "Create '%s'"
+msgstr "Создать «%s»"
+
+#: core/Widgets/LabelPicker/LabelsPickerCore.vala:93
+msgid "Your list of filters will show up here."
+msgstr "Здесь появится список фильтров."
+
+#: core/Widgets/LabelPicker/LabelsPickerCore.vala:97
+#: core/Widgets/SectionPicker/SectionPicker.vala:39
+#: src/Dialogs/CompletedTasks.vala:63
+msgid "Search"
+msgstr "Поиск"
+
+#: core/Widgets/LabelPicker/LabelsPickerCore.vala:97
+msgid "Search or Create"
+msgstr "Создать или найти"
+
+#: core/Widgets/LabelPicker/LabelsPickerCore.vala:108
+msgid "Hide unused labels"
+msgstr "Скрыть неиспользуемые метки"
+
+#: core/Widgets/LabelPicker/LabelsPickerCore.vala:316
+#: core/Widgets/LabelPicker/LabelsPickerCore.vala:399
+msgid "No Labels"
+msgstr "Нет метки"
+
+#: core/Widgets/LabelPicker/LabelsPickerCore.vala:391
+msgid "All Hidden"
+msgstr "Все скрытые"
+
+#: core/Widgets/LabelPicker/LabelsPickerCore.vala:392
+msgid "All labels are hidden by the filter. Disable the filter to see them."
+msgstr "Все метки скрыты фильтром. Отключить фильтр, чтобы увидеть их."
+
+#: core/Widgets/LabelPicker/LabelsPickerCore.vala:397
+msgid "Press Enter to create and assign it"
+msgstr "Нажмите Enter, чтобы создать и назначить его"
+
+#: core/Widgets/MarkdownEditor.vala:99 src/Layouts/ItemRow.vala:2024
+msgid "Task description"
+msgstr "Описание задачи"
+
+#: core/Widgets/MarkdownEditor.vala:1427
+msgid "Remove link"
+msgstr "Удалить ссылку"
+
+#: core/Widgets/PriorityButton.vala:95 core/Widgets/PriorityButton.vala:135
+#: core/Widgets/PriorityButton.vala:200
+msgid "Priority 4: None"
+msgstr "Приоритет 4: Нет"
+
+#: core/Widgets/PriorityButton.vala:126 core/Widgets/PriorityButton.vala:182
+msgid "Priority 1: High"
+msgstr "Приоритет 1: Высокий"
+
+#: core/Widgets/PriorityButton.vala:129
+msgid "Priority 2: Medium"
+msgstr "Приоритет 2: Средний"
+
+#: core/Widgets/PriorityButton.vala:132
+msgid "Priority 3: Low"
+msgstr "Приоритет 3: Низкий"
+
+#: core/Widgets/PriorityButton.vala:188
+msgid "Priority 1: Medium"
+msgstr "Приоритет 1: Средний"
+
+#: core/Widgets/PriorityButton.vala:194
+msgid "Priority 1: Low"
+msgstr "Приоритет 1: Низкий"
+
+#: core/Widgets/ProjectPicker/ProjectPickerButton.vala:63
+msgid "Your list of section will show up here."
+msgstr "Здесь появится ваш список разделов."
+
+#: core/Widgets/ProjectPicker/ProjectPickerButton.vala:94
+#: core/Widgets/ProjectPicker/ProjectPickerButton.vala:132
+#: core/Widgets/SectionPicker/SectionButton.vala:88
+#: core/Widgets/SectionPicker/SectionPicker.vala:96
+#: core/Widgets/SectionPicker/SectionPickerRow.vala:38
+#: src/Widgets/CompletedTaskRow.vala:77 src/Widgets/ItemDetailCompleted.vala:80
+msgid "No Section"
+msgstr "Нет раздела"
+
+#: core/Widgets/ProjectPicker/ProjectPickerCore.vala:57
+msgid "Type a search"
+msgstr "Введите запрос"
+
+#: core/Widgets/ReminderPicker/ReminderButton.vala:62
+#: core/Widgets/ReminderPicker/ReminderPicker.vala:110
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:146
+msgid "Reminders"
+msgstr "Напоминания"
+
+#: core/Widgets/ReminderPicker/ReminderPicker.vala:112
+msgid ""
+"Your list of reminders will show up here. Add one by clicking the '+' button."
+msgstr "Здесь появится список напоминаний. Добавьте его, нажав кнопку «+»."
+
+#: core/Widgets/ReminderPicker/ReminderPicker.vala:158
+msgid "Add Reminder"
+msgstr "Добавить напоминание"
+
+# c-format
+#: core/Widgets/ReminderPicker/ReminderPicker.vala:208
+msgid "In 5 minutes"
+msgstr "Через 5 минут"
+
+# c-format
+#: core/Widgets/ReminderPicker/ReminderPicker.vala:209
+msgid "In 15 minutes"
+msgstr "Через 15 минут"
+
+#: core/Widgets/ReminderPicker/ReminderPicker.vala:210
+msgid "In 30 minutes"
+msgstr "Через 30 минут"
+
+#: core/Widgets/ReminderPicker/ReminderPicker.vala:211
+msgid "In 1 hour"
+msgstr "Через 1 час"
+
+#: core/Widgets/ReminderPicker/ReminderPicker.vala:212
+msgid "In 3 hours"
+msgstr "Через 3 часа"
+
+#: core/Widgets/ReminderPicker/ReminderPicker.vala:213
+msgid "In 6 hours"
+msgstr "Через 6 часов"
+
+#: core/Widgets/ReminderPicker/ReminderPicker.vala:270
+msgid "Choose a time in the future"
+msgstr ""
+
+#: core/Widgets/ReminderPicker/ReminderPicker.vala:279
+msgid "You already have a reminder at that time"
+msgstr ""
+
+#: core/Widgets/SectionPicker/SectionButton.vala:30
+msgid "Set Section"
+msgstr "Задать раздел"
+
+#: core/Widgets/SectionPicker/SectionButton.vala:40
+msgid "Select Section"
+msgstr "Выбрать раздел"
+
+#: core/Widgets/StatusButton.vala:32
+msgid "Set The Status"
+msgstr "Установите состояние"
+
+#: core/Widgets/StatusButton.vala:39
+msgid "Status"
+msgstr "Состояние"
+
+#: core/Widgets/StatusButton.vala:44 core/Widgets/StatusButton.vala:76
+#: core/Widgets/StatusButton.vala:114
+msgid "To Do"
+msgstr "Задание"
+
+#: core/Widgets/StatusButton.vala:77 core/Widgets/StatusButton.vala:111
+#: src/Layouts/ItemBoard.vala:828 src/Layouts/ItemRow.vala:1265
+#: src/Services/Notification.vala:98
+msgid "Complete"
+msgstr "Выполнить"
+
+#: src/App.vala:185
+msgid ""
+"Planlet will automatically start when this device turns on and run when its "
+"window is closed so that it can send to-do notifications."
+msgstr ""
+"Planlet будет автоматически запускаться при входе в систему и работать в "
+"фоновом режиме при закрытии его окна для отправки уведомлений заданий."
+
+#: src/Dialogs/CalendarSync.vala:33 src/Dialogs/CalendarSync.vala:39
+#: src/Views/Project/Project.vala:460
+msgid "Calendar Sync"
+msgstr "Синхронизация календаря"
+
+#: src/Dialogs/CalendarSync.vala:45
+msgid ""
+"Turn your tasks into calendar events automatically. Any task with a date "
+"will appear in your calendar, making it easier to plan your day."
+msgstr ""
+"Автоматически преобразуйте свои задачи в события календаря. Любая задача с "
+"датой появится в вашем календаре, что упростит планирование дня."
+
+#: src/Dialogs/CalendarSync.vala:53
+msgid ""
+"Requirement: You need a calendar account configured in GNOME Calendar "
+"(Google, Nextcloud, etc.)"
+msgstr ""
+"Требование: Вам нужна учетная запись календаря, настроенная в Календаре "
+"GNOME (Google, Nextcloud и т. д.)"
+
+#: src/Dialogs/CalendarSync.vala:62
+msgid ""
+"Get mobile notifications for your tasks through Google Calendar, Outlook, or "
+"any calendar app"
+msgstr ""
+"Получайте мобильные уведомления о своих задачах через Google Календарь, "
+"Outlook или любое другое приложение для календаря"
+
+#: src/Dialogs/CalendarSync.vala:63
+msgid ""
+"Your tasks sync everywhere: phone, tablet, web browser, and any device with "
+"your calendar"
+msgstr ""
+"Ваши задачи синхронизируются везде: на телефоне, планшете, веб-браузере и "
+"любом устройстве с вашим календарем"
+
+#: src/Dialogs/CalendarSync.vala:83
+msgid "Choose Calendar"
+msgstr "Выберете календарь"
+
+#: src/Dialogs/CalendarSync.vala:88
+msgid "Select a calendar from the list"
+msgstr "Выберите календарь из списка"
+
+#: src/Dialogs/CalendarSync.vala:113
+msgid "Enable Sync"
+msgstr "Включить синхронизацию"
+
+#: src/Dialogs/CalendarSync.vala:184
+msgid "Calendar sync disabled successfully"
+msgstr "Синхронизация календаря успешно отключена"
+
+#: src/Dialogs/CalendarSync.vala:223 src/Views/Project/Project.vala:62
+msgid "Calendar Sync Active"
+msgstr "Синхронизация календаря активна"
+
+#: src/Dialogs/CalendarSync.vala:228
+msgid ""
+"Your tasks are currently synced with your calendar. Any task with a date "
+"automatically appears as a calendar event."
+msgstr ""
+"Ваши задачи синхронизированы с календарем. Любая задача с датой "
+"автоматически отображается как событие календаря."
+
+#: src/Dialogs/CalendarSync.vala:247
+msgid "Disable Sync"
+msgstr "Отключить синхронизацию"
+
+#: src/Dialogs/CalendarSync.vala:279
+#, c-format
+msgid "Synced with: %s"
+msgstr "Синхронизировано с: %s"
+
+#: src/Dialogs/CalendarSync.vala:292
+msgid "Sync Enabled!"
+msgstr "Синхронизация включена!"
+
+#: src/Dialogs/CalendarSync.vala:297
+msgid ""
+"Your tasks are now synced with your calendar. Any task with a date will "
+"automatically appear as a calendar event."
+msgstr ""
+"Ваши задачи теперь синхронизированы с календарем. Любая задача с датой будет "
+"автоматически отображаться как событие календаря."
+
+#: src/Dialogs/CalendarSync.vala:305
+msgid "OK"
+msgstr "ОК"
+
+#: src/Dialogs/CompletedTasks.vala:39 src/Dialogs/CompletedTasks.vala:134
+msgid "Completed Tasks"
+msgstr "Выполненные задачи"
+
+#: src/Dialogs/CompletedTasks.vala:59
+msgid "View Filter Menu"
+msgstr "Показать меню фильтров"
+
+#: src/Dialogs/CompletedTasks.vala:95
+msgid "No completed tasks yet."
+msgstr "Выполненных задач ещё нет."
+
+#: src/Dialogs/CompletedTasks.vala:122 src/Dialogs/CompletedTasks.vala:163
+#: src/Views/Filter.vala:869
+msgid "Delete All Completed Tasks"
+msgstr "Удалять все выполненные задачи"
+
+# # c-format
+#: src/Dialogs/CompletedTasks.vala:165
+#, c-format
+msgid "This will delete %d completed task and its subtasks from project %s"
+msgid_plural ""
+"This will delete %d completed tasks and their subtasks from project %s"
+msgstr[0] ""
+"Это приведёт к удалению %d выполненной задачи и их подзадач из проекта %s"
+msgstr[1] ""
+"Это приведёт к удалению %d выполненных задач и их подзадач из проекта %s"
+
+#: src/Dialogs/CompletedTasks.vala:322 src/Views/Filter.vala:985
+#: src/Views/Project/Project.vala:656 src/Views/Scheduled/Scheduled.vala:276
+#: src/Views/Today.vala:910
+msgid "Filter By"
+msgstr "Фильтровать по"
+
+#: src/Dialogs/DatePicker.vala:84 src/Layouts/ItemBoard.vala:821
+#: src/Layouts/ItemRow.vala:1258 src/Views/Filter.vala:942
+#: src/Views/Filter.vala:1078 src/Views/Project/Project.vala:578
+#: src/Views/Project/Project.vala:749
+msgid "No Date"
+msgstr "Без срока"
+
+#: src/Dialogs/DatePicker.vala:106 src/Widgets/MultiSelectToolbar.vala:90
+msgid "Done"
+msgstr "Готово"
+
+#: src/Dialogs/DatePicker.vala:211
+msgid "Next Week"
+msgstr "Следующая Неделя"
+
+#: src/Dialogs/ItemChangeHistory.vala:36 src/Layouts/ItemRow.vala:1409
+#: src/Layouts/ItemSidebarView.vala:523
+msgid "Change History"
+msgstr "Изменить журнал"
+
+#: src/Dialogs/ItemChangeHistory.vala:56
+msgid "Added at"
+msgstr "Добавлено"
+
+#: src/Dialogs/ItemChangeHistory.vala:58
+msgid "Not available"
+msgstr "Не доступно"
+
+#: src/Dialogs/ItemChangeHistory.vala:62
+msgid "Updated at"
+msgstr "Обновлено"
+
+#: src/Dialogs/ItemChangeHistory.vala:71
+msgid ""
+"Your change history will be displayed here once you start making changes."
+msgstr ""
+"Журнал ваших изменений будет отображаться здесь, как только вы начнёте "
+"вносить изменения."
+
+#: src/Dialogs/Label.vala:45
+msgid "New Label"
+msgstr "Новая метка"
+
+#: src/Dialogs/Label.vala:52 src/Layouts/LabelRow.vala:161
+msgid "Edit Label"
+msgstr "Изменить метку"
+
+#: src/Dialogs/Label.vala:65
+msgid "Give your label a name"
+msgstr "Введите название метки"
+
+#: src/Dialogs/Label.vala:89
+msgid "Add Label"
+msgstr "Добавить метку"
+
+#: src/Dialogs/Label.vala:89
+msgid "Update Label"
+msgstr "Обновить метку"
+
+#: src/Dialogs/LabelPicker.vala:62
+msgid "Filter"
+msgstr "Фильтр"
+
+#: src/Dialogs/ManageProjects.vala:29 src/MainWindow.vala:797
+msgid "Archived Projects"
+msgstr "Архивированные проекты"
+
+#: src/Dialogs/ManageSectionOrder.vala:35 src/Layouts/SectionBoard.vala:610
+#: src/Layouts/SectionRow.vala:702 src/Views/Project/Project.vala:392
+msgid "Manage Sections"
+msgstr "Управление разделами"
+
+#: src/Dialogs/ManageSectionOrder.vala:55
+msgid "You can sort your sections by dragging and dropping"
+msgstr "Вы можете сортировать разделы перетаскивая их"
+
+#: src/Dialogs/ManageSectionOrder.vala:81 src/Dialogs/Section.vala:46
+#: src/Views/Project/Project.vala:258 src/Views/Project/Project.vala:359
+#: src/Views/Project/Project.vala:390
+msgid "New Section"
+msgstr "Новый раздел"
+
+#: src/Dialogs/ManageSectionOrder.vala:88
+msgid "No Sections"
+msgstr ""
+
+#: src/Dialogs/ManageSectionOrder.vala:89
+msgid "Add a section to organize your tasks"
+msgstr ""
+
+#: src/Dialogs/ManageSectionOrder.vala:100
+msgid "Archived"
+msgstr "Архивированное"
+
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:35
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:69
+#: src/Dialogs/Preferences/PreferencesWindow.vala:49
+msgid "Accounts"
+msgstr "Учётные записи"
+
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:65
+msgid "Add Source"
+msgstr "Добавить источник"
+
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:73
+msgid "Task sources you sync with. Drag to reorder."
+msgstr ""
+
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:97
+msgid "Inbox Page"
+msgstr "Страница Входящие"
+
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:227
+msgid "Detected Accounts"
+msgstr ""
+
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:234
+msgid "Accounts configured in GNOME Online Accounts"
+msgstr ""
+
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:282
+#, c-format
+msgid "%d account available to import from GNOME Online Accounts"
+msgid_plural "%d accounts available to import from GNOME Online Accounts"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:326
+msgid "Import"
+msgstr ""
+
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:411
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:778
+msgid "Planlet is syncing your tasks, this may take a few moments"
+msgstr "Planlet синхронизирует ваши задачи, это может занять несколько минут"
+
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:484
+msgid "SSL verification is disabled"
+msgstr "Верификация по SSL выключена"
+
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:494
+msgid "Authentication expired"
+msgstr "Идентификация истекла"
+
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:512
+msgid "Account migration required"
+msgstr "Требуется перенос аккаунта"
+
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:516
+msgid "Reconnect"
+msgstr "Переподключение"
+
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:634
+msgid "Cannot Hide This Account"
+msgstr "Невозможно скрыть этот аккаунт"
+
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:635
+msgid ""
+"This account contains your current Inbox project. Please change your Inbox "
+"project first."
+msgstr ""
+"В этом аккаунте хранится ваш текущий проект «Входящие». Пожалуйста, сначала "
+"измените проект «Входящие»."
+
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:639
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:319
+msgid "Change Inbox"
+msgstr "Изменить «Входящие»"
+
+#: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:748
+msgid "Syncing…"
+msgstr "Синхронизирование…"
+
+#: src/Dialogs/Preferences/Pages/Accounts/CalDAVSetup.vala:56
+msgid "Connect to CalDAV"
+msgstr "Подключение к CalDAV"
+
+#: src/Dialogs/Preferences/Pages/Accounts/CalDAVSetup.vala:61
+#, fuzzy
+msgid "Connect to any CalDAV-compatible server to sync your tasks"
+msgstr ""
+"Подключение к любому CalDAV совместимому серверу для синхронизации ваших "
+"задач"
+
+#: src/Dialogs/Preferences/Pages/Accounts/CalDAVSetup.vala:77
+#: src/Dialogs/Preferences/Pages/Accounts/NextcloudSetup.vala:73
+msgid "Server URL"
+msgstr "URL-адрес сервера"
+
+#: src/Dialogs/Preferences/Pages/Accounts/CalDAVSetup.vala:80
+msgid "Username"
+msgstr "Имя пользователя"
+
+#: src/Dialogs/Preferences/Pages/Accounts/CalDAVSetup.vala:83
+msgid "Password"
+msgstr "Пароль"
+
+#: src/Dialogs/Preferences/Pages/Accounts/CalDAVSetup.vala:94
+msgid "Calendar Home URL"
+msgstr "URL-адрес домашней страницы календаря"
+
+#: src/Dialogs/Preferences/Pages/Accounts/CalDAVSetup.vala:104
+msgid "Advanced"
+msgstr "Расширенный"
+
+#: src/Dialogs/Preferences/Pages/Accounts/CalDAVSetup.vala:119
+#: src/Dialogs/Preferences/Pages/Accounts/CalDAVSetup.vala:137
+msgid "Show advanced options"
+msgstr "Показать расширенные варианты"
+
+#: src/Dialogs/Preferences/Pages/Accounts/CalDAVSetup.vala:137
+msgid "Hide advanced options"
+msgstr "Скрыть расширенные варианты"
+
+#: src/Dialogs/Preferences/Pages/Accounts/CalDAVSetup.vala:141
+#: src/Dialogs/Preferences/Pages/Accounts/NextcloudSetup.vala:108
+msgid "Log In"
+msgstr "Войти"
+
+#: src/Dialogs/Preferences/Pages/Accounts/InboxPage.vala:28
+msgid "Inbox Project"
+msgstr "Проект «Входящие»"
+
+#: src/Dialogs/Preferences/Pages/Accounts/InboxPage.vala:37
+msgid ""
+"Your Inbox is where new tasks land by default. Based on David Allen's "
+"Getting Things Done methodology, it's your capture point for quick ideas and "
+"tasks that you'll organize later"
+msgstr ""
+"По умолчанию новые задачи попадают в папку «Входящие». Согласно методологии "
+"Дэвида Аллена «Как привести дела в порядок», это место для сбора быстрых "
+"идей и задач, которые вы упорядочите позже"
+
+#: src/Dialogs/Preferences/Pages/Accounts/NextcloudSetup.vala:52
+msgid "Connect to Nextcloud"
+msgstr "Подключение к Nextcloud"
+
+#: src/Dialogs/Preferences/Pages/Accounts/NextcloudSetup.vala:57
+msgid "Sign in with your Nextcloud account to sync tasks via CalDAV"
+msgstr ""
+"Зарегистрируйтесь с учетной записью Nextcloud для синхронизации задач через "
+"CalDAV"
+
+#: src/Dialogs/Preferences/Pages/Accounts/NextcloudSetup.vala:78
+msgid "https://cloud.example.com"
+msgstr "https://cloud.example.com"
+
+#: src/Dialogs/Preferences/Pages/Accounts/NextcloudSetup.vala:83
+msgid "https://example.com/nextcloud"
+msgstr "https://example.com/nextcloud"
+
+#: src/Dialogs/Preferences/Pages/Accounts/NextcloudSetup.vala:100
+msgid "URL examples"
+msgstr "Примеры ссылок"
+
+#: src/Dialogs/Preferences/Pages/Accounts/NextcloudSetup.vala:269
+msgid "Nextcloud Deck Detected"
+msgstr ""
+
+#: src/Dialogs/Preferences/Pages/Accounts/NextcloudSetup.vala:270
+msgid ""
+"Nextcloud Deck is available on this server. Would you like to enable Deck "
+"integration to manage your boards and cards directly in Planlet?"
+msgstr ""
+
+#: src/Dialogs/Preferences/Pages/Accounts/NextcloudSetup.vala:273
+msgid "Not Now"
+msgstr "Не сейчас"
+
+#: src/Dialogs/Preferences/Pages/Accounts/NextcloudSetup.vala:274
+msgid "Enable Deck"
+msgstr ""
+
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:29
+#: src/Dialogs/Project.vala:181
+msgid "Source"
+msgstr "Источник"
+
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:74
+msgid "Display Name"
+msgstr "Отображаемое имя"
+
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:80
+msgid "Sync Server"
+msgstr "Синхронизация с сервером"
+
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:83
+msgid ""
+"Activate this setting so that Planlet automatically synchronizes with your "
+"account account every 15 minutes"
+msgstr ""
+"Активируйте эту настройку, чтобы Planlet автоматически синхронизировался с "
+"вашей учётной записью каждые 15 минут"
+
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:96
+msgid "Last Sync"
+msgstr "Последняя синхронизация"
+
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:116
+msgid "Nextcloud Deck"
+msgstr ""
+
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:117
+msgid "Sync boards and cards from Nextcloud Deck"
+msgstr ""
+
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:136
+msgid "Nextcloud Deck is not available on this server"
+msgstr ""
+
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:152
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:214
+msgid "Delete Source"
+msgstr "Удалить источник"
+
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:197
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:271
+msgid "Delete Source?"
+msgstr "Удалить источник?"
+
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:314
+msgid "Cannot Delete This Source"
+msgstr "Невозможно удалить этот источник"
+
+#: src/Dialogs/Preferences/Pages/Accounts/SourceView.vala:315
+msgid ""
+"This source contains your current Inbox project. Please change your Inbox "
+"project first."
+msgstr ""
+"Этот источник содержит ваш текущий проект «Входящие». Пожалуйста, сначала "
+"измените свой проект «Входящие»."
+
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:89
+msgid "Connect to Todoist"
+msgstr "Подключение к Todoist"
+
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:94
+msgid "Sign in with your Todoist account to sync your tasks"
+msgstr "Войдите в свою учетную запись Todoist, чтобы синхронизировать задачи"
+
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:101
+msgid "Sign in with Browser"
+msgstr "Войти через Браузер"
+
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:113
+msgid "Use API Token instead"
+msgstr "Использовать API Token"
+
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:155
+msgid "API Token"
+msgstr "API токен"
+
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:160
+msgid "Connect using your personal Todoist API token"
+msgstr "Подключение с использованием токена API Todoist"
+
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:176
+msgid "Paste your API token"
+msgstr "Вставьте ваш API токен"
+
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:181
+msgid "Connect"
+msgstr "Подключение"
+
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:188
+msgid "1. Go to Todoist → Settings → Integrations → Developer"
+msgstr "1. Зайти в Todoist → Параметры → Интеграции → Разработчикам"
+
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:193
+msgid "2. Copy your API token"
+msgstr "2. Скопировать ваш API ключ"
+
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:198
+msgid "3. Paste it in the field above"
+msgstr "3. Вставить его в поле сверху"
+
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:216
+msgid "How to get your token"
+msgstr "Как получить Ваш токен"
+
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:255
+msgid "Waiting for login…"
+msgstr "Ожидание логина…"
+
+#: src/Dialogs/Preferences/Pages/Accounts/TodoistSetup.vala:292
+msgid "Synchronizing…"
+msgstr "Синхронизация…"
+
+#: src/Dialogs/Preferences/Pages/Appearance.vala:38
+#: src/Dialogs/Preferences/PreferencesWindow.vala:111
+msgid "Appearance"
+msgstr "Оформление"
+
+#: src/Dialogs/Preferences/Pages/Appearance.vala:53
+msgid "Use System Settings"
+msgstr "Использовать настройки системы"
+
+#: src/Dialogs/Preferences/Pages/Appearance.vala:68
+msgid "Use System Accent Color"
+msgstr "Использовать системный акцентный цвет"
+
+#: src/Dialogs/Preferences/Pages/Appearance.vala:78
+msgid "Select theme"
+msgstr "Выбрать тему"
+
+#: src/Dialogs/Preferences/Pages/Appearance.vala:88
+msgid "Light Style"
+msgstr "Светлый стиль"
+
+#: src/Dialogs/Preferences/Pages/Appearance.vala:89
+msgid "Clean light theme"
+msgstr "Чистая лёгкая тема"
+
+#: src/Dialogs/Preferences/Pages/Appearance.vala:105
+msgid "Dark Style"
+msgstr "Тёмный стиль"
+
+#: src/Dialogs/Preferences/Pages/Appearance.vala:106
+msgid "Elegant dark theme"
+msgstr "Элегантная тёмная тема"
+
+#: src/Dialogs/Preferences/Pages/Appearance.vala:122
+msgid "Dark Blue Style"
+msgstr "Тёмно-синий стиль"
+
+#: src/Dialogs/Preferences/Pages/Appearance.vala:123
+msgid "Professional blue theme"
+msgstr "Профессиональная голубая тема"
+
+#: src/Dialogs/Preferences/Pages/Appearance.vala:139
+msgid "Accent Color"
+msgstr "Акцентный цвет"
+
+#: src/Dialogs/Preferences/Pages/Appearance.vala:145
+msgid "Custom themes are not available when using the system light theme"
+msgstr ""
+"Пользовательские темы недоступны при использовании системной светлой темы"
+
+#: src/Dialogs/Preferences/Pages/Appearance.vala:183
+msgid "Font Size"
+msgstr "Размер шрифта"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:34
+#: src/Dialogs/Preferences/PreferencesWindow.vala:147
+msgid "Backups"
+msgstr "Резервные копии"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:44
+msgid ""
+"Never worry about losing your data. You can create backups of your active "
+"projects, tasks and comments and import them later."
+msgstr ""
+"Никогда не беспокойтесь о потере ваших данных. Вы можете создавать резервные "
+"копии своих активных проектов, задач и комментариев и импортировать их позже."
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:55
+msgid "Automatic Daily Backup"
+msgstr "Автоматическое ежедневное резервирование"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:56
+msgid "Creates a backup every day at midnight"
+msgstr "Создает резервную копию каждый день в полночь"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:61
+msgid "Backups to Keep"
+msgstr ""
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:62
+msgid "Older backups are removed automatically. Zero keeps them all"
+msgstr ""
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:70
+msgid "Create Backup"
+msgstr "Создать резервную копию"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:74
+msgid "Import Backup"
+msgstr "Импорт резервной копии"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:76
+msgid "Backup Files"
+msgstr "Файлы резервных копий"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:79
+msgid "No backups found, create one clicking the button above."
+msgstr "Учётные записи не найдены. Создайте, нажав кнопку сверху."
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:88
+msgid "Open backup folder"
+msgstr ""
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:93
+msgid "Backup Location"
+msgstr ""
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:132
+msgid "Extra Backup Locations"
+msgstr "Дополнительные места резервного копирования"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:135
+msgid "No extra locations added yet."
+msgstr "Никаких дополнительных мест пока не добавлено."
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:147
+msgid ""
+"Backup copies will also be saved to these folders after each backup is "
+"created."
+msgstr ""
+"Резервные копии также будут сохранены в этих папках после создания каждой "
+"резервной копии."
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:156
+msgid "Migrate"
+msgstr "Перенести"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:158
+msgid "Migrate From Planner"
+msgstr "Перенести из планировщика"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:212
+msgid "The Backup was created successfully."
+msgstr "Резервная копия создана."
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:229
+msgid "Tasks Migrate Successfully"
+msgstr "Миграция задач успешна"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:233
+msgid "The database file does not exist."
+msgstr "Файл базы данных не существует."
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:369
+msgid "Selected file is invalid"
+msgstr "Выбранный файл недействителен"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:467
+msgid "Download"
+msgstr "Скачать"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:603
+#: src/Dialogs/Preferences/Pages/Backup.vala:644
+#: src/Dialogs/Preferences/Pages/Backup.vala:703
+msgid "Restore Backup"
+msgstr "Восстановить резервную копию"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:615 src/Dialogs/Project.vala:450
+msgid "Sources"
+msgstr "Источники"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:627
+msgid "To-Dos"
+msgstr "Задания"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:688
+msgid "This will replace all your current data"
+msgstr "Это заменит все ваши текущие данные"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:697
+msgid "Restore backup"
+msgstr "Восстановление резервной копии"
+
+#: src/Dialogs/Preferences/Pages/Backup.vala:698
+msgid ""
+"Are you sure you want to continue? This operation will delete your current "
+"data and replace it with the backup data."
+msgstr ""
+"Вы уверены, что хотите продолжить? Эта операция приведет к удалению текущих "
+"данных и замене их резервной копией."
+
+#: src/Dialogs/Preferences/Pages/CalendarEvents.vala:26
+#: src/Dialogs/Preferences/PreferencesWindow.vala:121
+msgid "Calendar Events"
+msgstr "События календаря"
+
+#: src/Dialogs/Preferences/Pages/CalendarEvents.vala:41
+msgid "Show Calendar Events"
+msgstr ""
+
+#: src/Dialogs/Preferences/Pages/CalendarEvents.vala:42
+msgid "Display events from your calendars in Planlet"
+msgstr ""
+
+#: src/Dialogs/Preferences/Pages/Donate.vala:26
+#: src/Dialogs/Preferences/PreferencesWindow.vala:176
+msgid "Donate"
+msgstr "Пожертвовать"
+
+#: src/Dialogs/Preferences/Pages/Donate.vala:52
+msgid "Support Planlet Development"
+msgstr "Поддержите разработку Planlet"
+
+#: src/Dialogs/Preferences/Pages/Donate.vala:57
+msgid ""
+"Help keep Planlet free and open source! Your donations directly support "
+"development, new features, and maintenance. Every contribution, no matter "
+"the size, makes a difference."
+msgstr ""
+"Помогите Planlet оставаться бесплатным и с открытым исходным кодом! Ваши "
+"пожертвования напрямую поддерживают разработку, новые функции и "
+"обслуживание. Каждый вклад, независимо от размера, имеет значение."
+
+#: src/Dialogs/Preferences/Pages/Donate.vala:73
+msgid "Patreon"
+msgstr "Patreon"
+
+#: src/Dialogs/Preferences/Pages/Donate.vala:74
+msgid "Monthly recurring support"
+msgstr "Ежемесячная регулярная поддержка"
+
+#: src/Dialogs/Preferences/Pages/Donate.vala:87
+msgid "PayPal"
+msgstr "PayPal"
+
+#: src/Dialogs/Preferences/Pages/Donate.vala:88
+msgid "One-time donation"
+msgstr "Разовое пожертвование"
+
+#: src/Dialogs/Preferences/Pages/Donate.vala:101
+msgid "Liberapay"
+msgstr "Liberapay"
+
+#: src/Dialogs/Preferences/Pages/Donate.vala:102
+msgid "Weekly recurring donations"
+msgstr "Еженедельные регулярные пожертвования"
+
+#: src/Dialogs/Preferences/Pages/Donate.vala:115
+msgid "Ko-fi"
+msgstr "Ko-fi"
+
+#: src/Dialogs/Preferences/Pages/Donate.vala:116
+msgid "Buy me a coffee ☕"
+msgstr "Купи мне кофе ☕"
+
+#: src/Dialogs/Preferences/Pages/Donate.vala:127
+msgid "Choose Your Preferred Platform"
+msgstr "Выберите предпочитаемую платформу"
+
+#: src/Dialogs/Preferences/Pages/Donate.vala:141
+msgid "Thank you for your support! 🙏"
+msgstr "Спасибо за вашу поддержку! 🙏"
+
+#: src/Dialogs/Preferences/Pages/Donate.vala:148
+msgid "Your contribution helps keep Planlet alive and growing."
+msgstr "Ваш вклад помогает Planlet оставаться живым и развиваться."
+
+#: src/Dialogs/Preferences/Pages/General.vala:26
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:36
+#: src/Dialogs/Preferences/PreferencesWindow.vala:79
+msgid "General"
+msgstr "Общие"
+
+#: src/Dialogs/Preferences/Pages/General.vala:36
+msgid "Custom Sort Order"
+msgstr "Ручной Порядок Сортировки"
+
+#: src/Dialogs/Preferences/Pages/General.vala:37 src/Views/Filter.vala:923
+#: src/Views/Project/Project.vala:557 src/Views/Scheduled/Scheduled.vala:232
+#: src/Views/Today.vala:842
+msgid "Alphabetically"
+msgstr "По алфавиту"
+
+#: src/Dialogs/Preferences/Pages/General.vala:40
+msgid "Sort by"
+msgstr "Сортировать по"
+
+#: src/Dialogs/Preferences/Pages/General.vala:45
+msgid "Ascending"
+msgstr "По возрастанию"
+
+#: src/Dialogs/Preferences/Pages/General.vala:46
+msgid "Descending"
+msgstr "По убыванию"
+
+#: src/Dialogs/Preferences/Pages/General.vala:49
+msgid "Ordered"
+msgstr "Упорядочить"
+
+#: src/Dialogs/Preferences/Pages/General.vala:60
+msgid "DE Integration"
+msgstr "Интеграция с рабочим окружением"
+
+#: src/Dialogs/Preferences/Pages/General.vala:69
+msgid "Run on Startup"
+msgstr "Запускать при старте системы"
+
+#: src/Dialogs/Preferences/Pages/General.vala:70
+msgid "Launch Planlet automatically when you start your computer"
+msgstr "Запускать Planlet автоматически, при включении компьютера"
+
+#: src/Dialogs/Preferences/Pages/General.vala:82
+msgid "Run in Background"
+msgstr "Работа в фоновом режиме"
+
+#: src/Dialogs/Preferences/Pages/General.vala:83
+msgid "Keep Planlet running in the system tray when closing the window"
+msgstr "При закрытии окна Planlet продолжит работать в системном трее"
+
+#: src/Dialogs/Preferences/Pages/General.vala:91
+msgid "GNOME Shell Search"
+msgstr "Поиск GNOME Shell"
+
+#: src/Dialogs/Preferences/Pages/General.vala:92
+msgid ""
+"Search tasks and projects directly from GNOME Shell. Enable it in Settings → "
+"Search"
+msgstr ""
+"Поиск задач и проектов непосредственно из GNOME Shell. Включите его в "
+"Настройках → Поиск"
+
+#: src/Dialogs/Preferences/Pages/General.vala:97
+msgid "Date and Time"
+msgstr "Дата и время"
+
+#: src/Dialogs/Preferences/Pages/General.vala:100
+msgid "24h"
+msgstr "24-часовой"
+
+#: src/Dialogs/Preferences/Pages/General.vala:101
+msgid "12h"
+msgstr "12-часовой"
+
+#: src/Dialogs/Preferences/Pages/General.vala:104
+msgid "Clock Format"
+msgstr "Формат времени"
+
+#: src/Dialogs/Preferences/Pages/General.vala:120
+msgid "Start of the Week"
+msgstr "Начало недели"
+
+#: src/Dialogs/Preferences/Pages/General.vala:132
+msgid "Smart Date Recognition"
+msgstr "Умное распознавание даты"
+
+#: src/Dialogs/Preferences/Pages/General.vala:133
+msgid "Automatically detect dates like \"tomorrow\" or \"next week\""
+msgstr ""
+"Автоматически распознавать даты по типу \"завтра\" или \"на следующей "
+"неделе\""
+
+#: src/Dialogs/Preferences/Pages/HomeView.vala:26
+#: src/Dialogs/Preferences/PreferencesWindow.vala:64
+msgid "Home View"
+msgstr "Вид домашней страницы"
+
+#: src/Dialogs/Preferences/Pages/QuickAdd.vala:26
+#: src/Dialogs/Preferences/PreferencesWindow.vala:136
+msgid "Quick Add"
+msgstr "Быстрое добавление"
+
+#: src/Dialogs/Preferences/Pages/QuickAdd.vala:44
+msgid ""
+"Use Quick Add to create to-dos from anywhere on your desktop with just a few "
+"keystrokes. You don’t even have to leave the app you’re currently in."
+msgstr ""
+"Используйте функцию «Быстрое добавление», чтобы создавать задания из любого "
+"места на рабочем столе с помощью всего лишь нескольких нажатий клавиш. Вам "
+"даже не придётся выходить из приложения, в котором вы сейчас находитесь."
+
+#: src/Dialogs/Preferences/Pages/QuickAdd.vala:56
+msgid ""
+"Head to System Settings → Keyboard → Shortcuts → Custom, then add a new "
+"shortcut with the following:"
+msgstr ""
+"Откройте «Системные настройки» → «Клавиатура» → «Комбинации клавиш» → "
+"«Пользовательская комбинация клавиш», затем добавьте новую комбинацию клавиш "
+"со следующим текстом:"
+
+#: src/Dialogs/Preferences/Pages/QuickAdd.vala:85 src/Dialogs/Project.vala:249
+msgid "Settings"
+msgstr "Настройки"
+
+#: src/Dialogs/Preferences/Pages/QuickAdd.vala:93
+msgid "Save Last Selected Project"
+msgstr "Сохранить в последний выбранный проект"
+
+#: src/Dialogs/Preferences/Pages/QuickAdd.vala:94
+msgid "If unchecked, the default project selected is Inbox"
+msgstr ""
+"Если эта опция не включена, по умолчанию будет выбран проект «Входящие»"
+
+#: src/Dialogs/Preferences/Pages/QuickAdd.vala:104
+msgid "Keep Task Properties"
+msgstr "Сохранить свойства задачи"
+
+#: src/Dialogs/Preferences/Pages/QuickAdd.vala:105
+msgid "When 'Keep adding' is enabled, preserve date, labels, and pinned status"
+msgstr ""
+"Если включен параметр «Продолжить добавление», сохранять дату, метки и "
+"закрепленное состояние"
+
+#: src/Dialogs/Preferences/Pages/QuickAdd.vala:134
+msgid "The command was copied to the clipboard"
+msgstr "Команда скопирована в буфер обмена"
+
+#: src/Dialogs/Preferences/Pages/Sidebar.vala:28
+#: src/Dialogs/Preferences/PreferencesWindow.vala:100
+msgid "Sidebar"
+msgstr "Боковая панель"
+
+#: src/Dialogs/Preferences/Pages/Sidebar.vala:38
+msgid "Show Task Count"
+msgstr "Показать количество задач"
+
+#: src/Dialogs/Preferences/Pages/Sidebar.vala:43
+msgid "Sidebar Width"
+msgstr "Ширина боковой панели"
+
+#: src/Dialogs/Preferences/Pages/Sidebar.vala:48
+msgid "List View for Filters"
+msgstr "Просмотр списка фильтров"
+
+#: src/Dialogs/Preferences/Pages/Sidebar.vala:49
+msgid "Show filters in a simple list instead of a grid"
+msgstr "Отображение фильтров в виде простого списка вместо сетки"
+
+#: src/Dialogs/Preferences/Pages/Sidebar.vala:62
+msgid "Show in Sidebar"
+msgstr "Отображать на боковой панели"
+
+#: src/Dialogs/Preferences/Pages/Sidebar.vala:88
+msgid "You can sort your views by dragging and dropping"
+msgstr "Вы можете менять порядок своих списков, перетаскивая их"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:26
+#: src/Dialogs/Preferences/PreferencesWindow.vala:90
+msgid "Task Settings"
+msgstr "Настройки задач"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:40
+msgid "Complete Instantly"
+msgstr "Завершать мгновенно"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:41
+msgid "Complete with Undo"
+msgstr "Завершать с возвратом"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:44
+msgid "Task Completion"
+msgstr "Задача завершена"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:45
+msgid "Choose how tasks behave when marked as complete"
+msgstr "Выберите, как будут вести себя задачи после отметки о выполнении"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:52
+msgid "Priority 1"
+msgstr "Приоритет 1"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:53
+msgid "Priority 2"
+msgstr "Приоритет 2"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:54
+msgid "Priority 3"
+msgstr "Приоритет 3"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:58
+msgid "Default Priority"
+msgstr "Приоритет по умолчанию"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:70
+msgid "Cross Out Completed Tasks"
+msgstr "Выполненные задачи вычёркивать"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:77
+msgid "Start"
+msgstr "В начале"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:81
+msgid "New Task Position"
+msgstr "Размещение новой задачи"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:88
+msgid "Always Show Completed Sub-Tasks"
+msgstr "Всегда показывать выполненные подзадачи"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:89
+msgid "Keep all completed subtasks visible without collapsing them"
+msgstr "Все выполненные подзадачи должны быть видны, а не свернуты"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:96
+msgid "Task Complete Tone"
+msgstr "Звуковой сигнал о завершении задачи"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:97
+msgid "Play a sound when tasks are completed"
+msgstr "Воспроизведение звука при завершении задач"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:104
+msgid "Open Tasks in Sidebar View"
+msgstr "Открыть задачу на боковой панели"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:105
+msgid ""
+"Always display task details in the sidebar instead of expanding in list view."
+msgstr ""
+"Всегда отображать сведения о задаче на боковой панели, а не в виде списка."
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:112
+msgid "Single Task Focus Mode"
+msgstr "Режим фокуса на одной задаче"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:113
+msgid "Allow only one task to be expanded at a time in list view"
+msgstr "В режиме просмотра списка можно развернуть только одну задачу за раз"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:122
+msgid "Enable Markdown Formatting"
+msgstr "Включить форматирование Markdown"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:123
+msgid "Toggle Markdown support for tasks on or off"
+msgstr "Включить или отключить поддержку Markdown для задач"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:130
+msgid "Always Show Details Sidebar"
+msgstr "Всегда показывать боковую панель подробностей"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:131
+msgid ""
+"Keep the details sidebar always visible for faster task navigation, without "
+"repeatedly opening and closing it"
+msgstr ""
+"Чтобы быстрее перемещаться по задачам, оставьте боковую панель с подробной "
+"информацией открытой, не закрывая и не открывая её повторно"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:138
+msgid "Enable Spell Checking"
+msgstr "Включить проверку орфографии"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:139
+msgid "Check spelling in task descriptions and notes"
+msgstr "Проверять орфографию в описаниях задач и описаниях"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:150
+#: src/Dialogs/Project.vala:235
+msgid "Enabled"
+msgstr "Включено"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:164
+msgid "Automatic reminders"
+msgstr "Автоматические напоминания"
+
+#: src/Dialogs/Preferences/Pages/TaskSetting.vala:166
+msgid ""
+"When enabled, a reminder before the task’s due time will be added by default."
+msgstr ""
+"Если эта функция включена, по умолчанию будет добавлено напоминание до "
+"наступления срока выполнения задачи."
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:40 src/MainWindow.vala:771
+msgid "Preferences"
+msgstr "Параметры"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:50
+msgid "Sync your favorite to-do providers"
+msgstr "Синхронизируйте со своими любимыми планировщиками задач"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:65
+msgid "Set the view shown at first launch"
+msgstr "Установите вид, отображаемый при первом запуске"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:80
+msgid "Customize to your liking"
+msgstr "Настройте как вам нравится"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:101
+msgid "Customize your sidebar"
+msgstr "Настройте вашу боковую панель"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:122
+msgid "Manage which calendars are shown"
+msgstr ""
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:137
+msgid "Adding to-do's from anywhere"
+msgstr "Добавляйте задачи из любого места"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:148
+msgid "Backup or migrate from Planner."
+msgstr "Создать резервную копию или перенести из планировщика."
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:154
+msgid "Create Tutorial Project"
+msgstr "Создать обучающий проект"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:155
+msgid "Learn the app step by step with a short tutorial project"
+msgstr "Изучите приложение шаг за шагом с помощью короткого обучающего проекта"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:177
+msgid "Want to buy me a drink?"
+msgstr "Хотите угостить меня выпивкой?"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:187
+msgid "Report Issue or Request Feature"
+msgstr "Сообщить об ошибке или запросить функционал"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:188
+msgid "Share bugs or ideas on GitHub"
+msgstr "Делитесь ошибками или идеями на GitHub"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:214
+msgid "Get Involved"
+msgstr "Присоединяйтесь"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:224
+msgid "Reach Us"
+msgstr "Связаться с нами"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:230
+msgid "Contact Us"
+msgstr "Свяжитесь с нами"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:231
+msgid "Request a feature or ask us anything"
+msgstr "Предложите функцию или задайте нам вопрос"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:247
+msgid "Tweet Us"
+msgstr "Пишите нам в Twitter"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:248
+#: src/Dialogs/Preferences/PreferencesWindow.vala:278
+msgid "Share some love"
+msgstr "Делитесь любовью"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:262
+msgid "Discord"
+msgstr "Чат Discord"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:263
+msgid "Discuss and share your feedback"
+msgstr "Обсуждайте и делитесь своим мнением"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:277
+msgid "Mastodon"
+msgstr "Соцсеть Mastodon"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:296
+msgid "Privacy"
+msgstr "Конфиденциальность"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:302
+msgid "Privacy Policy"
+msgstr "Политика конфиденциальности"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:303
+msgid "We have nothing on you"
+msgstr "У нас нет ничего на вас"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:309
+msgid "Delete App Data"
+msgstr "Удалить данные Planlet"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:318
+msgid "A tutorial project has been created"
+msgstr "Обучающий проект был создан"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:334
+msgid "Delete All Data?"
+msgstr "Удалить все данные?"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:335
+msgid "Deletes all your lists, tasks, and reminders irreversibly"
+msgstr "Безвозвратно удаляет списки, задачи и напоминания"
+
+#: src/Dialogs/ProductivityReport/HeatMap.vala:34
+msgid "M"
+msgstr ""
+
+#: src/Dialogs/ProductivityReport/HeatMap.vala:34
+msgid "T"
+msgstr ""
+
+#: src/Dialogs/ProductivityReport/HeatMap.vala:34
+msgid "W"
+msgstr ""
+
+#: src/Dialogs/ProductivityReport/HeatMap.vala:34
+msgid "F"
+msgstr ""
+
+#: src/Dialogs/ProductivityReport/HeatMap.vala:34
+msgid "S"
+msgstr ""
+
+#: src/Dialogs/ProductivityReport/HeatMap.vala:57
+msgid "Last 8 weeks"
+msgstr ""
+
+#: src/Dialogs/ProductivityReport/HeatMap.vala:119
+#, c-format
+msgid "%d task"
+msgid_plural "%d tasks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Dialogs/ProductivityReport/ProductivityReport.vala:30
+#: src/Dialogs/ProductivityReport/ProductivityReport.vala:199
+#: src/MainWindow.vala:774
+msgid "Summary & Productivity"
+msgstr "Сводка и Продуктивность"
+
+#: src/Dialogs/ProductivityReport/ProductivityReport.vala:87
+msgid "Use Scheduled Tasks as Goal"
+msgstr ""
+
+#: src/Dialogs/ProductivityReport/ProductivityReport.vala:88
+msgid "Use today's scheduled tasks as your daily goal"
+msgstr ""
+
+#: src/Dialogs/ProductivityReport/ProductivityReport.vala:93
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:235
+#: src/Widgets/ProductivityMiniWidget.vala:31
+msgid "Daily Goal"
+msgstr "Ежедневная цель"
+
+#: src/Dialogs/ProductivityReport/ProductivityReport.vala:98
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:263
+msgid "Weekly Goal"
+msgstr "Еженедельная цель"
+
+#: src/Dialogs/ProductivityReport/ProductivityReport.vala:103
+msgid "Fixed Goals"
+msgstr ""
+
+#: src/Dialogs/ProductivityReport/ProductivityReport.vala:207
+msgid "Summary Details"
+msgstr "Подробности сводки"
+
+#: src/Dialogs/ProductivityReport/ProductivityReport.vala:208
+msgid "Detailed summary will appear here"
+msgstr "Здесь появится подробная сводка"
+
+#: src/Dialogs/ProductivityReport/ProductivityReport.vala:216
+#: src/Dialogs/ProductivityReport/SummarySection.vala:33
+msgid "Summary"
+msgstr "Сводка"
+
+#: src/Dialogs/ProductivityReport/ProductivityReport.vala:224
+msgid "Productivity Details"
+msgstr "Детали производительности"
+
+#: src/Dialogs/ProductivityReport/ProductivityReport.vala:225
+msgid "Detailed productivity stats will appear here"
+msgstr "Подробные данные о производительности появятся здесь"
+
+#: src/Dialogs/ProductivityReport/ProductivityReport.vala:233
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:38
+msgid "Productivity"
+msgstr "Продуктивность"
+
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:43
+#: src/Dialogs/ProductivityReport/SummarySection.vala:38
+#: src/MainWindow.vala:873
+msgid "See More"
+msgstr "Подробнее"
+
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:117
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:121
+#: src/Widgets/ProductivityMiniWidget.vala:76
+msgid "(scheduled)"
+msgstr ""
+
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:165
+msgid "All goals achieved! You're unstoppable"
+msgstr "Все цели достигнуты! Вы неудержимы"
+
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:169
+msgid "Daily goal crushed! Keep the momentum going"
+msgstr "Ежедневная цель сокрушена! Не сбавляйте темп"
+
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:173
+#, fuzzy
+msgid "Weekly goal achieved! Enjoy the rest of your week"
+msgstr ""
+"Еженедельная цель достигнута! Наслаждайтесь остальной частью вашей недели"
+
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:177
+msgid "Start your day, your first task awaits"
+msgstr "Начните свой день, ваша первая задача ждет"
+
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:181
+msgid "Almost there! Just a few more tasks today"
+msgstr "Почти готово! Осталось всего несколько задач на сегодня"
+
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:185
+msgid "Great pace this week, you're almost at your goal"
+msgstr "Отличный темп на этой неделе, ты почти у цели"
+
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:189
+msgid "Halfway through your daily goal, nice progress"
+msgstr "Половина пути к вашей ежедневной цели, хороший прогресс"
+
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:193
+msgid "Solid week so far, keep it up"
+msgstr "Неплохая неделя пока что, продолжай в том же духе"
+
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:196
+msgid "Every task completed is a step forward"
+msgstr "Каждая выполненная задача — это шаг вперёд"
+
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:200
+msgid "Set your daily and weekly goals to start tracking your productivity"
+msgstr ""
+"Установите ежедневные и еженедельные цели, чтобы отслеживать свою "
+"продуктивность"
+
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:207
+msgid "Set Up Goals"
+msgstr "Поставить цели"
+
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:313
+msgid "Goals"
+msgstr ""
+
+#: src/Dialogs/ProductivityReport/ProductivitySection.vala:321
+msgid "Edit Goals"
+msgstr "Изменить цели"
+
+#: src/Dialogs/ProductivityReport/SummarySection.vala:56
+msgid "Total"
+msgstr "Итого"
+
+#: src/Dialogs/ProductivityReport/SummarySection.vala:57
+msgid "Pending"
+msgstr "Ожидание"
+
+#: src/Dialogs/ProductivityReport/SummarySection.vala:59
+#: src/Views/Scheduled/ScheduledOverdue.vala:38 src/Views/Today.vala:159
+msgid "Overdue"
+msgstr "Просрочено"
+
+#: src/Dialogs/ProductivityReport/SummarySection.vala:73
+msgid "Progress"
+msgstr "Прогресс"
+
+#: src/Dialogs/Project.vala:62 src/Layouts/Sidebar.vala:121
+msgid "New Project"
+msgstr "Новый проект"
+
+#: src/Dialogs/Project.vala:70 src/Layouts/ProjectRow.vala:700
+#: src/Views/Project/Project.vala:387
+msgid "Edit Project"
+msgstr "Изменить проект"
+
+#: src/Dialogs/Project.vala:115
+msgid "Give your project a name"
+msgstr "Введите название проекта"
+
+#: src/Dialogs/Project.vala:126
+msgid "Use Emoji"
+msgstr "Использовать Emoji"
+
+#: src/Dialogs/Project.vala:220 src/Views/Label/LabelSourceRow.vala:56
+msgid "Add Project"
+msgstr "Добавить проект"
+
+#: src/Dialogs/Project.vala:220
+msgid "Update Project"
+msgstr "Обновить проект"
+
+#: src/Dialogs/Project.vala:234
+msgid "Global Default"
+msgstr ""
+
+#: src/Dialogs/Project.vala:236
+msgid "Disabled"
+msgstr "Выключено"
+
+#: src/Dialogs/Project.vala:239
+msgid "Markdown Formatting"
+msgstr "Форматирование Markdown"
+
+#: src/Dialogs/Project.vala:240
+msgid "Override the global markdown setting for this project"
+msgstr "Переопределить глобальные параметры Markdown для этого проекта"
+
+#: src/Dialogs/Project.vala:264
+msgid "Create as Deck Board"
+msgstr ""
+
+#: src/Dialogs/Project.vala:265
+msgid "Create a Nextcloud Deck board instead of a task list"
+msgstr ""
+
+#: src/Dialogs/Project.vala:576
+msgid "Project added successfully!"
+msgstr "Проект успешно добавлен!"
+
+#: src/Dialogs/ProjectPicker.vala:38 src/Dialogs/ProjectPicker.vala:47
+#: src/Layouts/ItemBoard.vala:824 src/Layouts/ItemRow.vala:1261
+#: src/Layouts/ItemRow.vala:1402 src/Layouts/ItemSidebarView.vala:517
+msgid "Move"
+msgstr "Переместить"
+
+#: src/Dialogs/QuickFind/QuickFind.vala:51
+msgid "Quick Find"
+msgstr "Быстрый поиск"
+
+#: src/Dialogs/QuickFind/QuickFind.vala:262
+#, c-format
+msgid "%u result"
+msgid_plural "%u results"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Dialogs/QuickFind/QuickFind.vala:352
+msgid "Quickly switch projects and views, find tasks, search by labels"
+msgstr ""
+"Быстро переключайте проекты и списки, находите задачи, осуществляйте поиск "
+"по меткам"
+
+#: src/Dialogs/Section.vala:53 src/Layouts/SectionBoard.vala:608
+#: src/Layouts/SectionRow.vala:700
+msgid "Edit Section"
+msgstr "Изменить раздел"
+
+#: src/Dialogs/Section.vala:67
+msgid "Section Name"
+msgstr "Название раздела"
+
+#: src/Dialogs/Section.vala:102 src/Widgets/SectionsOrderPopover.vala:39
+msgid "Add Section"
+msgstr "Добавить раздел"
+
+#: src/Dialogs/Section.vala:102
+msgid "Update Section"
+msgstr "Обновить раздел"
+
+#: src/Dialogs/Section.vala:244 src/Dialogs/Section.vala:258
+#: src/Dialogs/Section.vala:282 src/Dialogs/Section.vala:296
+msgid "Section added"
+msgstr "Добавлен раздел"
+
+#: src/Layouts/HeaderBar.vala:79
+msgid "Open/Close Sidebar"
+msgstr "Переключить боковую панель"
+
+#: src/Layouts/ItemBoard.vala:155 src/Layouts/ItemBoard.vala:806
+#: src/Layouts/ItemBoard.vala:819 src/Layouts/ItemRow.vala:1241
+#: src/Layouts/ItemRow.vala:1256
+msgid "Unpin"
+msgstr "Открепить"
+
+# # c-format
+#: src/Layouts/ItemBoard.vala:646 src/Layouts/ItemSidebarView.vala:682
+#, c-format
+msgid "Completed. Next occurrence: %s"
+msgstr "Выполнено. Следующий раз: %s"
+
+#: src/Layouts/ItemBoard.vala:827 src/Layouts/ItemRow.vala:1264
+msgid "Add Subtask"
+msgstr "Добавить подзадачу"
+
+#: src/Layouts/ItemBoard.vala:829 src/Layouts/ItemRow.vala:1266
+msgid "Edit"
+msgstr "Изменить"
+
+#: src/Layouts/ItemBoard.vala:830 src/Layouts/ItemRow.vala:1267
+#: src/Layouts/ItemRow.vala:1401 src/Layouts/ItemSidebarView.vala:516
+#: src/Layouts/ProjectRow.vala:701 src/Layouts/SectionBoard.vala:611
+#: src/Layouts/SectionRow.vala:703 src/Views/Project/Project.vala:388
+msgid "Duplicate"
+msgstr "Дублировать"
+
+#: src/Layouts/ItemBoard.vala:832 src/Layouts/ItemRow.vala:1269
+#: src/Layouts/ItemRow.vala:1406 src/Layouts/ItemSidebarView.vala:520
+msgid "Delete Task"
+msgstr "Удалить задачу"
+
+#: src/Layouts/ItemBoard.vala:1130 src/Layouts/ItemRow.vala:1878
+msgid "Order changed to 'Custom sort order'"
+msgstr "Сортировка изменена на сортировку «Вручную»"
+
+# # c-format
+#: src/Layouts/ItemBoard.vala:1246 src/Layouts/ItemRow.vala:1655
+#, c-format
+msgid "%s was deleted"
+msgstr "%s удалено"
+
+#: src/Layouts/ItemBoard.vala:1247 src/Layouts/ItemRow.vala:1656
+msgid "Undo"
+msgstr "Отменить"
+
+#: src/Layouts/ItemRow.vala:562
+msgid "Add Subtasks"
+msgstr "Добавить подзадачи"
+
+#: src/Layouts/ItemRow.vala:1070
+msgid "Hide Sub-tasks"
+msgstr "Скрыть подзадачи"
+
+#: src/Layouts/ItemRow.vala:1070
+msgid "Show Sub-tasks"
+msgstr "Показать подзадачи"
+
+#: src/Layouts/ItemRow.vala:1254 src/Layouts/ItemRow.vala:1302
+msgid "Pick a Date"
+msgstr ""
+
+#: src/Layouts/ItemRow.vala:1397 src/Layouts/ItemSidebarView.vala:513
+msgid "Use as a Note"
+msgstr "Использовать как Заметку"
+
+#: src/Layouts/ItemRow.vala:1400 src/Layouts/ItemSidebarView.vala:515
+#: src/Widgets/MultiSelectToolbar.vala:274
+msgid "Copy to Clipboard"
+msgstr "Скопировать в буфер обмена"
+
+#: src/Layouts/ItemRow.vala:1403 src/Layouts/ItemSidebarView.vala:518
+msgid "Export as .ics"
+msgstr "Экспортировать как .ics"
+
+#: src/Layouts/ItemRow.vala:1411 src/Layouts/ItemSidebarView.vala:470
+#, c-format
+msgid "Updated: %s"
+msgstr "Обновлено: %s"
+
+#: src/Layouts/ItemRow.vala:1413 src/Layouts/ItemSidebarView.vala:472
+#, c-format
+msgid "Created: %s"
+msgstr "Создано: %s"
+
+#: src/Layouts/ItemRow.vala:1631
+#, c-format
+msgid "Task completed · Next: %s"
+msgstr ""
+
+#: src/Layouts/ItemRow.vala:2089
+msgid "Add Attachments"
+msgstr "Добавить вложения"
+
+#: src/Layouts/ItemSidebarView.vala:80
+msgid "Close Detail"
+msgstr "Скрыть подробности"
+
+#: src/Layouts/ItemSidebarView.vala:147 src/Widgets/ItemDetailCompleted.vala:64
+msgid "Title"
+msgstr "Заголовок"
+
+#: src/Layouts/ItemSidebarView.vala:179 src/Widgets/ItemDetailCompleted.vala:90
+msgid "Properties"
+msgstr "Свойства"
+
+#: src/Layouts/ItemSidebarView.vala:195
+msgid "Expand Description"
+msgstr ""
+
+#: src/Layouts/ItemSidebarView.vala:603
+msgid "Are you sure you want to delete?"
+msgstr "Удалить?"
+
+#: src/Layouts/LabelRow.vala:162
+msgid "Delete Label"
+msgstr "Удалить метку"
+
+#: src/Layouts/ProjectRow.vala:440 src/Layouts/SidebarSourceRow.vala:240
+msgid "Projects sort changed to 'Custom sort order'"
+msgstr "Сортировка проектов изменена на сортировку «Вручную»"
+
+#: src/Layouts/ProjectRow.vala:693 src/Layouts/ProjectRow.vala:699
+msgid "Remove From Favorites"
+msgstr "Удалить из избранного"
+
+#: src/Layouts/ProjectRow.vala:693 src/Layouts/ProjectRow.vala:699
+msgid "Add to Favorites"
+msgstr "Добавить в избранное"
+
+#: src/Layouts/ProjectRow.vala:702
+msgid "Refresh"
+msgstr "Обновить"
+
+#: src/Layouts/ProjectRow.vala:705 src/Views/Project/Project.vala:400
+#: src/Widgets/ProjectItemRow.vala:154
+msgid "Delete Project"
+msgstr "Удалить проект"
+
+#: src/Layouts/ProjectRow.vala:708
+msgid "Share"
+msgstr "Поделиться"
+
+#: src/Layouts/ProjectRow.vala:709
+msgid "Send by E-Mail"
+msgstr "Отправить по E-Mail"
+
+#: src/Layouts/ProjectRow.vala:710
+msgid "Export as PDF"
+msgstr "Экспортировать как PDF"
+
+#: src/Layouts/ProjectRow.vala:785
+msgid "Project exported as PDF"
+msgstr ""
+
+#: src/Layouts/ProjectRow.vala:787 src/Widgets/Attachments.vala:142
+msgid "Open"
+msgstr "Открыть"
+
+#: src/Layouts/SectionBoard.vala:77 src/Layouts/SectionRow.vala:89
+msgid "(No Section)"
+msgstr "(Нет раздела)"
+
+#: src/Layouts/SectionBoard.vala:157 src/Layouts/SectionRow.vala:250
+msgid "Add tasks"
+msgstr "Добавить задачи"
+
+#: src/Layouts/SectionBoard.vala:175 src/Layouts/SectionRow.vala:217
+#: src/Views/Filter.vala:197
+msgid "Load more"
+msgstr "Загрузить ещё"
+
+#: src/Layouts/SectionBoard.vala:589 src/Layouts/SectionRow.vala:656
+#: src/Widgets/SubItems.vala:420
+msgid "completed tasks"
+msgstr "выполненные задачи"
+
+#: src/Layouts/SectionBoard.vala:609 src/Layouts/SectionRow.vala:701
+msgid "Move Section"
+msgstr "Перенести раздел"
+
+#: src/Layouts/SectionBoard.vala:612 src/Layouts/SectionRow.vala:704
+msgid "Show Completed Tasks"
+msgstr "Показать выполненные задачи"
+
+#: src/Layouts/SectionBoard.vala:615 src/Layouts/SectionRow.vala:707
+#: src/Widgets/SectionItemRow.vala:186
+msgid "Delete Section"
+msgstr "Удалить раздел"
+
+#: src/Layouts/SectionRow.vala:659 src/Views/Filter.vala:583
+msgid "No more tasks"
+msgstr ""
+
+#: src/Layouts/Sidebar.vala:40
+msgid "Favorites"
+msgstr "Избранное"
+
+#: src/Layouts/Sidebar.vala:42
+msgid "No favorites available. Create one by clicking on the '+' button"
+msgstr "В избранном ничего нет. Создайте, нажав кнопку «+»"
+
+#: src/Layouts/Sidebar.vala:122
+msgid "Add Account"
+msgstr "Добавить учётную запись"
+
+#: src/Layouts/Sidebar.vala:123
+msgid "Customize Sidebar"
+msgstr "Настройте боковую панель"
+
+#: src/Layouts/Sidebar.vala:313 src/Layouts/Sidebar.vala:365
+msgid "Go to Today"
+msgstr "Перейти в Сегодня"
+
+#: src/Layouts/Sidebar.vala:317 src/Layouts/Sidebar.vala:369
+msgid "Go to Scheduled"
+msgstr "Перейти в Предстоящее"
+
+#: src/Layouts/Sidebar.vala:321 src/Layouts/Sidebar.vala:373
+msgid "Go to Labels"
+msgstr "Перейти в Метки"
+
+#: src/Layouts/Sidebar.vala:325 src/Layouts/Sidebar.vala:377
+msgid "Go to Pinboard"
+msgstr "Перейти в Закреплённые"
+
+#: src/Layouts/SidebarSourceRow.vala:43
+msgid "No project available. Create one by clicking on the '+' button"
+msgstr "Нет доступного проекта. Создайте его, нажав кнопку «+»"
+
+#: src/Layouts/SidebarSourceRow.vala:80
+msgid "Account Migration Required"
+msgstr "Требуется перенос учетной записи"
+
+#: src/MainWindow.vala:82
+msgid "Main Menu"
+msgstr "Главное меню"
+
+#: src/MainWindow.vala:87
+msgid "Open Quick Find"
+msgstr "Открыть быстрый поиск"
+
+#: src/MainWindow.vala:340
+msgid "Task was modified on another device"
+msgstr ""
+
+#: src/MainWindow.vala:342
+msgid "Sync Now"
+msgstr ""
+
+#: src/MainWindow.vala:795
+msgid "About Planlet"
+msgstr "О Planlet"
+
+#: src/MainWindow.vala:870
+msgid "Oops! Something happened"
+msgstr "Произошла ошибка"
+
+#: src/MainWindow.vala:889 src/Widgets/ItemChangeHistoryRow.vala:48
+msgid "Task completed"
+msgstr "Задача выполнена"
+
+#: src/MainWindow.vala:890
+msgid "View"
+msgstr "Обзор"
+
+#: src/MainWindow.vala:928
+msgid "Database Integrity Check Failed"
+msgstr "Проверка целостности базы данных не выполнена"
+
+#: src/MainWindow.vala:929
+msgid ""
+"We've detected issues with the database structure that may prevent the "
+"application from functioning properly. This may be due to missing tables or "
+"columns, likely caused by data corruption or an incomplete update.\n"
+"\n"
+"The database will now be reset to restore normal functionality, and any "
+"existing data will be removed.\n"
+"\n"
+"After the reset, you’ll be able to restore any backup you’ve created "
+"previously. Thank you for your patience"
+msgstr ""
+"Мы обнаружили проблемы в структуре базы данных, которые могут помешать "
+"правильной работе приложения. Это может быть связано с отсутствием таблиц "
+"или столбцов, что может быть вызвано повреждением данных или неполным "
+"обновлением. \n"
+"\n"
+"База данных будет сброшена для восстановления нормальной функциональности, а "
+"все существующие данные будут удалены. \n"
+"\n"
+"После сброса вы сможете восстановить любую резервную копию, созданную ранее. "
+"Благодарим вас за терпение"
+
+#: src/MainWindow.vala:931
+msgid "Reset Database"
+msgstr "Сбросить базу данных"
+
+#: src/Services/BackupManager.vala:154
+msgid "Automatic backup failed"
+msgstr ""
+
+#: src/Services/BackupManager.vala:200
+#, c-format
+msgid "Failed to copy backup to %s"
+msgstr ""
+
+#: src/Services/BackupManager.vala:224
+msgid "Delete Backup"
+msgstr "Удалить резервную копию"
+
+#: src/Services/BackupManager.vala:394
+msgid "Backup Successfully Imported"
+msgstr "Резервная копия успешно импортирована"
+
+#: src/Services/BackupManager.vala:395
+msgid "Planlet will restart to apply the changes"
+msgstr "Planlet перезапустится, чтобы применить изменения"
+
+#: src/Services/BackupManager.vala:398
+msgid "Restart Now"
+msgstr "Перезапустить сейчас"
+
+#: src/Services/BackupManager.vala:412
+msgid "Planlet Backup Files"
+msgstr "Резервные копии Planlet"
+
+#: src/Services/Notification.vala:99
+msgid "Snooze for 10 minutes"
+msgstr "Отложить на 10 минут"
+
+#: src/Services/Notification.vala:100
+msgid "Snooze for 30 minutes"
+msgstr "Отложить на 30 минут"
+
+#: src/Services/Notification.vala:101
+msgid "Snooze for 1 hour"
+msgstr "Отложить на 1 час"
+
+#: src/Views/Filter.vala:132 src/Views/Filter.vala:857
+msgid "All Projects"
+msgstr ""
+
+#: src/Views/Filter.vala:158 src/Views/Label/Labels.vala:45
+#: src/Views/Project/Project.vala:119 src/Views/Scheduled/Scheduled.vala:61
+#: src/Views/Today.vala:92
+msgid "View Option Menu"
+msgstr "Показать меню параметров"
+
+#: src/Views/Filter.vala:218 src/Views/Filter.vala:820
+#: src/Views/Label/Label.vala:97 src/Views/Project/Board.vala:121
+#: src/Views/Project/List.vala:117 src/Views/Today.vala:309
+msgid "Add Some Tasks"
+msgstr "Добавить несколько задач"
+
+#: src/Views/Filter.vala:219 src/Views/Filter.vala:821
+#: src/Views/Label/Label.vala:98 src/Views/Project/Board.vala:122
+#: src/Views/Project/List.vala:118 src/Views/Today.vala:310
+msgid "Press 'a' to create a new task"
+msgstr "Нажмите клавишу «a», чтобы создать новую задачу"
+
+#: src/Views/Filter.vala:580
+msgid "tasks"
+msgstr "задачи"
+
+#: src/Views/Filter.vala:811
+msgid "No completed tasks"
+msgstr ""
+
+#: src/Views/Filter.vala:812
+msgid "No tasks found for the selected projects"
+msgstr ""
+
+#: src/Views/Filter.vala:814
+msgid "All tasks completed!"
+msgstr "Все задачи выполнены!"
+
+#: src/Views/Filter.vala:815
+msgid "Great job, nothing left to do 🎉"
+msgstr "Отличная работа, больше ничего не нужно делать 🎉"
+
+#: src/Views/Filter.vala:817
+msgid "No tasks found"
+msgstr ""
+
+#: src/Views/Filter.vala:818
+msgid "No tasks match the selected filters"
+msgstr ""
+
+#: src/Views/Filter.vala:859
+#, c-format
+msgid "%d Project"
+msgid_plural "%d Projects"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Views/Filter.vala:888
+msgid "Delete Completed Task"
+msgid_plural "Delete Completed Tasks"
+msgstr[0] "Удалять выполненную задачу"
+msgstr[1] "Удалять выполненные задачи"
+
+# # c-format
+#: src/Views/Filter.vala:893
+#, c-format
+msgid "This will delete %d completed task and its subtasks"
+msgid_plural "This will delete %d completed tasks and their subtasks"
+msgstr[0] "Это приведёт к удалению %d выполненной задачи и её подзадач"
+msgstr[1] "Это приведёт к удалению %d выполненных задач и их подзадач"
+
+#: src/Views/Filter.vala:918 src/Views/Project/Project.vala:553
+#: src/Views/Scheduled/Scheduled.vala:229 src/Views/Today.vala:839
+msgid "Sorting"
+msgstr "Сортировка"
+
+#: src/Views/Filter.vala:922
+msgid "Project"
+msgstr ""
+
+#: src/Views/Filter.vala:925 src/Views/Project/Project.vala:559
+#: src/Views/Scheduled/Scheduled.vala:234 src/Views/Today.vala:844
+msgid "Date Added"
+msgstr "По дате добавления"
+
+#: src/Views/Filter.vala:926 src/Views/Project/Project.vala:560
+#: src/Views/Scheduled/Scheduled.vala:235 src/Views/Today.vala:845
+msgid "Date Modified"
+msgstr ""
+
+#: src/Views/Filter.vala:929 src/Views/Project/Project.vala:563
+msgid "Ascending Order"
+msgstr "Порядок по-возрастанию"
+
+#: src/Views/Filter.vala:933 src/Views/Project/Project.vala:569
+msgid "Duedate"
+msgstr "Срок выполнения"
+
+#: src/Views/Filter.vala:936 src/Views/Filter.vala:1081
+#: src/Views/Project/Project.vala:572
+msgid "All (default)"
+msgstr "Все (по умолчанию)"
+
+#: src/Views/Filter.vala:938 src/Views/Filter.vala:1066
+#: src/Views/Project/Project.vala:574 src/Views/Project/Project.vala:741
+msgid "This Week"
+msgstr "На этой неделе"
+
+#: src/Views/Filter.vala:939 src/Views/Filter.vala:1069
+#: src/Views/Project/Project.vala:575 src/Views/Project/Project.vala:743
+msgid "Next 7 Days"
+msgstr "Следующие 7 дней"
+
+#: src/Views/Filter.vala:940 src/Views/Filter.vala:1072
+#: src/Views/Project/Project.vala:576 src/Views/Project/Project.vala:745
+msgid "This Month"
+msgstr "В этом месяце"
+
+#: src/Views/Filter.vala:941 src/Views/Filter.vala:1075
+#: src/Views/Project/Project.vala:577 src/Views/Project/Project.vala:747
+msgid "Next 30 Days"
+msgstr "Следующие 30 дней"
+
+#: src/Views/Filter.vala:947 src/Views/Project/Project.vala:584
+#: src/Views/Scheduled/Scheduled.vala:243 src/Views/Today.vala:853
+msgid "P1"
+msgstr "П1"
+
+#: src/Views/Filter.vala:952 src/Views/Project/Project.vala:590
+#: src/Views/Scheduled/Scheduled.vala:249 src/Views/Today.vala:859
+msgid "P2"
+msgstr "П2"
+
+#: src/Views/Filter.vala:957 src/Views/Project/Project.vala:596
+#: src/Views/Scheduled/Scheduled.vala:255 src/Views/Today.vala:865
+msgid "P3"
+msgstr "П3"
+
+#: src/Views/Filter.vala:962 src/Views/Project/Project.vala:602
+#: src/Views/Scheduled/Scheduled.vala:261 src/Views/Today.vala:871
+msgid "P4"
+msgstr "П4"
+
+#: src/Views/Filter.vala:969 src/Views/Project/Project.vala:609
+#: src/Views/Scheduled/Scheduled.vala:268 src/Views/Today.vala:878
+msgid "Filter by Labels"
+msgstr "Фильтровать по меткам"
+
+#: src/Views/Filter.vala:975 src/Views/Project/Project.vala:647
+msgid "Sort By"
+msgstr "Сортировать По"
+
+#: src/Views/Label/LabelSourceRow.vala:49
+#: src/Views/Label/LabelSourceRow.vala:125
+msgid "No labels available. Create one by clicking on the '+' button"
+msgstr "Нет доступных меток. Создайте, нажав кнопку «+»"
+
+#: src/Views/Label/LabelSourceRow.vala:122
+msgid "All labels are hidden by the filter"
+msgstr ""
+
+#: src/Views/Label/Labels.vala:148
+msgid "Only Active Projects"
+msgstr ""
+
+#: src/Views/Label/Labels.vala:149
+msgid "Only show labels used by tasks in active (non-archived) projects"
+msgstr ""
+
+#: src/Views/Project/Board.vala:76 src/Views/Project/List.vala:83
+msgid "Note"
+msgstr "Примечание"
+
+#: src/Views/Project/Board.vala:121
+msgid "No Sections Yet"
+msgstr ""
+
+#: src/Views/Project/Board.vala:122
+msgid "Create a section to start adding tasks to this board"
+msgstr ""
+
+#: src/Views/Project/Board.vala:327
+msgid "Schedule"
+msgstr "Расписание"
+
+#: src/Views/Project/Board.vala:365 src/Views/Project/List.vala:397
+msgid "When?"
+msgstr "Когда?"
+
+#: src/Views/Project/List.vala:122
+msgid "Add Some Tasks. Press 'a' to create a new task"
+msgstr "Добавьте несколько задач. Нажмите «a», чтобы создать новую задачу"
+
+#: src/Views/Project/Project.vala:94
+msgid "Project Actions"
+msgstr "Действия с проектом"
+
+#: src/Views/Project/Project.vala:257
+msgid "New Task"
+msgstr "Новая Задача"
+
+#: src/Views/Project/Project.vala:357
+msgid "Add a section first to create tasks in this board"
+msgstr ""
+
+#: src/Views/Project/Project.vala:389 src/Views/Project/Project.vala:421
+msgid "Project Deadline"
+msgstr "Крайний срок проекта"
+
+#: src/Views/Project/Project.vala:394
+msgid "Select"
+msgstr "Выбрать"
+
+#: src/Views/Project/Project.vala:395
+msgid "Paste"
+msgstr "Вставить"
+
+#: src/Views/Project/Project.vala:396 src/Views/Project/Project.vala:515
+msgid "Expand All"
+msgstr "Развернуть все"
+
+#: src/Views/Project/Project.vala:519
+msgid "Collapse All"
+msgstr "Свернуть все"
+
+#: src/Views/Project/Project.vala:535
+msgid "List"
+msgstr "Список"
+
+#: src/Views/Project/Project.vala:541
+msgid "Board"
+msgstr "Доска"
+
+#: src/Views/Project/Project.vala:556
+msgid "Custom sort order"
+msgstr "Вручную"
+
+#: src/Views/Project/Project.vala:613 src/Views/Today.vala:902
+msgid "Show Completed"
+msgstr "Показать завершенные"
+
+#: src/Views/Project/Project.vala:614 src/Views/Today.vala:903
+msgid "Display completed tasks in the list"
+msgstr "Показывать выполненные задачи в списке"
+
+#: src/Views/Project/Project.vala:620
+msgid "Search completed tasks"
+msgstr "Найти завершённые задачи"
+
+#: src/Views/Scheduled/ScheduledOverdue.vala:43 src/Views/Today.vala:167
+msgid "Reschedule"
+msgstr "Перепланировать"
+
+#: src/Views/Today.vala:887
+msgid "Me"
+msgstr "Я"
+
+#: src/Widgets/Attachments.vala:58
+msgid "Attachments"
+msgstr "Вложения"
+
+#: src/Widgets/Attachments.vala:248
+msgid "No attachments found. Add files here."
+msgstr "Вложения не найдены. Добавьте файлы здесь."
+
+#: src/Widgets/BypassResolveSwitchRow.vala:31
+msgid "Bypass Location Resolve"
+msgstr "Решение обхода местоположений"
+
+#: src/Widgets/BypassResolveSwitchRow.vala:32
+msgid ""
+"Workaround for CalDAV connection issues with connections using non-default "
+"ports"
+msgstr ""
+"Обходной путь для решения проблем с подключением CalDAV при использовании "
+"портов, отличных от стандартных"
+
+#: src/Widgets/BypassResolveSwitchRow.vala:45
+#: src/Widgets/IgnoreSSLSwitchRow.vala:45
+msgid "Warning"
+msgstr "Предупреждение"
+
+#: src/Widgets/BypassResolveSwitchRow.vala:46
+msgid ""
+"This will disable the CalDAV resolve process.\n"
+"Proceed at your own risk"
+msgstr ""
+"Это отключит процесс разрешения CalDAV.\n"
+"Используйте на свой страх и риск"
+
+#: src/Widgets/BypassResolveSwitchRow.vala:49
+#: src/Widgets/IgnoreSSLSwitchRow.vala:49
+msgid "Continue Anyway"
+msgstr "Продолжить в любом случае"
+
+#: src/Widgets/CompletedTaskRow.vala:95
+#: src/Widgets/ItemDetailCompleted.vala:130 src/Widgets/SubItems.vala:92
+msgid "Sub-tasks"
+msgstr "Подзадачи"
+
+#: src/Widgets/EditableTextView.vala:79 src/Widgets/EditableTextView.vala:146
+msgid "Show more"
+msgstr "Показать больше"
+
+#: src/Widgets/EditableTextView.vala:150
+msgid "Show less"
+msgstr "Показать меньше"
+
+#: src/Widgets/ErrorView.vala:111
+msgid "Copy error message"
+msgstr ""
+
+#: src/Widgets/ErrorView.vala:129
+#, c-format
+msgid "For more details, share your log file: %s"
+msgstr ""
+
+#: src/Widgets/ErrorView.vala:148
+msgid "Report Issue"
+msgstr "Сообщить о проблеме"
+
+#: src/Widgets/ErrorView.vala:191
+msgid "Account migration required."
+msgstr "Требуется перенос учетной записи."
+
+#: src/Widgets/EventRow.vala:245
+#, c-format
+msgid "In %d minute"
+msgid_plural "In %d minutes"
+msgstr[0] "В %d минуту"
+msgstr[1] "В %d минут"
+
+#: src/Widgets/EventRow.vala:247
+#, c-format
+msgid "In %d hour"
+msgid_plural "In %d hours"
+msgstr[0] "В %d час"
+msgstr[1] "В %d часов"
+
+#: src/Widgets/EventRow.vala:252
+msgid "Happening now"
+msgstr "Происходит сейчас"
+
+#: src/Widgets/EventRow.vala:287
+msgid "Location"
+msgstr "Местоположение"
+
+#: src/Widgets/EventRow.vala:300
+msgid "Organizer"
+msgstr "Организатор"
+
+#: src/Widgets/EventRow.vala:314
+msgid "URL"
+msgstr "Ссылка"
+
+#: src/Widgets/EventRow.vala:324
+msgid "Calendar"
+msgstr "Календарь"
+
+#: src/Widgets/EventRow.vala:419
+msgid "Join"
+msgstr "Присоединиться"
+
+#: src/Widgets/IgnoreSSLSwitchRow.vala:31
+msgid "Disable SSL certificate validation"
+msgstr "Отключить проверку сертификатов SSL"
+
+#: src/Widgets/IgnoreSSLSwitchRow.vala:32
+msgid "Not recommended – exposes you to security risks"
+msgstr "Не рекомендуется — подвергает вас риску безопасности"
+
+#: src/Widgets/IgnoreSSLSwitchRow.vala:46
+msgid ""
+"This will disable SSL validation and exposes you to attacks.\n"
+"Proceed at your own risk"
+msgstr ""
+"Это отключает проверку SSL и сделает вас уязвимыми для атак.\n"
+"Используйте на свой страх и риск"
+
+#: src/Widgets/ItemChangeHistoryRow.vala:48
+msgid "Task uncompleted"
+msgstr "Задача не выполнена"
+
+# c-format
+#: src/Widgets/ItemChangeHistoryRow.vala:52
+msgid "Task moved to project"
+msgstr "Задача перенесена в проект"
+
+#: src/Widgets/ItemChangeHistoryRow.vala:53
+msgid "Unknown project"
+msgstr ""
+
+#: src/Widgets/ItemChangeHistoryRow.vala:56
+msgid "Unknown"
+msgstr ""
+
+#: src/Widgets/ItemChangeHistoryRow.vala:59
+msgid "Unknown section"
+msgstr ""
+
+# c-format
+#: src/Widgets/ItemChangeHistoryRow.vala:63
+msgid "Task moved to"
+msgstr "Задача перемещена в"
+
+#: src/Widgets/ItemChangeHistoryRow.vala:169
+#: src/Widgets/ItemChangeHistoryRow.vala:199
+msgid "See more"
+msgstr ""
+
+#: src/Widgets/ItemChangeHistoryRow.vala:199
+msgid "See less"
+msgstr ""
+
+#: src/Widgets/ItemChangeHistoryRow.vala:276
+msgid "Empty"
+msgstr ""
+
+#: src/Widgets/ItemChangeHistoryRow.vala:290
+msgid "No priority"
+msgstr ""
+
+#: src/Widgets/ItemChangeHistoryRow.vala:298
+msgid "No labels"
+msgstr ""
+
+#: src/Widgets/ItemChangeHistoryRow.vala:303
+msgid "Not pinned"
+msgstr ""
+
+#: src/Widgets/ItemChangeHistoryRow.vala:304
+#: src/Widgets/ItemChangeHistoryRow.vala:305
+msgid "Pin: Active"
+msgstr "Закрепить: активный"
+
+#: src/Widgets/ItemChangeHistoryRow.vala:304
+#: src/Widgets/ItemChangeHistoryRow.vala:305
+msgid "Pin: Inactive"
+msgstr "Закрепить: неактивный"
+
+#: src/Widgets/ItemChangeHistoryRow.vala:308
+msgid "No deadline"
+msgstr ""
+
+#: src/Widgets/ItemChangeHistoryRow.vala:319
+msgid "No parent"
+msgstr ""
+
+#: src/Widgets/ItemChangeHistoryRow.vala:322
+#: src/Widgets/ItemChangeHistoryRow.vala:326
+msgid "Unknown task"
+msgstr ""
+
+#: src/Widgets/ItemDetailCompleted.vala:74
+msgid "Completed At"
+msgstr "Выполнено в"
+
+#: src/Widgets/MultiSelectToolbar.vala:67
+msgid "Move to Project"
+msgstr "Переместить в проект"
+
+#: src/Widgets/MultiSelectToolbar.vala:272
+msgid "Mark as Completed"
+msgstr "Отметить как выполненные"
+
+#: src/Widgets/MultiSelectToolbar.vala:314
+#, c-format
+msgid "%d task copied to clipboard"
+msgid_plural "%d tasks copied to clipboard"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Widgets/MultiSelectToolbar.vala:325
+msgid "Delete To-Do"
+msgstr "Удалить задание"
+
+#: src/Widgets/MultiSelectToolbar.vala:326
+msgid "Are you sure you want to delete this to-do?"
+msgstr "Вы уверены, что хотите удалить это задание?"
+
+# # c-format
+#: src/Widgets/MultiSelectToolbar.vala:329
+#, c-format
+msgid "Delete %d To-Do"
+msgid_plural "Delete %d To-Dos"
+msgstr[0] "Удалить %d задание"
+msgstr[1] "Удалить %d заданий"
+
+#: src/Widgets/MultiSelectToolbar.vala:335
+#, c-format
+msgid "Are you sure you want to delete this %d to-do?"
+msgid_plural "Are you sure you want to delete these %d to-dos?"
+msgstr[0] "Вы уверены, что хотите удалить это задание %d?"
+msgstr[1] "Вы уверены, что хотите удалить эти задания %d?"
+
+# c-format
+#: src/Widgets/MultiSelectToolbar.vala:427
+#, fuzzy, c-format
+msgid "Task moved to %s"
+msgid_plural "%d tasks moved to %s"
+msgstr[0] "Задача перемещена в %s"
+msgstr[1] "%d задач перемещены в %s"
+
+#: src/Widgets/NewVersionPopup.vala:42
+msgid "New version available!"
+msgstr "Новая версия доступна!"
+
+#: src/Widgets/NewVersionPopup.vala:66
+msgid ""
+"Update now to enjoy the latest improvements, bug fixes, and new features "
+"that make Planlet even better"
+msgstr ""
+"Обновите приложение прямо сейчас, чтобы воспользоваться последними "
+"улучшениями, исправлениями ошибок и новыми функциями, которые делают Planlet "
+"ещё лучше"
+
+#: src/Widgets/NewVersionPopup.vala:73
+msgid "Update Now"
+msgstr "Обновите сейчас"
+
+#: src/Widgets/NewVersionPopup.vala:98
+msgid "Dismiss"
+msgstr "Отклонить"
+
+#: src/Widgets/ProductivityMiniWidget.vala:75
+msgid "No tasks scheduled"
+msgstr ""
+
+#: src/Widgets/ProjectItemRow.vala:153 src/Widgets/SectionItemRow.vala:185
+msgid "Unarchive"
+msgstr "Разархивировать"
+
+#: src/Widgets/SubItems.vala:525
+msgid "No subtasks added yet. Get started!"
+msgstr "Подзадачи ещё не добавлены. Начинайте!"
+
+#: src/Widgets/SyncButton.vala:94
+msgid "Failed to connect to server"
+msgstr "Не удалось подключиться к серверу"
+
+#: src/Widgets/SyncButton.vala:94
+msgid ""
+"It looks like the server is unreachable,\n"
+"are you connected to the internet?\n"
+"Any changes you make while disconnected\n"
+"will be synchronized when you reconnect."
+msgstr ""
+"Похоже сервер недоступен\n"
+"вы подключены к Интернету?\n"
+"Изменения, внесённые вами в автономном режиме,\n"
+"будут синхронизированы при повторном подключении."
+
+#: src/Widgets/TranslationRow.vala:95
+#, c-format
+msgid "<b>%s</b> is %.0f%% complete. You can help finish it!"
+msgstr "<b>%s</b> на %.0f%% закончен. Вы можете помочь закончить его!"
+
+#: src/Widgets/TranslationRow.vala:129 src/Widgets/TranslationRow.vala:151
+msgid "Translations"
+msgstr "Перевод"
+
+#: src/Widgets/TranslationRow.vala:130 src/Widgets/TranslationRow.vala:152
+msgid "Help make Planlet available worldwide"
+msgstr "Помогите сделать Planlet доступным по всему миру"
+
+#: src/Widgets/TranslationRow.vala:138
+msgid "Help improve translations"
+msgstr "Помогите улучшить перевод"
+
+#: src/Widgets/TranslationRow.vala:146
+msgid "Start a new translation"
+msgstr "Начните новый перевод"
+
+#: src/Widgets/TranslationRow.vala:147
+#, c-format
+msgid "<b>%s</b> is not available yet. Be the first to translate it!"
+msgstr "<b>%s</b> недоступен сейчас. Переведите это первым!"
+
+#: quick-add/MainWindow.vala:9
+msgid "Planlet - Quick Add"
+msgstr "Planlet — Быстрое добавление"
+
+#: src/Dialogs/Preferences/Pages/General.vala:36
+msgid "System Default"
+msgstr "Системный"
+
+#: src/Dialogs/Preferences/Pages/General.vala:48
+msgid "Language"
+msgstr "Язык"
+
+#: src/Dialogs/Preferences/Pages/General.vala:49
+msgid "Restart Planlet to apply language changes"
+msgstr "Перезапустите Planlet, чтобы применить смену языка"
+
+#: data/resources/ui/shortcuts.ui:12
+msgctxt "shortcut window"
+msgid "Used Anywhere"
+msgstr "Глобальные комбинации"
+
+#: data/resources/ui/shortcuts.ui:16
+msgctxt "shortcut window"
+msgid "Create a New Task"
+msgstr "Создать Новую Задачу"
+
+#: data/resources/ui/shortcuts.ui:23
+msgctxt "shortcut window"
+msgid "Paste Plain Text to Create New Task"
+msgstr "Вставить текст для создания новой задачи"
+
+#: data/resources/ui/shortcuts.ui:30
+msgctxt "shortcut window"
+msgid "Create a New Project"
+msgstr "Создать новый проект"
+
+#: data/resources/ui/shortcuts.ui:37
+msgctxt "shortcut window"
+msgid "Create a New Section in a Project"
+msgstr "Создать новый раздел в проекте"
+
+#: data/resources/ui/shortcuts.ui:45
+msgctxt "shortcut window"
+msgid "Search"
+msgstr "Поиск"
+
+#: data/resources/ui/shortcuts.ui:49
+msgctxt "shortcut window"
+msgid "Open Quick Find"
+msgstr "Открыть быстрый поиск"
+
+#: data/resources/ui/shortcuts.ui:57
+msgctxt "shortcut window"
+msgid "Control Windows"
+msgstr "Управление окном"
+
+#: data/resources/ui/shortcuts.ui:61
+msgctxt "shortcut window"
+msgid "Quit"
+msgstr "Выйти"
+
+#: data/resources/ui/shortcuts.ui:68
+msgctxt "shortcut window"
+msgid "Open Preferences"
+msgstr "Открыть настройки"
+
+#: data/resources/ui/shortcuts.ui:75
+msgctxt "shortcut window"
+msgid "Toggle Sidebar"
+msgstr "Показать или скрыть боковую панель"
+
+#: data/resources/ui/shortcuts.ui:82
+msgctxt "shortcut window"
+msgid "Open Keyboard Shortcuts"
+msgstr "Открыть комбинации клавиш"
+
+#: data/resources/ui/shortcuts.ui:90
+msgctxt "shortcut window"
+msgid "Navigate"
+msgstr "Навигация"
+
+#: data/resources/ui/shortcuts.ui:94
+msgctxt "shortcut window"
+msgid "Open Homepage"
+msgstr "Открыть домашнюю страницу"
+
+#: data/resources/ui/shortcuts.ui:101
+msgctxt "shortcut window"
+msgid "Open Inbox"
+msgstr "Открыть «Входящие»"
+
+#: data/resources/ui/shortcuts.ui:108
+msgctxt "shortcut window"
+msgid "Open Today"
+msgstr "Открыть «Сегодня»"
+
+#: data/resources/ui/shortcuts.ui:115
+msgctxt "shortcut window"
+msgid "Open Scheduled"
+msgstr "Открыть «Предстоящее»"
+
+#: data/resources/ui/shortcuts.ui:122
+msgctxt "shortcut window"
+msgid "Open Labels"
+msgstr "Открыть «Метки»"
+
+#: data/resources/ui/shortcuts.ui:129
+msgctxt "shortcut window"
+msgid "Open Pinboard"
+msgstr "Открыть «Закреплённые»"
+
+#: data/resources/ui/shortcuts.ui:136
+msgctxt "shortcut window"
+msgid "Open the Nth Project"
+msgstr ""
+
+#: data/resources/ui/shortcuts.ui:143
+msgctxt "shortcut window"
+msgid "Open Next Project"
+msgstr ""
+
+#: data/resources/ui/shortcuts.ui:150
+msgctxt "shortcut window"
+msgid "Open Previous Project"
+msgstr ""
+
+#~ msgid "%a, %b %-e, %Y"
+#~ msgstr "%a, %b %-e, %Y"
+
+#~ msgid "%b %-e %Y"
+#~ msgstr "%b %-e %Y"
+
+#~ msgid "%b %-e"
+#~ msgstr "%b %-e"
+
+#~ msgid "%a, %b %-e"
+#~ msgstr "%a, %b %-e"
+
+#~ msgid "You can sort your accounts by dragging and dropping"
+#~ msgstr "Вы можете сортироваться свои учётные записи, перетаскивая их"
+
+#, c-format
+#~ msgid "Backup files are stored in: %s"
+#~ msgstr "Файлы резервных копий хранятся в: %s"
+
+#~ msgid ""
+#~ "Only the last 30 backups are shown here. To access older backups, open "
+#~ "the backup folder directly."
+#~ msgstr ""
+#~ "Здесь показаны только последние 30 резервных копий. Чтобы получить доступ "
+#~ "к более старым резервным копиям, откройте резервную папку напрямую."
+
+#~ msgid "Define how many tasks you want to complete per day and week"
+#~ msgstr "Определите, сколько задач вы хотите выполнить в день и неделю"
+
+# # c-format
+#, c-format
+#~ msgid "Load more history from %d week ago…"
+#~ msgid_plural "Load more history from %d weeks ago…"
+#~ msgstr[0] "Загрузить журнал за %d-неделю назад…"
+#~ msgstr[1] "Загрузить журнал за %d-недели (-ль) назад…"
+
+#~ msgid "View Backup"
+#~ msgstr "Показать резервную копию"
+
+#~ msgid "Import Overview"
+#~ msgstr "Обзор импорта"
+
+#~ msgid "Confirm"
+#~ msgstr "Подтвердить"
+
+#~ msgid "Previous"
+#~ msgstr "Предыдущий"
+
+#~ msgid "New"
+#~ msgstr "Создать"
+
+#~ msgid "Manage Section Order"
+#~ msgstr "Изменить порядок разделов"
+
+#~ msgid "Advanced Options"
+#~ msgstr "Продвинутые настройки"
+
+#~ msgid "Server URL examples:"
+#~ msgstr "Примеры URL-адресов серверов:"
+
+#~ msgid "- https://cloud.example.com/"
+#~ msgstr "- https://cloud.example.com/"
+
+#~ msgid "- https://example.com/nextcloud/"
+#~ msgstr "- https://example.com/nextcloud/"
+
+#~ msgid "Token"
+#~ msgstr "Токен"
+
+#~ msgid "How to get your token?"
+#~ msgstr "Как получить Ваш токен?"
+
+#~ msgid "2. Find 'API token' and copy your token"
+#~ msgstr "2. Найти \"Токен API\" и копировать Ваш токен"
+
+#~ msgid "Connect with Token"
+#~ msgstr "Подключитесь с помощью токена"
+
+#~ msgid ""
+#~ "Planify is being developed with love and passion for open source. "
+#~ "However, if you like Planify and want to support its development, please "
+#~ "consider supporting us."
+#~ msgstr ""
+#~ "Разработка Planify опирается на открытый исходный код. Если вам нравится "
+#~ "Planify и вы хотите поддержать его развитие, пожалуйста, поддержите нас."
+
+#~ msgid "Donate Now"
+#~ msgstr "Пожертвовать сейчас"
+
+#~ msgid "Enter token"
+#~ msgstr "Введите токен"
+
+#~ msgid "Please Enter Your Credentials"
+#~ msgstr "Введите данные своей учётной записи"
+
+#~ msgid "Loading…"
+#~ msgstr "Загрузка…"
+
+#~ msgid "Network Is Not Available"
+#~ msgstr "Сеть недоступна"
+
+#~ msgid "Set a Due Date"
+#~ msgstr "Задать срок выполнения"
+
+#~ msgid "Set a Deadline"
+#~ msgstr "Установите крайний срок"
+
+#~ msgid "Let Planify run in background and send notifications"
+#~ msgstr ""
+#~ "Позвольте Planify работать в фоновом режиме и отправлять уведомления"
+
+#~ msgid "Whether Planify should run on startup"
+#~ msgstr "Должен ли Planify запускаться при старте системы"
+
+#~ msgid "Clear"
+#~ msgstr "Очистить"
+
+#~ msgid "Menu"
+#~ msgstr "Меню"
+
+#~ msgid "Add Time"
+#~ msgstr "Добавить время"
+
+#~ msgid ""
+#~ "Get notified about important tasks or events. Tap the bell button below "
+#~ "to add a reminder."
+#~ msgstr ""
+#~ "Получайте уведомления о важных задачах или событиях. Нажмите на "
+#~ "колокольчик внизу, чтобы добавить напоминание."
+
+#, c-format
+#~ msgid "Processing task %d of %d"
+#~ msgstr "Обработка задачи %d из %d"
+
+#~ msgid "Planify is syncing your tasks, this may take a few minutes"
+#~ msgstr ""
+#~ "Planify синхронизирует ваши задачи, это может занять несколько минут"
+
+#~ msgid "Todoist Sync"
+#~ msgstr "Синхронизация с Todoist"
+
+#~ msgid "Loading"
+#~ msgstr "Загрузка"
+
+#~ msgid "Planner is sync your tasks, this may take a few minutes"
+#~ msgstr ""
+#~ "Планировщик синхронизирует ваши задачи, это может занять несколько минут"
+
+#~ msgid "Please enter your credentials"
+#~ msgstr "Введите данные Вашей учётной записи"
+
+# c-format
+#, c-format
+#~ msgid "Every %d minutes"
+#~ msgstr "Каждые %d мин"
+
+# c-format
+#, c-format
+#~ msgid "Every %d hours"
+#~ msgstr "Каждые %d ч"
+
+# # c-format
+#, c-format
+#~ msgid "Every %d days"
+#~ msgstr "Каждые %d дней"
+
+# # c-format
+#, c-format
+#~ msgid "Every %d weeks"
+#~ msgstr "Каждые %d недель"
+
+# # c-format
+#, c-format
+#~ msgid "Every %d months"
+#~ msgstr "Каждые %d месяцев"
+
+# # c-format
+#, c-format
+#~ msgid "Every %d years"
+#~ msgstr "Каждые %d г. (лет)"
+
+# # c-format
+#, c-format
+#~ msgid ""
+#~ "This will delete %d completed tasks and their subtasks from project %s"
+#~ msgstr ""
+#~ "Это приведёт к удалению %d выполненных задач и их подзадач из проекта %s"
+
+# # c-format
+#, c-format
+#~ msgid "Load more history from %d weeks ago…"
+#~ msgstr "Загрузить журнал %d-недельной давности…"
+
+#~ msgid "Delete Completed Tasks"
+#~ msgstr "Удалять выполненные задачи"
+
+# # c-format
+#, c-format
+#~ msgid "This will delete %d completed tasks and their subtasks"
+#~ msgstr "Будут удалены завершённые задачи (%d) и их подзадачи"
+
+#, c-format
+#~ msgid "In %d minutes"
+#~ msgstr "Через %d минут"
+
+#, c-format
+#~ msgid "In %d hours"
+#~ msgstr "Через %d часов"
+
+# # c-format
+#, c-format
+#~ msgid "Delete %d To-Dos"
+#~ msgstr "Удалить задания (%d)"
+
+# # c-format
+#, c-format
+#~ msgid "Are you sure you want to delete these %d to-dos?"
+#~ msgstr "Вы уверены, что хотите удалить эти задания (%d)?"
+
+#~ msgid "Backup"
+#~ msgstr "Резервная копия"
+
+#~ msgid "Task Setting"
+#~ msgstr "Настройка задач"
+
+#~ msgid "Supporting Us"
+#~ msgstr "Поддержать нас"
+
+#~ msgid ""
+#~ "Our mission is to provide the best open source task management "
+#~ "application for users all over the world. Your donations support this "
+#~ "work. Want to donate today?"
+#~ msgstr ""
+#~ "Наша миссия — предоставить лучшее приложение для управления задачами с "
+#~ "открытым исходным кодом для пользователей во всём мире. Ваши "
+#~ "пожертвования поддерживают эту работу. Хотите сделать пожертвование "
+#~ "сегодня?"
+
+#~ msgid "Support Planify"
+#~ msgstr "Поддержите Planify"
+
+#~ msgid "Personal Data"
+#~ msgstr "Личные данные"
+
+#~ msgid ""
+#~ "We collect absolutely nothing and all your data is stored in a database "
+#~ "on your computer."
+#~ msgstr ""
+#~ "Мы не собираем абсолютно ничего, а все ваши данные хранятся в базе данных "
+#~ "на вашем компьютере."
+
+#~ msgid ""
+#~ "If you choose to integrate Todoist, which is optional and not selected by "
+#~ "default, your data will be stored on their private servers, we only "
+#~ "display your configured tasks and manage them for you."
+#~ msgstr ""
+#~ "Если вы решите интегрировать Todoist, что является необязательным и не "
+#~ "выбирается по умолчанию, ваши данные будут храниться на их частных "
+#~ "серверах, а мы лишь отобразим ваши настроенные задачи и будем управлять "
+#~ "ими для вас."
+
+#~ msgid "Do you have any questions?"
+#~ msgstr "У вас есть вопросы?"
+
+#~ msgid ""
+#~ "If you have any questions about your data or any other issue, please "
+#~ "contact us. We will be happy to answer you."
+#~ msgstr ""
+#~ "Если у вас возникли вопросы по поводу ваших данных или по любому другому "
+#~ "поводу, пожалуйста, свяжитесь с нами. Мы будем рады ответить вам."
+
+#~ msgid "Close"
+#~ msgstr "Закрыть"
+
+#~ msgid "Clear Schedule"
+#~ msgstr "Очистить расписание"
+
+#~ msgid "Stay open after creating task"
+#~ msgstr "Оставлять открытым после создания задачи"
+
+#~ msgid "Process completed, you need to start Planify again"
+#~ msgstr "Процесс завершён, нужно снова запустить Planify"
+
+#~ msgid "Task Detail"
+#~ msgstr "Сведения о задаче"
+
+#~ msgid "Create a new to-do"
+#~ msgstr "Создайте новую задачу"
+
+#~ msgid "Tag your to-dos!"
+#~ msgstr "Помечайте свои задачи."
+
+#~ msgid "What’s new in Planify"
+#~ msgstr "Что нового в Planify"
+
+#~ msgid "Inbox as Independent Project"
+#~ msgstr "Входящие как независимый проект"
+
+#~ msgid ""
+#~ "The Inbox is the default place to add new tasks, allowing you to quickly "
+#~ "get your ideas out of your head and then plan them when you’re ready."
+#~ msgstr ""
+#~ "«Входящие» — это место по умолчанию для добавления новых задач, "
+#~ "позволяющее быстро спланировать ваши идеи."
+
+#~ msgid "Enhanced Task Duplication"
+#~ msgstr "Улучшенное дублирование задач"
+
+#~ msgid ""
+#~ "When you duplicate a task now, all subtasks and labels are automatically "
+#~ "duplicated, saving you time and effort in managing your projects."
+#~ msgstr ""
+#~ "При дублировании задачи автоматически дублируются все подзадачи и метки, "
+#~ "что позволяет экономить время и силы при управлении проектами."
+
+#~ msgid "Duplication of Sections and Projects"
+#~ msgstr "Дублирование разделов и проектов"
+
+#~ msgid ""
+#~ "You can now easily duplicate entire sections and projects, making it "
+#~ "easier to create new projects based on existing structures."
+#~ msgstr ""
+#~ "Теперь можно легко дублировать целые разделы и проекты, что упрощает "
+#~ "создание новых проектов на основе существующих структур."
+
+#~ msgid "Project Expiry Date"
+#~ msgstr "Срок действия проекта"
+
+#~ msgid ""
+#~ "Your project’s expiry date now clearly shows the remaining days, helping "
+#~ "you keep track of your deadlines more effectively."
+#~ msgstr ""
+#~ "Дата окончания срока действия проекта теперь чётко отображает оставшиеся "
+#~ "дни, помогая эффективнее следить за сроками."
+
+#~ msgid "Archiving of Projects and Sections"
+#~ msgstr "Архивирование проектов и разделов"
+
+#~ msgid ""
+#~ "You can now archive entire projects and sections! This feature helps you "
+#~ "keep your workspace organized and clutter-free."
+#~ msgstr ""
+#~ "Теперь можно архивировать целые проекты и разделы. Эта функция поможет "
+#~ "сохранить рабочее пространство организованным и чистым."
+
+#~ msgid "What's New"
+#~ msgstr "Что нового"
+
+#~ msgid "Are you sure you want to reset all? (y/n): "
+#~ msgstr "Вы уверены, что хотите сбросить всё? (y/n): "
+
+#~ msgid "y"
+#~ msgstr "y"
+
+#~ msgid "yes"
+#~ msgstr "да"
+
+#~ msgid "Couldn't find an app to handle file URIs"
+#~ msgstr "Не удалось найти приложение для обработки URI файлов"
+
+#~ msgid "Planify"
+#~ msgstr "Planify"
+
+#~ msgid ""
+#~ "Up to 3 tasks can be pinned and they will appear at the top of the "
+#~ "project page"
+#~ msgstr ""
+#~ "Можно закрепить до 3 задач, и они будут отображаться вверху страницы "
+#~ "проекта"
+
+#~ msgid "No Provider Available"
+#~ msgstr "Не доступно"
+
+#~ msgid "Go to Inbox"
+#~ msgstr "Входящие"
+
+#~ msgid "Order by"
+#~ msgstr "Сортировать"
+
+#~ msgid "Integrations"
+#~ msgstr "Интеграции"
+
+#~ msgid "Wait 2500 Milliseconds"
+#~ msgstr ""
+#~ "Подождав 2500\n"
+#~ "миллисекунд"
+
+#~ msgid "Complete Task"
+#~ msgstr "Выполнить задачу"
+
+#~ msgid ""
+#~ "Complete your to-do instantly or wait 2500 milliseconds with the undo "
+#~ "option"
+#~ msgstr ""
+#~ "Выполните задачу сразу или\n"
+#~ "подождав 2500 миллисекунд\n"
+#~ "с возможностью отмены"
+
+#~ msgid "Top"
+#~ msgstr "Вверху"
+
+#~ msgid "Bottom"
+#~ msgstr "Внизу"
+
+#~ msgid "Create More"
+#~ msgstr "Создайте проект"
+
+#~ msgid "App Theme"
+#~ msgstr "Тема приложения"
+
+# c-format
+#, c-format
+#~ msgid "Task moved to: %s"
+#~ msgstr "Задача перемещена в: %s"
+
+#~ msgid "Telegram"
+#~ msgstr "Telegram"
+
+#~ msgid "Matrix Room"
+#~ msgstr "Комната в Matrix"
+
+#~ msgid "Attention at One"
+#~ msgstr "Внимание на одном"
+
+#~ msgid "Add To-Do"
+#~ msgstr "Добавить задачу"
+
+#~ msgid "Nextcloud Setup"
+#~ msgstr "Настройка Nextcloud"
+
+#~ msgid "Offline Mode Is On"
+#~ msgstr "Автономный режим включён"
+
+#~ msgid "Provider"
+#~ msgstr "Источник"
+
+#~ msgid "Pinned"
+#~ msgstr "Закреплено"
+
+#~ msgid "View Details"
+#~ msgstr "Посмотреть подробности"
+
+#~ msgid "All"
+#~ msgstr "Все"
+
+#~ msgid "Attach File"
+#~ msgstr "Прикрепить файл"
+
+#~ msgid "Hide Completed Tasks"
+#~ msgstr "Скрыть выполненные задачи"
+
+#~ msgid "On this Computer"
+#~ msgstr "На этом компьютере"
+
+#~ msgid "Labels: On This Computer"
+#~ msgstr "Метки : На этом компьютере"
+
+#~ msgid "Labels: Todoist"
+#~ msgstr "Метки : Todoist"
+
+#~ msgid "Labels: Nextcloud"
+#~ msgstr "Метки : Todoist"
+
+#~ msgid "Synchronize with your Todoist Account"
+#~ msgstr "Синхронизируйте со своей учетной записью Todoist"
+
+#~ msgid ""
+#~ "Activate this setting so that Planify automatically synchronizes with "
+#~ "your CalDAV account every 15 minutes"
+#~ msgstr ""
+#~ "Активируйте эту настройку, чтобы Planify автоматически синхронизировался "
+#~ "с вашей учетной записью Todoist каждые 15 минут"
+
+#~ msgid ""
+#~ "Are you sure you want to remove the Todoist sync? This action will delete "
+#~ "all your tasks and settings."
+#~ msgstr ""
+#~ "Вы уверены, что хотите удалить синхронизацию с Todoist? Это действие "
+#~ "приведет к удалению всех ваших задач и настроек."
+
+#~ msgid ""
+#~ "Are you sure you want to remove the CalDAV sync? This action will delete "
+#~ "all your tasks and settings."
+#~ msgstr ""
+#~ "Вы уверены, что хотите удалить синхронизацию с Todoist? Это действие "
+#~ "приведет к удалению всех ваших задач и настроек."
+
+#~ msgid "Sign Off"
+#~ msgstr "Выйти"
+
+#~ msgid "Underline Completed Tasks"
+#~ msgstr "Зачеркивать выполненные задачи"
+
+#~ msgid "Items"
+#~ msgstr "Пункты"
+
+#~ msgid "Tasks Synced Successfully"
+#~ msgstr "Задачи синхронизированы успешно"
+
+#~ msgid "Do you want to use Todoist as your default Inbox Project?"
+#~ msgstr ""
+#~ "Хотите использовать Todoist в качестве проекта «Входящие» по умолчанию?"
+
+# # c-format
+#~ msgid "Are you sure you want to delete %s?"
+#~ msgstr "Вы уверены, что хотите удалить %s?"
+
+#~ msgid "Custom Sorting in Today View"
+#~ msgstr "Вручную"
+
+#~ msgid "Efficient Management of Completed Tasks"
+#~ msgstr "Зачеркивать выполненные задачи"
+
+#~ msgid "Search by Sections"
+#~ msgstr "Новый раздел"
+
+#~ msgid ""
+#~ "The process removes all stored information without the possibility of "
+#~ "undoing it"
+#~ msgstr ""
+#~ "Процесс удаляет всю сохраненную информацию без возможности восстановления"
+
+#~ msgid "Delete project"
+#~ msgstr "Удалить проект"
+
+#~ msgid "Delete label"
+#~ msgstr "Удалить метку"
+
+#~ msgid "Move tasks"
+#~ msgstr "Перенести задачи"
+
+# # c-format
+#~ msgid "Are you sure you want to move your task to %s?"
+#~ msgstr "Вы уверены, что хотите перенести задачу в %s?"
+
+#~ msgid "Add subtask"
+#~ msgstr "Добавить подзадачу"
+
+#~ msgid "pinboard"
+#~ msgstr "Закрепленные"
+
+#~ msgid "Add reminder(s)"
+#~ msgstr "Добавить напоминание(я)"
+
+#~ msgid "To-do added"
+#~ msgstr "Задача добавлена"
+
+#~ msgid "Press 'a' or tap the plus button to create a new to-do"
+#~ msgstr "Нажмите «a» или используйте кнопку плюс, чтобы создать новую задачу"
+
+#~ msgid "Improved drag-and-drop sorting"
+#~ msgstr "Улучшена сортировка с помощью перетаскивания"
+
+#~ msgid ""
+#~ "Added a new animation and a new way of sorting making it cleaner and "
+#~ "easier."
+#~ msgstr ""
+#~ "Добавлена новая анимация и новый способ сортировки, что делает ее чище и "
+#~ "проще."
+
+#~ msgid ""
+#~ "Drag and drop has been improved, now it shows you a friendly animation to "
+#~ "sort the elements in an easier way."
+#~ msgstr ""
+#~ "Перетаскивание было улучшено, теперь оно показывает дружелюбную анимацию "
+#~ "для более удобной сортировки элементов."
+
+#~ msgid "Support for sub-projects"
+#~ msgstr "Поддержка подпроектов"
+
+#~ msgid ""
+#~ "Create a sub-project just by dragging and dropping or by using the magic "
+#~ "button and dropping into the parent project."
+#~ msgstr ""
+#~ "Создайте подпроект, просто перетащив его или воспользовавшись волшебной "
+#~ "кнопкой и переместив в родительский проект."
+
+#~ msgid ""
+#~ "Creating sub projects is now easier, just drag the child sub project into "
+#~ "the parent project, Planify will do the rest.\n"
+#~ "If you want a sub project to no longer be part of a parent project, just "
+#~ "drag it out."
+#~ msgstr ""
+#~ "Создавать подпроекты стало проще: просто перетащите дочерний подпроект в "
+#~ "родительский проект, Planify сделает все остальное.\n"
+#~ "Если вы хотите, чтобы подпроект больше не был частью родительского "
+#~ "проекта, просто перетащите его из проекта."
+
+#~ msgid "The Magic Button"
+#~ msgstr "Волшебная кнопка"
+
+#~ msgid ""
+#~ "Just drag and drop to add tasks wherever you want and in the order you "
+#~ "want."
+#~ msgstr ""
+#~ "Просто перетащите, чтобы добавить задачи туда, куда вам нужно, и в том "
+#~ "порядке, в котором вы хотите."
+
+#~ msgid ""
+#~ "Drag the magic button to create your tasks wherever you want. You can "
+#~ "also create sub-tasks by dropping the magic button inside a parent task."
+#~ msgstr ""
+#~ "Перетаскивайте волшебную кнопку, чтобы создавать задачи в любом месте. Вы "
+#~ "также можете создавать подзадачи, перетаскивая волшебную кнопку внутри "
+#~ "родительской задачи."
+
+#~ msgid "Board View"
+#~ msgstr "Отображение на доске"
+
+#~ msgid "Have an overview of your tasks without losing sight of the details."
+#~ msgstr ""
+#~ "Вы можете получить общее представление о своих задачах, не упуская из "
+#~ "виду детали."
+
+#~ msgid "Google Tasks"
+#~ msgstr "Google Tasks"
+
+#~ msgid "No to-dos for this filter yet"
+#~ msgstr "Для этого фильтра пока нет задач"
+
+#~ msgid "Synchronize with your Google Account"
+#~ msgstr "Синхронизировать с вашей учетной записью Google"
+
+#~ msgid ""
+#~ "Are you sure you want to remove the Google Tasks sync? This action will "
+#~ "delete all your tasks and settings."
+#~ msgstr ""
+#~ "Вы уверены, что хотите удалить синхронизацию с Google Tasks? Это действие "
+#~ "приведет к удалению всех ваших задач и настроек."
+
+msgid "Lightweight task manager for Linux — fork of Planify."
+msgstr "Лёгкий планировщик задач для Linux — форк Planify."
+
+msgid "Upstream Planify"
+msgstr "Оригинальный Planify"

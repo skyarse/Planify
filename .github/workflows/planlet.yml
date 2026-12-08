@@ -38,15 +38,22 @@ jobs:
             libsecret-1-dev libspelling-1-dev libgtksourceview-5-dev \
             libportal-dev libportal-gtk4-dev libicu-dev libxml2-dev
 
-          rm -rf /tmp/planlet-src /tmp/build /tmp/destdir
-          mkdir -p /tmp/planlet-src
-          tar -xzf rust-preview/Planlet-source.tar.gz -C /tmp/planlet-src
-          src=/tmp/planlet-src/rust-preview
+          rm -rf /tmp/build /tmp/destdir /tmp/pages-smoke
 
-          rustc --edition=2021 --test "$src/core/Utils/markdown_spans.rs" -o /tmp/test_markdown_spans
+          python3 build-aux/flatpak/generate-pages.py \
+            --gpg-pub build-aux/flatpak/planlet.gpg \
+            --repo-url https://skyarse.github.io/Planlet/repo/ \
+            --branch stable \
+            --out-dir /tmp/pages-smoke
+          grep -Fq "Name=io.github.skyarse.Planlet" /tmp/pages-smoke/Planlet.flatpakref
+          grep -Fq "SuggestRemoteName=planlet" /tmp/pages-smoke/Planlet.flatpakref
+          grep -Fq "GPGKey=" /tmp/pages-smoke/Planlet.flatpakref
+          test -f /tmp/pages-smoke/.nojekyll
+
+          rustc --edition=2021 --test core/Utils/markdown_spans.rs -o /tmp/test_markdown_spans
           /tmp/test_markdown_spans
 
-          meson setup /tmp/build "$src" \
+          meson setup /tmp/build . \
             --prefix=/usr \
             --libdir=lib \
             --buildtype=release \
@@ -70,13 +77,15 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build Flatpak and GNOME 50 AppImage
+      - name: Build Flatpak, OSTree repo, and GNOME 50 AppImage
         shell: bash
+        env:
+          FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
         run: |
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends \
-            flatpak flatpak-builder dbus elfutils libglib2.0-bin \
+            flatpak flatpak-builder appstream gnupg dbus elfutils libglib2.0-bin \
             librsvg2-common librsvg2-bin squashfs-tools zstd zsync binutils curl python3
 
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -87,19 +96,92 @@ jobs:
             channel=stable
           fi
 
+          if [[ "$channel" == "stable" && -z "${FLATPAK_GPG_PRIVATE_KEY:-}" ]]; then
+            echo "FLATPAK_GPG_PRIVATE_KEY secret is required for stable releases." >&2
+            exit 1
+          fi
+
           work_root="$RUNNER_TEMP/planlet-build"
-          mkdir -p "$work_root/src" "$work_root/out"
-          tar -xzf rust-preview/Planlet-source.tar.gz -C "$work_root/src"
-          src="$work_root/src/rust-preview"
+          mkdir -p "$work_root/out"
+
+          gpg_args=()
+          gpg_home=""
+          gpg_key_id=""
+          if [[ -n "${FLATPAK_GPG_PRIVATE_KEY:-}" ]]; then
+            gpg_home="$work_root/gnupg"
+            mkdir -p "$gpg_home"
+            chmod 700 "$gpg_home"
+            base64 -d <<< "$FLATPAK_GPG_PRIVATE_KEY" | gpg --homedir "$gpg_home" --batch --import
+            expected_fpr=$(gpg --homedir "$gpg_home" --show-keys --with-colons build-aux/flatpak/planlet.gpg | awk -F: '$1 == "fpr" {print $10; exit}')
+            imported_fpr=$(gpg --homedir "$gpg_home" --list-secret-keys --with-colons | awk -F: '$1 == "fpr" {print $10; exit}')
+            if [[ -z "$expected_fpr" || "$expected_fpr" != "$imported_fpr" ]]; then
+              echo "Imported GPG private key fingerprint does not match build-aux/flatpak/planlet.gpg" >&2
+              exit 1
+            fi
+            gpg_key_id="$expected_fpr"
+            gpg_args=(--gpg-sign="$gpg_key_id" --gpg-homedir="$gpg_home")
+          fi
 
           flatpak-builder --user --install-deps-from=flathub --disable-rofiles-fuse \
             --state-dir="$work_root/state" \
             --repo="$work_root/repo" \
             --default-branch="$channel" \
+            "${gpg_args[@]}" \
             "$work_root/app" \
-            "$src/build-aux/io.github.skyarse.Planlet.json"
+            build-aux/io.github.skyarse.Planlet.json
 
           flatpak install --user --or-update -y flathub org.gnome.Platform.Locale/x86_64/50 || true
+
+          if [[ -n "$gpg_key_id" ]]; then
+            flatpak build-update-repo \
+              --title="Planlet" \
+              --comment="Official Planlet Flatpak repository" \
+              --homepage="https://github.com/skyarse/Planlet" \
+              --default-branch="$channel" \
+              --generate-static-deltas \
+              --prune \
+              "${gpg_args[@]}" \
+              "$work_root/repo"
+
+            rm -rf "$gpg_home"
+            test -f "$work_root/repo/summary"
+            test -f "$work_root/repo/summary.sig"
+
+            mkdir -p "$work_root/pages"
+            cp -a "$work_root/repo" "$work_root/pages/repo"
+            python3 build-aux/flatpak/generate-pages.py \
+              --gpg-pub build-aux/flatpak/planlet.gpg \
+              --repo-url "https://skyarse.github.io/Planlet/repo/" \
+              --branch "$channel" \
+              --out-dir "$work_root/pages"
+            cp "$work_root/pages/Planlet.flatpakref" "$work_root/out/Planlet.flatpakref"
+
+            python3 build-aux/flatpak/generate-pages.py \
+              --gpg-pub build-aux/flatpak/planlet.gpg \
+              --repo-url "http://127.0.0.1:18423/repo/" \
+              --branch "$channel" \
+              --out-dir "$work_root/pages" \
+              --ref-only "$work_root/test-local.flatpakref"
+
+            python3 -m http.server 18423 --bind 127.0.0.1 --directory "$work_root/pages" >/dev/null 2>&1 &
+            http_pid=$!
+            trap 'kill "$http_pid" >/dev/null 2>&1 || true' EXIT
+            for _ in $(seq 1 20); do
+              if curl -fsS http://127.0.0.1:18423/repo/summary >/dev/null; then
+                break
+              fi
+              sleep 0.25
+            done
+
+            dbus-run-session -- flatpak install --user --no-related --no-deps -y "$work_root/test-local.flatpakref"
+            flatpak remotes --user --columns=name | grep -Fxq "planlet"
+            flatpak info --user "io.github.skyarse.Planlet//$channel" | grep -Fq "Origin: planlet"
+            dbus-run-session -- flatpak update --user -y io.github.skyarse.Planlet
+            dbus-run-session -- flatpak uninstall --user -y io.github.skyarse.Planlet
+            flatpak remote-delete --user planlet
+            kill "$http_pid" >/dev/null 2>&1 || true
+            trap - EXIT
+          fi
 
           bundle="$work_root/out/Planlet-x86_64.flatpak"
           flatpak build-bundle --arch=x86_64 \
@@ -113,7 +195,7 @@ jobs:
 
           rt_files="$HOME/.local/share/flatpak/runtime/org.gnome.Platform/x86_64/50/active/files"
           rt_locale="$HOME/.local/share/flatpak/runtime/org.gnome.Platform.Locale/x86_64/50/active/files"
-          python3 "$src/build-aux/appimage/stage.py" \
+          python3 build-aux/appimage/stage.py \
             "$work_root/app/files" \
             "$rt_files" \
             "$work_root/AppDir" \
@@ -139,7 +221,7 @@ jobs:
           test -f "$work_root/out/Planlet-x86_64.AppImage.zsync"
           readelf -p .upd_info "$work_root/out/Planlet-x86_64.AppImage" | grep -Fq "gh-releases-zsync|skyarse|Planlet|latest|Planlet-x86_64.AppImage.zsync"
           grep -Fq "Filename: Planlet-x86_64.AppImage" "$work_root/out/Planlet-x86_64.AppImage.zsync"
-          ls -lh "$work_root/out/Planlet-x86_64.AppImage" "$work_root/out/Planlet-x86_64.AppImage.zsync" "$bundle"
+          ls -lh "$work_root/out/"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -152,8 +234,14 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: flatpak-x86_64
-          path: ${{ runner.temp }}/planlet-build/out/Planlet-x86_64.flatpak
+          path: ${{ runner.temp }}/planlet-build/out/Planlet*.flatpak*
           if-no-files-found: error
+
+      - name: Upload Flatpak OSTree Pages artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        with:
+          path: ${{ runner.temp }}/planlet-build/pages
 
   security:
     needs: [packages]
@@ -185,9 +273,25 @@ jobs:
             --appimage "${RUNNER_TEMP}/trivy-artifacts/appimage/Planlet-x86_64.AppImage" \
             --flatpak "${RUNNER_TEMP}/trivy-artifacts/flatpak/Planlet-x86_64.flatpak"
 
-  release:
+  pages:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [tests, packages, security]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy Flatpak OSTree repository to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [tests, packages, security, pages]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

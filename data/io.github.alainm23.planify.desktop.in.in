@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=Planlet
+Comment=Lightweight task manager for Linux
+Categories=Utility;Office;ProjectManagement;Calendar;
+Exec=@exec@ %u
+Icon=@icon@
+Terminal=false
+Type=Application
+StartupNotify=true
+MimeType=x-scheme-handler/planlet;x-scheme-handler/planify;
+X-GNOME-Gettext-Domain=io.github.skyarse.Planlet
+X-GNOME-UsesNotifications=true
+Keywords=task;tasks;project;todo;reminder;reminders;caldav;todoist;planner;planlet;
+X-Purism-FormFactor=Workstation;Mobile;
