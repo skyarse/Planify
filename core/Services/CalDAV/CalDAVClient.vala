@@ -142,6 +142,7 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
                             <d:displayname />
                             <d:sync-token />
                             <ical:calendar-color />
+                            <cal:calendar-description />
                             <cal:supported-calendar-component-set />
                         </d:prop>
                     </d:propfind>
@@ -188,6 +189,7 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
                             <d:displayname />
                             <d:sync-token />
                             <ical:calendar-color />
+                            <cal:calendar-description />
                             <cal:supported-calendar-component-set />
                             <nc:deleted-at/>
                         </d:prop>
@@ -280,6 +282,7 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
                             <d:displayname />
                             <d:sync-token />
                             <ical:calendar-color />
+                            <cal:calendar-description />
                             <cal:supported-calendar-component-set />
                         </d:prop>
                     </d:propfind>
@@ -801,6 +804,7 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
                     </d:resourcetype>
                     <d:displayname>%s</d:displayname>
                     <ical:calendar-color>%s</ical:calendar-color>
+                    <cal:calendar-description>%s</cal:calendar-description>
                     <oc:calendar-enabled>1</oc:calendar-enabled>
                     <cal:supported-calendar-component-set >
                         <cal:comp name="VTODO"/>
@@ -808,7 +812,11 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
                 </d:prop>
             </d:set>
         </d:mkcol>
-        """.printf (Markup.escape_text (project.name ?? ""), Markup.escape_text (project.color_hex ?? ""));
+        """.printf (
+            Markup.escape_text (project.name ?? ""),
+            Markup.escape_text (project.color_hex ?? ""),
+            Markup.escape_text (Objects.Project.format_caldav_description (project.icon_style, project.emoji, project.description))
+        );
 
         var calendar_url = GLib.Uri.resolve_relative (project.source.caldav_data.calendar_home_url, project.id, GLib.UriFlags.NONE);
         if (!calendar_url.has_suffix ("/")) {
@@ -821,6 +829,7 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
             yield send_request ("MKCOL", calendar_url, "application/xml", xml, null, null,
                                 { Soup.Status.CREATED, Soup.Status.OK });
             project.calendar_url = calendar_url;
+            project.extra_data = Utils.JsonUtils.set_int (project.extra_data, "caldav_emoji_synced", 1);
             response.status = true;
         } catch (Error e) {
             if ("HTTP 403" in e.message) {
@@ -839,23 +848,33 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
 
     public async HttpResponse update_project (Objects.Project project) {
         Services.LogService.get_default ().info ("CalDAV", "Updating project");
+        string cal_desc = Objects.Project.format_caldav_description (
+            project.icon_style,
+            project.emoji,
+            project.description
+        );
         var xml = """<?xml version="1.0" encoding="utf-8"?>
-        <d:propertyupdate xmlns:d="DAV:" xmlns:ical="http://apple.com/ns/ical/">
+        <d:propertyupdate xmlns:d="DAV:" xmlns:ical="http://apple.com/ns/ical/" xmlns:cal="urn:ietf:params:xml:ns:caldav">
             <d:set>
                 <d:prop>
                     <d:displayname>%s</d:displayname>
                     <ical:calendar-color>%s</ical:calendar-color>
+                    <cal:calendar-description>%s</cal:calendar-description>
                 </d:prop>
             </d:set>
         </d:propertyupdate>
-        """.printf (Markup.escape_text (project.name ?? ""), Markup.escape_text (project.color_hex ?? ""));
+        """.printf (
+            Markup.escape_text (project.name ?? ""),
+            Markup.escape_text (project.color_hex ?? ""),
+            Markup.escape_text (cal_desc)
+        );
 
         HttpResponse response = new HttpResponse ();
 
         try {
             yield send_request ("PROPPATCH", project.calendar_url, "application/xml", xml, null, null,
-                                    { Soup.Status.MULTI_STATUS });
-
+                                    { Soup.Status.MULTI_STATUS, Soup.Status.OK, Soup.Status.NO_CONTENT });
+            project.extra_data = Utils.JsonUtils.set_int (project.extra_data, "caldav_emoji_synced", 1);
             response.status = true;
         } catch (Error e) {
             Services.LogService.get_default ().error ("CalDAV", "Failed to update project: %s".printf (e.message));

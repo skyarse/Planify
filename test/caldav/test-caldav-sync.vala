@@ -736,6 +736,63 @@ void test_subtask_cache_invalidation () {
     assert_cmpstr (parent2.items[0].id, CompareOperator.EQ, "sub-1");
 }
 
+void test_project_emoji_and_description_sync () {
+    run_async (() => test_project_emoji_and_description_sync_async ());
+}
+
+async void test_project_emoji_and_description_sync_async () throws GLib.Error {
+    yield setup_fresh_source ();
+
+    var client = Services.CalDAV.Core.get_default ().get_client (active_source);
+    var proj = Services.Store.instance ().get_project_via_url ("%s/dav/calendars/testuser/tasks/".printf (mock_base_url));
+    assert_nonnull (proj);
+
+    // 1. Bare emoji with empty description -> server stores only "🎬"
+    proj.icon_style = ProjectIconStyle.EMOJI;
+    proj.emoji = "🎬";
+    proj.description = "";
+    var res1 = yield client.update_project (proj);
+    assert_true (res1.status);
+
+    var snap1 = yield control_post ("inspect");
+    string srv_desc1 = snap1.get_object_member ("calendars").get_object_member ("tasks").get_string_member ("description");
+    assert_cmpstr (srv_desc1, CompareOperator.EQ, "🎬");
+
+    // 2. Multi-codepoint emoji + description -> single line "🛠️ Home lab"
+    proj.emoji = "🛠️";
+    proj.description = "Home lab";
+    var res2 = yield client.update_project (proj);
+    assert_true (res2.status);
+
+    var snap2 = yield control_post ("inspect");
+    string srv_desc2 = snap2.get_object_member ("calendars").get_object_member ("tasks").get_string_member ("description");
+    assert_cmpstr (srv_desc2, CompareOperator.EQ, "🛠️ Home lab");
+
+    // 3. Re-sync populates emoji & clean description from server
+    proj.icon_style = ProjectIconStyle.PROGRESS;
+    proj.emoji = "";
+    proj.description = "";
+    yield client.sync (active_source, new GLib.Cancellable ());
+    assert_true (proj.icon_style == ProjectIconStyle.EMOJI);
+    assert_cmpstr (proj.emoji, CompareOperator.EQ, "🛠️");
+    assert_cmpstr (proj.description, CompareOperator.EQ, "Home lab");
+
+    // 4. Disabling emoji clears it on server and on subsequent sync
+    proj.icon_style = ProjectIconStyle.PROGRESS;
+    proj.description = "";
+    var res3 = yield client.update_project (proj);
+    assert_true (res3.status);
+
+    var snap3 = yield control_post ("inspect");
+    string srv_desc3 = snap3.get_object_member ("calendars").get_object_member ("tasks").get_string_member ("description");
+    assert_cmpstr (srv_desc3, CompareOperator.EQ, "");
+
+    yield client.sync (active_source, new GLib.Cancellable ());
+    assert_true (proj.icon_style == ProjectIconStyle.PROGRESS);
+    assert_cmpstr (proj.emoji, CompareOperator.EQ, "");
+    assert_cmpstr (proj.description, CompareOperator.EQ, "");
+}
+
 int main (string[] args) {
     Test.init (ref args);
 
@@ -757,6 +814,7 @@ int main (string[] args) {
     Test.add_func ("/caldav/server_quirks", test_server_quirks);
     Test.add_func ("/caldav/offline_queue_and_3way_merge", test_offline_queue_and_3way_merge);
     Test.add_func ("/caldav/subtask_cache_invalidation", test_subtask_cache_invalidation);
+    Test.add_func ("/caldav/project_emoji_and_description_sync", test_project_emoji_and_description_sync);
 
     return Test.run ();
 }

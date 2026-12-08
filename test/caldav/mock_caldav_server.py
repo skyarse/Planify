@@ -52,11 +52,12 @@ class CalDAVState:
         self.sync_seq += 1
         return f"http://mock.local/sync/{self.sync_seq}"
 
-    def ensure_calendar(self, slug: str, name: str, color: str = "#3584e4") -> dict:
+    def ensure_calendar(self, slug: str, name: str, color: str = "#3584e4", description: str = "") -> dict:
         if slug not in self.calendars:
             self.calendars[slug] = {
                 "name": name,
                 "color": color,
+                "description": description,
                 "sync_token": self.next_token(),
                 "items": {},       # filename -> {"ics": str, "etag": str, "seq": int}
                 "deleted": {},     # filename -> seq
@@ -290,6 +291,8 @@ def make_handler(expected_user: str, expected_pass: str):
                         "calendars": {
                             slug: {
                                 "name": cal["name"],
+                                "color": cal["color"],
+                                "description": cal["description"],
                                 "sync_token": cal["sync_token"],
                                 "items": {fn: {"etag": it["etag"], "ics": it["ics"]} for fn, it in cal["items"].items()},
                             }
@@ -402,6 +405,7 @@ def make_handler(expected_user: str, expected_pass: str):
                             f"<d:displayname>{escape(cal['name'])}</d:displayname>"
                             f"<d:sync-token>{escape(cal['sync_token'])}</d:sync-token>"
                             f"<ical:calendar-color>{escape(cal['color'])}</ical:calendar-color>"
+                            f"<cal:calendar-description>{escape(cal['description'])}</cal:calendar-description>"
                             '<cal:supported-calendar-component-set><cal:comp name="VTODO"/></cal:supported-calendar-component-set>'
                             "</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"
                         )
@@ -435,6 +439,7 @@ def make_handler(expected_user: str, expected_pass: str):
                         f"<d:displayname>{escape(cal['name'])}</d:displayname>"
                         f"<d:sync-token>{escape(cal['sync_token'])}</d:sync-token>"
                         f"<ical:calendar-color>{escape(cal['color'])}</ical:calendar-color>"
+                        f"<cal:calendar-description>{escape(cal['description'])}</cal:calendar-description>"
                         '<cal:supported-calendar-component-set><cal:comp name="VTODO"/></cal:supported-calendar-component-set>'
                         "</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"
                         "</d:multistatus>"
@@ -624,6 +629,46 @@ def make_handler(expected_user: str, expected_pass: str):
                 STATE.put_item_unlocked(dst_parts[3], dst_parts[4], ics)
                 STATE.delete_item_unlocked(src_parts[3], src_parts[4])
             self._send(204, "", "")
+
+        def do_PROPPATCH(self):
+            body = self._read_body()
+            if not self._check_auth_and_faults():
+                return
+            path = self._normalize_path_or_redirect(urlparse(self.path).path)
+            if path is None:
+                return
+            parts = [p for p in path.split("/") if p]
+            if len(parts) != 4 or parts[0] != "dav" or parts[1] != "calendars":
+                self._send(404, "Not Found")
+                return
+            slug = parts[3]
+            import xml.etree.ElementTree as ET
+            try:
+                root = ET.fromstring(body)
+            except ET.ParseError:
+                self._send(400, "Bad XML")
+                return
+            with STATE.lock:
+                cal = STATE.calendars.get(slug)
+                if cal is None:
+                    self._send(404, "Not Found")
+                    return
+                for elem in root.iter():
+                    tag = elem.tag.split("}")[-1]
+                    if tag == "displayname" and elem.text is not None:
+                        cal["name"] = elem.text
+                    elif tag == "calendar-color" and elem.text is not None:
+                        cal["color"] = elem.text
+                    elif tag == "calendar-description":
+                        cal["description"] = elem.text or ""
+            xml = (
+                '<?xml version="1.0" encoding="utf-8"?>'
+                '<d:multistatus xmlns:d="DAV:">'
+                f"<d:response><d:href>/dav/calendars/testuser/{slug}/</d:href>"
+                "<d:propstat><d:prop/><d:status>HTTP/1.1 200 OK</d:status></d:propstat>"
+                "</d:response></d:multistatus>"
+            )
+            self._send(207, xml, "application/xml; charset=utf-8")
 
     return MockCalDAVHandler
 

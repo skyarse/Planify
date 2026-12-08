@@ -323,6 +323,118 @@ public class Objects.Project : Objects.BaseObject {
         backend_type = SourceType.CALDAV;
     }
 
+    private static bool is_emoji_base (unichar c) {
+        if ((c >= 0x1F300 && c <= 0x1FAFF) ||
+            (c >= 0x1F000 && c <= 0x1F02F) ||
+            (c >= 0x2600 && c <= 0x27BF) ||
+            (c >= 0x2300 && c <= 0x23FF) ||
+            (c >= 0x2B00 && c <= 0x2BFF)) {
+            return true;
+        }
+        if (c == 0x1F0CF || c == 0x1F18E || (c >= 0x1F191 && c <= 0x1F19A) ||
+            c == 0x00A9 || c == 0x00AE || c == 0x203C || c == 0x2049 ||
+            c == 0x2122 || c == 0x2139 || (c >= 0x2194 && c <= 0x2199) ||
+            c == 0x21A9 || c == 0x21AA || c == 0x25AA || c == 0x25AB ||
+            c == 0x25B6 || c == 0x25C0 || (c >= 0x25FB && c <= 0x25FE) ||
+            c == 0x3030 || c == 0x303D || c == 0x3297 || c == 0x3299) {
+            return true;
+        }
+        return false;
+    }
+
+    private static bool is_emoji_extender (unichar c) {
+        return c == 0xFE0F || c == 0xFE0E ||
+               (c >= 0x1F3FB && c <= 0x1F3FF) ||
+               (c >= 0xE0020 && c <= 0xE007F);
+    }
+
+    public static bool extract_leading_emoji (string raw, out string emoji_out, out string rest_out) {
+        emoji_out = "";
+        rest_out = raw.strip ();
+
+        string trimmed = raw.chug ();
+        if (trimmed == "") {
+            return false;
+        }
+
+        int idx = 0;
+        unichar first;
+        if (!trimmed.get_next_char (ref idx, out first)) {
+            return false;
+        }
+
+        // Keycap sequences: [0-9#*] + optional U+FE0F + U+20E3
+        if ((first >= '0' && first <= '9') || first == '#' || first == '*') {
+            int probe = idx;
+            unichar next_ch;
+            if (trimmed.get_next_char (ref probe, out next_ch)) {
+                if (next_ch == 0x20E3) {
+                    idx = probe;
+                } else if (next_ch == 0xFE0F) {
+                    unichar third;
+                    if (trimmed.get_next_char (ref probe, out third) && third == 0x20E3) {
+                        idx = probe;
+                    } else {
+                        return false;
+                    }
+                } else {
+                    return false;
+                }
+            } else {
+                return false;
+            }
+        } else if (first >= 0x1F1E6 && first <= 0x1F1FF) {
+            // Regional indicator pair (flags)
+            int probe = idx;
+            unichar second;
+            if (trimmed.get_next_char (ref probe, out second) && second >= 0x1F1E6 && second <= 0x1F1FF) {
+                idx = probe;
+            } else {
+                return false;
+            }
+        } else if (!is_emoji_base (first)) {
+            return false;
+        }
+
+        // Consume VS16/skin-tone/tag extenders and ZWJ-joined emoji components as one grapheme cluster.
+        while (true) {
+            int probe = idx;
+            unichar ch;
+            if (!trimmed.get_next_char (ref probe, out ch)) {
+                break;
+            }
+            if (is_emoji_extender (ch)) {
+                idx = probe;
+                continue;
+            }
+            if (ch == 0x200D) {
+                int after_zwj = probe;
+                unichar joined;
+                if (trimmed.get_next_char (ref after_zwj, out joined)) {
+                    idx = after_zwj;
+                    continue;
+                }
+            }
+            break;
+        }
+
+        emoji_out = trimmed.substring (0, idx);
+        rest_out = trimmed.substring (idx).strip ();
+        return true;
+    }
+
+    public static string format_caldav_description (ProjectIconStyle style, string? emoji_val, string? desc_val) {
+        string clean_desc = (desc_val ?? "").strip ();
+        string clean_emoji = (emoji_val ?? "").strip ();
+        if (style == ProjectIconStyle.EMOJI && clean_emoji != "") {
+            if (clean_desc == "") {
+                return clean_emoji;
+            }
+            return "%s %s".printf (clean_emoji, clean_desc);
+        }
+        return clean_desc;
+    }
+
     public void update_from_propstat (Services.CalDAV.WebDAVPropStat propstat, bool update_sync_token = true) {
         var displayname = propstat.get_first_prop_with_tagname ("displayname");
         if (displayname != null) {
@@ -332,6 +444,33 @@ public class Objects.Project : Objects.BaseObject {
         var calendar_color = propstat.get_first_prop_with_tagname ("calendar-color");
         if (calendar_color != null) {
             color = calendar_color.text_content;
+        }
+
+        var calendar_desc = propstat.get_first_prop_with_tagname ("calendar-description");
+        string raw_desc = (calendar_desc != null && calendar_desc.text_content != null)
+            ? calendar_desc.text_content.strip () : "";
+
+        if (raw_desc != "") {
+            string parsed_emoji;
+            string parsed_rest;
+            if (extract_leading_emoji (raw_desc, out parsed_emoji, out parsed_rest)) {
+                emoji = parsed_emoji;
+                icon_style = ProjectIconStyle.EMOJI;
+                description = parsed_rest;
+                extra_data = Utils.JsonUtils.set_int (extra_data, "caldav_emoji_synced", 1);
+            } else {
+                description = raw_desc;
+                if (Utils.JsonUtils.get_int (extra_data, "caldav_emoji_synced") > 0) {
+                    icon_style = ProjectIconStyle.PROGRESS;
+                    emoji = "";
+                }
+            }
+        } else {
+            description = "";
+            if (Utils.JsonUtils.get_int (extra_data, "caldav_emoji_synced") > 0) {
+                icon_style = ProjectIconStyle.PROGRESS;
+                emoji = "";
+            }
         }
 
         if (update_sync_token) {
