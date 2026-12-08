@@ -201,7 +201,7 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
         var server_urls = new Gee.HashSet<string> ();
         foreach (var response in multi_status.responses ()) {
             if (response.href != null) {
-                server_urls.add (get_absolute_url (response.href));
+                server_urls.add (canonicalize_url (get_absolute_url (response.href), true));
             }
         }
 
@@ -211,7 +211,7 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
             if (local_project.is_deck) {
                 continue;
             }
-            if (!server_urls.contains (local_project.calendar_url)) {
+            if (!server_urls.contains (canonicalize_url (local_project.calendar_url, true))) {
                 Services.Store.instance ().delete_project (local_project);
             }
         }
@@ -690,15 +690,18 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
 
         var multi_status = yield report (project.calendar_url, xml, "1", cancellable);
 
-        // Build server map: url → etag
+        // Build server map: canonical_url → {raw_url, normalized_etag}
         var server_map = new Gee.HashMap<string, string> ();
+        var server_raw_urls = new Gee.HashMap<string, string> ();
         foreach (var response in multi_status.responses ()) {
             if (response.href == null) continue;
             string url = get_absolute_url (response.href);
+            string canon = canonicalize_url (url);
             foreach (var propstat in response.propstats ()) {
                 if (propstat.status != Soup.Status.OK) continue;
                 var getetag = propstat.get_first_prop_with_tagname ("getetag");
-                server_map[url] = (getetag != null && getetag.text_content != null) ? getetag.text_content.strip () : "";
+                server_map[canon] = (getetag != null && getetag.text_content != null) ? normalize_etag (getetag.text_content) : "";
+                server_raw_urls[canon] = url;
             }
         }
 
@@ -710,7 +713,7 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
             // Step 2: delete local items and sections no longer on server
             var stale_items = new Gee.ArrayList<Objects.Item> ();
             foreach (var local_item in Services.Store.instance ().get_items_by_project (project)) {
-                if (local_item.ical_url != "" && !server_map.has_key (local_item.ical_url)) {
+                if (local_item.ical_url != "" && !server_map.has_key (canonicalize_url (local_item.ical_url))) {
                     stale_items.add (local_item);
                 }
             }
@@ -721,7 +724,7 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
 
             var stale_sections = new Gee.ArrayList<Objects.Section> ();
             foreach (var local_section in Services.Store.instance ().get_sections_by_project (project)) {
-                if (local_section.ical_url != "" && !server_map.has_key (local_section.ical_url)) {
+                if (local_section.ical_url != "" && !server_map.has_key (canonicalize_url (local_section.ical_url))) {
                     stale_sections.add (local_section);
                 }
             }
@@ -731,16 +734,17 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
             }
             // Step 3: fetch and update only changed/new items and sections
             foreach (var entry in server_map.entries) {
-                string url = entry.key;
+                string canon = entry.key;
+                string url = server_raw_urls[canon];
                 string server_etag = entry.value;
 
                 Objects.Item? local_item = Services.Store.instance ().get_item_by_ical_url (url);
-                if (local_item != null && server_etag != "" && local_item.etag == server_etag) {
+                if (local_item != null && server_etag != "" && normalize_etag (local_item.etag) == server_etag) {
                     continue;
                 }
 
                 Objects.Section? local_section = Services.Store.instance ().get_section_by_ical_url (url);
-                if (local_section != null && server_etag != "" && local_section.etag == server_etag) {
+                if (local_section != null && server_etag != "" && normalize_etag (local_section.etag) == server_etag) {
                     continue;
                 }
 
@@ -892,15 +896,104 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
         return response;
     }
 
+    public async bool probe_connection (string calendar_home_url, GLib.Cancellable? cancellable = null) {
+        var xml = """<?xml version="1.0" encoding="utf-8"?>
+        <d:propfind xmlns:d="DAV:">
+            <d:prop>
+                <d:resourcetype/>
+            </d:prop>
+        </d:propfind>
+        """;
+        uint old_timeout = session.timeout;
+        session.timeout = 10;
+        try {
+            yield send_request_ex ("PROPFIND", calendar_home_url, "application/xml", xml, "0", cancellable,
+                                   { Soup.Status.MULTI_STATUS, Soup.Status.OK });
+            return true;
+        } catch (Error e) {
+            return false;
+        } finally {
+            session.timeout = old_timeout;
+        }
+    }
+
+    public async WebDAVResult? fetch_vtodo_ex (string url, GLib.Cancellable? cancellable = null) throws GLib.Error {
+        return yield send_request_ex ("GET", url, "", null, null, cancellable, { Soup.Status.OK });
+    }
+
+    public async HttpResponse put_vtodo_with_etag (string url, string body, string? if_match_etag) {
+        HttpResponse response = new HttpResponse ();
+        try {
+            HashTable<string, string>? headers = null;
+            string norm_match = normalize_etag (if_match_etag);
+            if (norm_match != "") {
+                headers = new HashTable<string, string> (str_hash, str_equal);
+                headers.insert ("If-Match", norm_match);
+            }
+            var put_res = yield send_request_ex ("PUT", url, "text/calendar", body, null, null,
+                                                 { Soup.Status.NO_CONTENT, Soup.Status.CREATED, Soup.Status.OK }, headers);
+            string new_etag = yield resolve_etag_after_put (url, put_res.etag);
+            response.data = new_etag;
+            response.status = true;
+        } catch (Error e) {
+            if ("HTTP 412" in e.message) {
+                response.error_code = 412;
+                response.error = _("Task was modified on another device. Please sync to get the latest version.");
+            } else if ("HTTP 403" in e.message) {
+                response.error_code = 403;
+                response.error = e.message;
+            } else if ("HTTP 400" in e.message) {
+                response.error_code = 400;
+                response.error = e.message;
+            } else {
+                response.error_code = e.code;
+                response.error = e.message;
+            }
+        }
+        return response;
+    }
+
+    public async HttpResponse delete_url_if_match (string url, string? if_match_etag) {
+        HttpResponse response = new HttpResponse ();
+        try {
+            HashTable<string, string>? headers = null;
+            string norm_match = normalize_etag (if_match_etag);
+            if (norm_match != "") {
+                headers = new HashTable<string, string> (str_hash, str_equal);
+                headers.insert ("If-Match", norm_match);
+            }
+            yield send_request ("DELETE", url, "", null, null, null,
+                                { Soup.Status.NO_CONTENT, Soup.Status.OK, Soup.Status.NOT_FOUND }, headers);
+            response.status = true;
+        } catch (Error e) {
+            if ("HTTP 412" in e.message) {
+                response.error_code = 412;
+                response.error = e.message;
+            } else if ("HTTP 403" in e.message) {
+                response.error_code = 403;
+                response.error = e.message;
+            } else if ("HTTP 400" in e.message) {
+                response.error_code = 400;
+                response.error = e.message;
+            } else {
+                response.error_code = e.code;
+                response.error = e.message;
+            }
+        }
+        return response;
+    }
+
     private async string resolve_etag_after_put (string url, string? response_etag) {
-        if (response_etag != null && response_etag.strip () != "") {
-            return response_etag.strip ();
+        string norm = normalize_etag (response_etag);
+        if (norm != "") {
+            return norm;
         }
         try {
             var head_res = yield send_request_ex ("HEAD", url, "", null, null, null,
                                                   { Soup.Status.OK, Soup.Status.NO_CONTENT });
-            if (head_res.etag != null && head_res.etag.strip () != "") {
-                return head_res.etag.strip ();
+            string head_norm = normalize_etag (head_res.etag);
+            if (head_norm != "") {
+                return head_norm;
             }
         } catch (Error e) {
             Services.LogService.get_default ().debug ("CalDAV", "HEAD after PUT did not return ETag: %s".printf (e.message));
@@ -920,9 +1013,10 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
 
         try {
             HashTable<string, string>? headers = null;
-            if (update && item.etag != null && item.etag != "") {
+            string norm_etag = normalize_etag (item.etag);
+            if (update && norm_etag != "") {
                 headers = new HashTable<string, string> (str_hash, str_equal);
-                headers.insert ("If-Match", item.etag);
+                headers.insert ("If-Match", norm_etag);
             }
             var put_res = yield send_request_ex ("PUT", url, "text/calendar", body, null, null, expected, headers);
             string new_etag = yield resolve_etag_after_put (url, put_res.etag);
@@ -952,9 +1046,10 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
 
         try {
             HashTable<string, string>? headers = null;
-            if (item.etag != null && item.etag != "") {
+            string norm_etag = normalize_etag (item.etag);
+            if (norm_etag != "") {
                 headers = new HashTable<string, string> (str_hash, str_equal);
-                headers.insert ("If-Match", item.etag);
+                headers.insert ("If-Match", norm_etag);
             }
             var put_res = yield send_request_ex ("PUT", item.ical_url, "text/calendar", body, null, null, expected, headers);
             string new_etag = yield resolve_etag_after_put (item.ical_url, put_res.etag);
@@ -969,7 +1064,7 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
 
                     var retry_cancellable = new GLib.Cancellable ();
                     var get_res = yield send_request_ex ("GET", item.ical_url, "", null, null, retry_cancellable, { Soup.Status.OK });
-                    string fresh_etag = get_res.etag != null ? get_res.etag.strip () : "";
+                    string fresh_etag = normalize_etag (get_res.etag);
 
                     // Merge remote edits before re-applying desired completion state so other fields are not clobbered
                     item.update_from_vtodo (get_res.body, item.ical_url);

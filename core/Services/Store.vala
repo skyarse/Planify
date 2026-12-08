@@ -527,9 +527,10 @@ public class Services.Store : GLib.Object {
 
     public Objects.Project get_project_via_url (string calendar_url) {
         Objects.Project ? return_value = null;
+        string target = Services.CalDAV.WebDAVClient.canonicalize_url (calendar_url, true);
         lock (_projects) {
             foreach (var project in projects) {
-                if (project.calendar_url == calendar_url) {
+                if (Services.CalDAV.WebDAVClient.canonicalize_url (project.calendar_url, true) == target) {
                     return_value = project;
                     break;
                 }
@@ -695,9 +696,10 @@ public class Services.Store : GLib.Object {
 
     public Objects.Section? get_section_by_ical_url (string ical_url) {
         Objects.Section? return_value = null;
+        string target = Services.CalDAV.WebDAVClient.canonicalize_url (ical_url);
         lock (_sections) {
             foreach (var section in sections) {
-                if (section.ical_url == ical_url) {
+                if (Services.CalDAV.WebDAVClient.canonicalize_url (section.ical_url) == target) {
                     return_value = section;
                     break;
                 }
@@ -964,10 +966,11 @@ public class Services.Store : GLib.Object {
 
     public Objects.Item get_item_by_ical_url (string ical_url) {
         Objects.Item ? return_value = null;
+        string target = Services.CalDAV.WebDAVClient.canonicalize_url (ical_url);
         lock (_items) {
             foreach (var item in items) {
                 if (item.source != null && item.source.source_type == SourceType.CALDAV) {
-                    if (item.ical_url == ical_url) {
+                    if (Services.CalDAV.WebDAVClient.canonicalize_url (item.ical_url) == target) {
                         return_value = item;
                         break;
                     }

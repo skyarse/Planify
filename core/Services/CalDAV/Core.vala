@@ -309,6 +309,11 @@ public class Services.CalDAV.Core : GLib.Object {
         source.sync_started ();
 
         try {
+            var offline_queue = Services.CalDAV.OfflineQueue.get_default ();
+            if (!offline_queue.is_flushing) {
+                yield offline_queue.flush_source (source);
+            }
+
             var cancellable = new GLib.Cancellable ();
             yield caldav_client.sync (source, cancellable);
 
@@ -322,6 +327,7 @@ public class Services.CalDAV.Core : GLib.Object {
                 yield caldav_client.sync_tasklist (project, cancellable);
             }
 
+            offline_queue.mark_online ();
             source.sync_finished ();
             source.sync_status = null;
             source.last_sync = new GLib.DateTime.now_local ().to_string ();
@@ -352,6 +358,9 @@ public class Services.CalDAV.Core : GLib.Object {
                 );
                 source.sync_failed (source.sync_status);
             } else {
+                if (Services.CalDAV.OfflineQueue.is_network_error (e.code, e.message)) {
+                    Services.CalDAV.OfflineQueue.get_default ().mark_offline ();
+                }
                 source.sync_status = null;
                 source.sync_failed ();
             }

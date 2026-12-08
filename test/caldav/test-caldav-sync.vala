@@ -87,8 +87,16 @@ async void test_initial_sync_async () throws GLib.Error {
     assert_true (found_work);
     assert_true (found_urgent);
 
-    // Future absolute VALARM imported during batched initial sync
-    assert_cmpint (rich.reminders.size, CompareOperator.EQ, 1);
+    // Both future absolute VALARM and relative -PT15M VALARM imported during batched initial sync
+    assert_cmpint (rich.reminders.size, CompareOperator.EQ, 2);
+    bool found_abs = false;
+    bool found_rel15 = false;
+    foreach (var rem in rich.reminders) {
+        if (rem.reminder_type == ReminderType.ABSOLUTE) found_abs = true;
+        if (rem.reminder_type == ReminderType.RELATIVE && rem.mm_offset == 15) found_rel15 = true;
+    }
+    assert_true (found_abs);
+    assert_true (found_rel15);
 
     // Out-of-order section task promoted from parent_id to section_id
     var sec = Services.Store.instance ().get_section ("sec-1");
@@ -469,6 +477,214 @@ async void test_faults_async () throws GLib.Error {
     assert_false (tasks_project.freeze_update);
 }
 
+/* 8. Server quirks: weak ETags (W/"..."), URL canonicalization (%40/@), and 307 redirects */
+void test_server_quirks () {
+    var loop = new MainLoop ();
+    test_server_quirks_async.begin ((obj, res) => {
+        try {
+            test_server_quirks_async.end (res);
+        } catch (Error e) {
+            error ("Server quirks test failed: %s", e.message);
+        }
+        loop.quit ();
+    });
+    loop.run ();
+}
+
+async void test_server_quirks_async () throws GLib.Error {
+    assert_cmpstr (Services.CalDAV.WebDAVClient.normalize_etag ("W/\"abc-1\""), CompareOperator.EQ, "\"abc-1\"");
+    assert_cmpstr (
+        Services.CalDAV.WebDAVClient.canonicalize_url ("https://Host.Example/dav/user%40mail.com/tasks/", true),
+        CompareOperator.EQ,
+        "https://host.example/dav/user@mail.com/tasks"
+    );
+
+    yield control_post ("set-mode", """{"weak_etags": true, "redirect_307": true, "sync_collection_fail_412": true}""");
+    var client = Services.CalDAV.Core.get_default ().get_client (active_source);
+    var rich = Services.Store.instance ().get_item ("rich-1");
+    assert_nonnull (rich);
+
+    // PUT across 307 redirect receiving W/"..." weak ETag must succeed and normalize stored ETag
+    rich.content = "Updated via 307 + weak ETag";
+    var res = yield client.add_item (rich, true);
+    assert_true (res.status);
+    assert_false (rich.etag.has_prefix ("W/"));
+    assert_true (rich.etag != "");
+
+    // ETag sync across 307 + weak ETag must match normalized ETag and skip re-downloading rich-1
+    var before = yield control_post ("inspect");
+    var gets_before = before.get_object_member ("stats").get_object_member ("get_counts");
+    int64 rich_before = gets_before.has_member ("rich-1.ics") ? gets_before.get_int_member ("rich-1.ics") : 0;
+
+    yield client.sync_tasklist (tasks_project, new GLib.Cancellable ());
+
+    var after = yield control_post ("inspect");
+    var gets_after = after.get_object_member ("stats").get_object_member ("get_counts");
+    int64 rich_after = gets_after.has_member ("rich-1.ics") ? gets_after.get_int_member ("rich-1.ics") : 0;
+    assert_cmpint ((int) rich_after, CompareOperator.EQ, (int) rich_before);
+
+    yield control_post ("set-mode", """{"weak_etags": false, "redirect_307": false, "sync_collection_fail_412": false}""");
+}
+
+/* 9. Offline queue, 3-way field-level merge, delete-vs-remote-edit restore, and 403 stuck skip */
+void test_offline_queue_and_3way_merge () {
+    var loop = new MainLoop ();
+    test_offline_queue_async.begin ((obj, res) => {
+        try {
+            test_offline_queue_async.end (res);
+        } catch (Error e) {
+            error ("Offline queue / 3-way merge test failed: %s", e.message);
+        }
+        loop.quit ();
+    });
+    loop.run ();
+}
+
+async void test_offline_queue_async () throws GLib.Error {
+    var oq = Services.CalDAV.OfflineQueue.get_default ();
+    oq.auto_reconnect_enabled = false;
+    oq.reset_for_tests ();
+
+    // A) Offline create + offline edit deduplication, and offline create + delete cancellation
+    oq.mark_offline ();
+    assert_true (oq.is_offline);
+
+    var new_item = new Objects.Item ();
+    new_item.id = "offline-new-1";
+    new_item.project_id = tasks_project.id;
+    new_item.content = "Created offline";
+    tasks_project.add_item_if_not_exists (new_item);
+    oq.enqueue_create (new_item);
+    new_item.content = "Created and edited offline";
+    Services.Store.instance ().update_item (new_item);
+    oq.enqueue_update (new_item, "", "", false);
+
+    var temp_item = new Objects.Item ();
+    temp_item.id = "offline-temp-2";
+    temp_item.project_id = tasks_project.id;
+    temp_item.content = "Temp offline task";
+    tasks_project.add_item_if_not_exists (temp_item);
+    oq.enqueue_create (temp_item);
+    oq.enqueue_delete (temp_item, "", "");
+    Services.Store.instance ().delete_item (temp_item);
+
+    // B) 3-way field-level merge on rich-1:
+    // PC offline changes title, changes description, adds label "пк" and removes "срочно"
+    // Phone remotely changes description (conflicting!) and adds label "телефон"
+    var rich = Services.Store.instance ().get_item ("rich-1");
+    assert_nonnull (rich);
+    string rich_base_vtodo = rich.calendar_data;
+    string rich_base_etag = rich.etag;
+
+    rich.content = "PC Offline Title";
+    rich.description = "PC offline note";
+    var pc_labels = new GLib.SList<string> ();
+    pc_labels.append ("работа");
+    pc_labels.append ("пк");
+    rich.check_labels (rich.get_labels_maps_from_caldav (pc_labels));
+    Services.Store.instance ().update_item (rich);
+    oq.enqueue_update (rich, rich_base_vtodo, rich_base_etag, false);
+
+    // Simulate phone editing rich-1 on server while PC is offline (earlier LAST-MODIFIED)
+    string phone_rich_ics =
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
+        "BEGIN:VTIMEZONE\r\nTZID:Europe/Moscow\r\nBEGIN:STANDARD\r\nDTSTART:19700101T000000\r\nTZOFFSETFROM:+0300\r\nTZOFFSETTO:+0300\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n" +
+        "BEGIN:VTODO\r\nUID:rich-1\r\nDTSTAMP:20261208T100000Z\r\nLAST-MODIFIED:20261208T100000Z\r\n" +
+        "DTSTART:20261209T090000Z\r\nLOCATION:Москва, офис\r\nURL:https://example.com/spec/42\r\nX-CUSTOM-CLIENT:tasks-org\r\n" +
+        "SUMMARY:Updated via 307 + weak ETag\r\n" +
+        "DESCRIPTION:Phone remote note\r\n" +
+        "CATEGORIES:работа,срочно,телефон\r\n" +
+        "PRIORITY:1\r\nSTATUS:NEEDS-ACTION\r\nEND:VTODO\r\nEND:VCALENDAR\r\n";
+    var b1 = new Json.Builder ();
+    b1.begin_object ();
+    b1.set_member_name ("calendar"); b1.add_string_value ("tasks");
+    b1.set_member_name ("filename"); b1.add_string_value ("rich-1.ics");
+    b1.set_member_name ("ics"); b1.add_string_value (phone_rich_ics);
+    b1.end_object ();
+    var g1 = new Json.Generator ();
+    g1.set_root (b1.get_root ());
+    yield control_post ("remote-edit", g1.to_data (null));
+
+    // C) Offline delete vs remote edit on race-0: remote edit must win & restore task!
+    var r0 = Services.Store.instance ().get_item ("race-0");
+    assert_nonnull (r0);
+    oq.enqueue_delete (r0, r0.calendar_data, r0.etag);
+    Services.Store.instance ().delete_item (r0);
+
+    string phone_r0_ics =
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VTODO\r\nUID:race-0\r\n" +
+        "SUMMARY:Important phone edit\r\nSTATUS:NEEDS-ACTION\r\nEND:VTODO\r\nEND:VCALENDAR\r\n";
+    var b2 = new Json.Builder ();
+    b2.begin_object ();
+    b2.set_member_name ("calendar"); b2.add_string_value ("tasks");
+    b2.set_member_name ("filename"); b2.add_string_value ("race-0.ics");
+    b2.set_member_name ("ics"); b2.add_string_value (phone_r0_ics);
+    b2.end_object ();
+    var g2 = new Json.Generator ();
+    g2.set_root (b2.get_root ());
+    yield control_post ("remote-edit", g2.to_data (null));
+
+    // Pending count must be 3 (offline-new-1 create, rich-1 update, race-0 delete; offline-temp-2 cancelled)
+    assert_cmpint (oq.pending_count, CompareOperator.EQ, 3);
+
+    // Reconnect and flush!
+    bool flushed = yield oq.flush_source (active_source);
+    assert_true (flushed);
+    assert_cmpint (oq.pending_count, CompareOperator.EQ, 0);
+
+    var snap = yield control_post ("inspect");
+    var srv_items = snap.get_object_member ("calendars").get_object_member ("tasks").get_object_member ("items");
+
+    // Verify offline-new-1 uploaded and offline-temp-2 never touched server
+    assert_true (srv_items.has_member ("offline-new-1.ics"));
+    assert_true ("Created and edited offline" in srv_items.get_object_member ("offline-new-1.ics").get_string_member ("ics"));
+    assert_false (srv_items.has_member ("offline-temp-2.ics"));
+
+    // Verify 3-way merge result on rich-1: PC title + BOTH descriptions + merged labels (работа, пк, телефон; no срочно)
+    string merged_rich = srv_items.get_object_member ("rich-1.ics").get_string_member ("ics");
+    assert_true ("SUMMARY:PC Offline Title" in merged_rich);
+    assert_true ("Phone remote note" in merged_rich);
+    assert_true ("PC offline note" in merged_rich);
+    assert_true ("работа" in merged_rich);
+    assert_true ("пк" in merged_rich);
+    assert_true ("телефон" in merged_rich);
+    assert_false ("срочно" in merged_rich);
+    assert_true ("X-CUSTOM-CLIENT:tasks-org" in merged_rich);
+
+    // Verify race-0 was NOT deleted on server and was restored locally
+    assert_true (srv_items.has_member ("race-0.ics"));
+    var restored_r0 = Services.Store.instance ().get_item ("race-0");
+    assert_nonnull (restored_r0);
+    assert_cmpstr (restored_r0.content, CompareOperator.EQ, "Important phone edit");
+
+    // D) Permanent 403 marks stuck without blocking subsequent entries + skip_entry clears it
+    yield control_post ("set-mode", """{"force_403_files": ["race-1.ics"]}""");
+    var r1 = Services.Store.instance ().get_item ("race-1");
+    var r2 = Services.Store.instance ().get_item ("race-2");
+    assert_nonnull (r1);
+    assert_nonnull (r2);
+    r1.content = "Forbidden edit";
+    oq.enqueue_update (r1, r1.calendar_data, r1.etag, false);
+    r2.content = "Allowed edit after 403";
+    oq.enqueue_update (r2, r2.calendar_data, r2.etag, false);
+
+    yield oq.flush_source (active_source);
+    yield control_post ("set-mode", """{"force_403_files": []}""");
+
+    var snap403 = yield control_post ("inspect");
+    string r2_ics = snap403.get_object_member ("calendars").get_object_member ("tasks")
+                           .get_object_member ("items").get_object_member ("race-2.ics").get_string_member ("ics");
+    assert_true ("Allowed edit after 403" in r2_ics);
+
+    var remaining = oq.get_pending_entries ();
+    assert_cmpint (remaining.size, CompareOperator.EQ, 1);
+    assert_cmpstr (remaining[0].object_id, CompareOperator.EQ, "race-1");
+    assert_true (remaining[0].stuck_error != "");
+
+    oq.skip_entry (remaining[0].uuid);
+    assert_cmpint (oq.pending_count, CompareOperator.EQ, 0);
+}
+
 int main (string[] args) {
     Test.init (ref args);
 
@@ -487,6 +703,8 @@ int main (string[] args) {
     Test.add_func ("/caldav/sync_collection_and_etag_fallback", test_sync_collection_and_etag_fallback);
     Test.add_func ("/caldav/conflicts_complete_and_move_fallback", test_conflicts_complete_and_move_fallback);
     Test.add_func ("/caldav/fault_injection", test_fault_injection);
+    Test.add_func ("/caldav/server_quirks", test_server_quirks);
+    Test.add_func ("/caldav/offline_queue_and_3way_merge", test_offline_queue_and_3way_merge);
 
     return Test.run ();
 }

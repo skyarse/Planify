@@ -1624,14 +1624,16 @@ public class Layouts.ItemRow : Layouts.ItemBase {
 
         is_loading = false;
         checked_button.sensitive = true;
-        checked_button.active = false;
+        checked_button.active = old_checked;
         if (subitems != null) {
             subitems.sensitive = true;
         }
 
-        itemrow_box.remove_css_class ("complete");
-        content_label.remove_css_class ("dimmed");
-        content_label.remove_css_class ("line-through");
+        if (!old_checked) {
+            itemrow_box.remove_css_class ("complete");
+            content_label.remove_css_class ("dimmed");
+            content_label.remove_css_class ("line-through");
+        }
 
         if (response.error_code != 412) {
             Services.EventBus.get_default ().send_error_toast (response.error_code, response.error);

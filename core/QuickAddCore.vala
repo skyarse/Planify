@@ -866,19 +866,31 @@ public class Layouts.QuickAddCore : Adw.Bin {
                     }
                 });
             } else {
-                var caldav_client = Services.CalDAV.Core.get_default ().get_client (item.project.source);
                 var pending_reminders = reminder_button.reminders ();
                 foreach (var r in pending_reminders) {
                     r.item_id = item.id;
                     r.id = Util.get_default ().generate_id (r);
                     item.add_reminder_events (r);
                 }
+                var offline_q = Services.CalDAV.OfflineQueue.get_default ();
+                if (offline_q.is_offline) {
+                    is_loading = false;
+                    _add_item (item);
+                    offline_q.enqueue_create (item);
+                    return;
+                }
+                var caldav_client = Services.CalDAV.Core.get_default ().get_client (item.project.source);
                 caldav_client.add_item.begin (item, false, (obj, res) => {
                     HttpResponse response = caldav_client.add_item.end (res);
                     is_loading = false;
 
                     if (response.status) {
+                        offline_q.mark_online ();
                         _add_item (item);
+                    } else if (Services.CalDAV.OfflineQueue.is_network_error (response.error_code, response.error)) {
+                        offline_q.mark_offline ();
+                        _add_item (item);
+                        offline_q.enqueue_create (item);
                     } else {
                         error (response);
                     }

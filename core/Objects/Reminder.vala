@@ -40,13 +40,15 @@ public class Objects.Reminder : Objects.BaseObject {
         }
     }
 
-    GLib.DateTime _datetime;
-    public GLib.DateTime datetime {
+    GLib.DateTime? _datetime;
+    public GLib.DateTime? datetime {
         get {
             if (reminder_type == ReminderType.ABSOLUTE) {
                 _datetime = due.datetime;
-            } else {
+            } else if (item != null && item.due != null && item.due.datetime != null) {
                 _datetime = item.due.datetime.add_minutes (mm_offset * -1);
+            } else {
+                _datetime = null;
             }
 
             return _datetime;

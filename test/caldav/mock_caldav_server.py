@@ -31,6 +31,9 @@ class CalDAVState:
             "put_delay_ms": 0,
             "sync_delay_ms": 0,
             "move_405": False,
+            "weak_etags": False,
+            "redirect_307": False,
+            "force_403_files": [],
         }
         self.stats = {
             "calendar_propfind_depth1": 0,
@@ -210,6 +213,21 @@ def make_handler(expected_user: str, expected_pass: str):
             if self.command != "HEAD" and data:
                 self.wfile.write(data)
 
+        def _wire_etag(self, strong_etag: str) -> str:
+            with STATE.lock:
+                weak = STATE.modes["weak_etags"]
+            return f"W/{strong_etag}" if weak else strong_etag
+
+        def _normalize_path_or_redirect(self, raw_path: str) -> str | None:
+            with STATE.lock:
+                do_redir = STATE.modes["redirect_307"]
+            if do_redir and raw_path.startswith("/dav/"):
+                self._send(307, "", headers={"Location": "/dav2" + raw_path[4:]})
+                return None
+            if raw_path.startswith("/dav2/"):
+                return "/dav" + raw_path[5:]
+            return raw_path
+
         def _check_auth_and_faults(self) -> bool:
             with STATE.lock:
                 force_401 = STATE.modes["force_401"]
@@ -284,11 +302,14 @@ def make_handler(expected_user: str, expected_pass: str):
             self._send(404, "Unknown control endpoint")
 
         def do_GET(self):
-            path = urlparse(self.path).path
-            if path == "/.well-known/caldav":
+            raw_path = urlparse(self.path).path
+            if raw_path == "/.well-known/caldav":
                 self._send(301, "", headers={"Location": "/dav/"})
                 return
             if not self._check_auth_and_faults():
+                return
+            path = self._normalize_path_or_redirect(raw_path)
+            if path is None:
                 return
 
             parts = [p for p in path.split("/") if p]
@@ -302,14 +323,16 @@ def make_handler(expected_user: str, expected_pass: str):
                 if item is None:
                     self._send(404, "Not Found")
                     return
-                self._send(200, item["ics"], "text/calendar; charset=utf-8", {"ETag": item["etag"]})
+                self._send(200, item["ics"], "text/calendar; charset=utf-8", {"ETag": self._wire_etag(item["etag"])})
                 return
 
             self._send(404, "Not Found")
 
         def do_HEAD(self):
-            path = urlparse(self.path).path
             if not self._check_auth_and_faults():
+                return
+            path = self._normalize_path_or_redirect(urlparse(self.path).path)
+            if path is None:
                 return
             parts = [p for p in path.split("/") if p]
             if len(parts) == 5 and parts[0] == "dav" and parts[1] == "calendars":
@@ -320,7 +343,7 @@ def make_handler(expected_user: str, expected_pass: str):
                 if item is None:
                     self._send(404, "")
                     return
-                self._send(200, "", "text/calendar; charset=utf-8", {"ETag": item["etag"]})
+                self._send(200, "", "text/calendar; charset=utf-8", {"ETag": self._wire_etag(item["etag"])})
                 return
             self._send(404, "")
 
@@ -328,7 +351,9 @@ def make_handler(expected_user: str, expected_pass: str):
             self._read_body()
             if not self._check_auth_and_faults():
                 return
-            path = urlparse(self.path).path
+            path = self._normalize_path_or_redirect(urlparse(self.path).path)
+            if path is None:
+                return
             depth = self.headers.get("Depth", "0")
 
             if path in ("/dav", "/dav/"):
@@ -423,7 +448,9 @@ def make_handler(expected_user: str, expected_pass: str):
             body = self._read_body()
             if not self._check_auth_and_faults():
                 return
-            path = urlparse(self.path).path
+            path = self._normalize_path_or_redirect(urlparse(self.path).path)
+            if path is None:
+                return
             parts = [p for p in path.split("/") if p]
             if len(parts) != 4 or parts[0] != "dav" or parts[1] != "calendars":
                 self._send(404, "Not Found")
@@ -454,10 +481,11 @@ def make_handler(expected_user: str, expected_pass: str):
                     for fn in cal["order"]:
                         it = cal["items"][fn]
                         if it["seq"] > since_seq:
+                            wire = f"W/{it['etag']}" if STATE.modes["weak_etags"] else it["etag"]
                             responses.append(
                                 f"<d:response><d:href>/dav/calendars/testuser/{slug}/{fn}</d:href>"
                                 "<d:propstat><d:prop>"
-                                f"<d:getetag>{escape(it['etag'])}</d:getetag>"
+                                f"<d:getetag>{escape(wire)}</d:getetag>"
                                 "<d:getcontenttype>text/calendar; component=vtodo</d:getcontenttype>"
                                 "</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"
                             )
@@ -489,11 +517,12 @@ def make_handler(expected_user: str, expected_pass: str):
                 responses = []
                 for fn in cal["order"]:
                     it = cal["items"][fn]
+                    wire = f"W/{it['etag']}" if STATE.modes["weak_etags"] else it["etag"]
                     data_tag = f"<cal:calendar-data>{escape(it['ics'])}</cal:calendar-data>" if include_data else ""
                     responses.append(
                         f"<d:response><d:href>/dav/calendars/testuser/{slug}/{fn}</d:href>"
                         "<d:propstat><d:prop>"
-                        f"<d:getetag>{escape(it['etag'])}</d:getetag>"
+                        f"<d:getetag>{escape(wire)}</d:getetag>"
                         f"{data_tag}"
                         "</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"
                     )
@@ -509,7 +538,9 @@ def make_handler(expected_user: str, expected_pass: str):
             body = self._read_body()
             if not self._check_auth_and_faults():
                 return
-            path = urlparse(self.path).path
+            path = self._normalize_path_or_redirect(urlparse(self.path).path)
+            if path is None:
+                return
             parts = [p for p in path.split("/") if p]
             if len(parts) != 5 or parts[0] != "dav" or parts[1] != "calendars":
                 self._send(404, "Not Found")
@@ -517,6 +548,9 @@ def make_handler(expected_user: str, expected_pass: str):
             slug, filename = parts[3], parts[4]
 
             with STATE.lock:
+                if filename in STATE.modes["force_403_files"]:
+                    self._send(403, "Forbidden")
+                    return
                 delay_ms = STATE.modes["put_delay_ms"]
             if delay_ms > 0:
                 time.sleep(delay_ms / 1000.0)
@@ -535,22 +569,34 @@ def make_handler(expected_user: str, expected_pass: str):
                 new_etag = STATE.put_item_unlocked(slug, filename, body)
                 put_status = STATE.modes["put_status"] if existed else 201
                 omit_etag = STATE.modes["omit_put_etag"]
+                wire_etag = f"W/{new_etag}" if STATE.modes["weak_etags"] else new_etag
 
-            headers = {} if omit_etag else {"ETag": new_etag}
+            headers = {} if omit_etag else {"ETag": wire_etag}
             self._send(put_status, "", "", headers)
 
         def do_DELETE(self):
             if not self._check_auth_and_faults():
                 return
-            path = urlparse(self.path).path
+            path = self._normalize_path_or_redirect(urlparse(self.path).path)
+            if path is None:
+                return
             parts = [p for p in path.split("/") if p]
             if len(parts) == 5 and parts[0] == "dav" and parts[1] == "calendars":
                 slug, filename = parts[3], parts[4]
                 with STATE.lock:
                     cal = STATE.calendars.get(slug)
-                    if cal is None or not STATE.delete_item_unlocked(slug, filename):
+                    if cal is None:
                         self._send(404, "Not Found")
                         return
+                    existing = cal["items"].get(filename)
+                    if existing is None:
+                        self._send(404, "Not Found")
+                        return
+                    if_match = self.headers.get("If-Match")
+                    if if_match and if_match.strip() != existing["etag"]:
+                        self._send(412, "Precondition Failed")
+                        return
+                    STATE.delete_item_unlocked(slug, filename)
                 self._send(204, "", "")
                 return
             self._send(404, "Not Found")

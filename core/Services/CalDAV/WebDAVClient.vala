@@ -22,13 +22,16 @@
 public class Services.CalDAV.WebDAVResult : GLib.Object {
     public string body { get; construct; }
     public string? etag { get; construct; }
+    public string? last_modified { get; construct; }
 
-    public WebDAVResult (string body, string? etag) {
-        Object (body: body, etag: etag);
+    public WebDAVResult (string body, string? etag, string? last_modified = null) {
+        Object (body: body, etag: etag, last_modified: last_modified);
     }
 }
 
 public class Services.CalDAV.WebDAVClient : GLib.Object {
+
+    private const int MAX_REDIRECTS = 5;
 
     protected Soup.Session session;
 
@@ -37,6 +40,45 @@ public class Services.CalDAV.WebDAVClient : GLib.Object {
     protected string base_url;
     protected bool ignore_ssl;
     public string? last_response_etag { get; private set; default = null; }
+
+    public static string normalize_etag (string? etag) {
+        if (etag == null) {
+            return "";
+        }
+        string s = etag.strip ();
+        if (s.has_prefix ("W/") || s.has_prefix ("w/")) {
+            s = s.substring (2).strip ();
+        }
+        return s;
+    }
+
+    public static string canonicalize_url (string? url, bool strip_trailing_slash = false) {
+        if (url == null || url == "") {
+            return "";
+        }
+        try {
+            var uri = GLib.Uri.parse (url, GLib.UriFlags.NONE);
+            string scheme = (uri.get_scheme () ?? "").down ();
+            string host = (uri.get_host () ?? "").down ();
+            int port = uri.get_port ();
+            string raw_path = uri.get_path () ?? "";
+            string path = GLib.Uri.unescape_string (raw_path) ?? raw_path;
+            if (strip_trailing_slash && path.length > 1 && path.has_suffix ("/")) {
+                path = path.substring (0, path.length - 1);
+            }
+            bool default_port = (scheme == "http" && port == 80) || (scheme == "https" && port == 443);
+            if (port > 0 && !default_port) {
+                return "%s://%s:%d%s".printf (scheme, host, port, path);
+            }
+            return "%s://%s%s".printf (scheme, host, path);
+        } catch (Error e) {
+            string s = url.strip ();
+            if (strip_trailing_slash && s.length > 1 && s.has_suffix ("/")) {
+                s = s.substring (0, s.length - 1);
+            }
+            return s;
+        }
+    }
 
 
     public WebDAVClient (Soup.Session session, string base_url, string username, string password, bool ignore_ssl = false) {
@@ -84,103 +126,133 @@ public class Services.CalDAV.WebDAVClient : GLib.Object {
         if (abs_url == null)
             throw new GLib.IOError.FAILED ("Invalid URL: %s".printf (url));
 
-        Services.LogService.get_default ().debug ("WebDAV", "%s %s".printf (method, abs_url));
+        for (int redirect_count = 0; redirect_count <= MAX_REDIRECTS; redirect_count++) {
+            Services.LogService.get_default ().debug ("WebDAV", "%s %s".printf (method, abs_url));
 
-        var msg = new Soup.Message (method, abs_url);
-        if (msg == null)
-            throw new GLib.IOError.FAILED ("Invalid URL: %s".printf (abs_url));
-        msg.request_headers.append ("User-Agent", Constants.SOUP_USER_AGENT);
+            var msg = new Soup.Message (method, abs_url);
+            if (msg == null)
+                throw new GLib.IOError.FAILED ("Invalid URL: %s".printf (abs_url));
+            msg.request_headers.append ("User-Agent", Constants.SOUP_USER_AGENT);
+            // Handle 301/302/307/308 manually so WebDAV methods (PROPFIND/REPORT/PUT/DELETE)
+            // keep their HTTP verb, request body, and HTTPS scheme across reverse-proxy redirects.
+            msg.set_flags (Soup.MessageFlags.NO_REDIRECT);
 
-        ulong auth_id = msg.authenticate.connect ((auth, retrying) => {
-            if (retrying) {
-                Services.LogService.get_default ().error ("WebDAV", "Authentication failed, not retrying");
+            ulong auth_id = msg.authenticate.connect ((auth, retrying) => {
+                if (retrying) {
+                    Services.LogService.get_default ().error ("WebDAV", "Authentication failed, not retrying");
+                    return false;
+                }
+
+                if (auth.scheme_name == "Digest" || auth.scheme_name == "Basic") {
+                    auth.authenticate (this.username, this.password);
+                    return true;
+                }
+                Services.LogService.get_default ().warn ("WebDAV", "Unsupported auth schema: %s".printf (auth.scheme_name));
                 return false;
+            });
+
+            // After authentication, the body of the message needs to be set again when the message is resent.
+            // https://gitlab.gnome.org/GNOME/libsoup/-/issues/358
+            ulong restarted_id = msg.restarted.connect (() => {
+                if (body != null) {
+                    msg.set_request_body_from_bytes (content_type, new GLib.Bytes (body.data));
+                }
+            });
+
+            ulong cert_id = 0;
+            if (ignore_ssl) {
+                cert_id = msg.accept_certificate.connect (() => {
+                    return true;
+                });
             }
 
-            if (auth.scheme_name == "Digest" || auth.scheme_name == "Basic") {
-                auth.authenticate (this.username, this.password);
-                return true;
+            if (depth != null) {
+                msg.request_headers.replace ("Depth", depth);
             }
-            Services.LogService.get_default ().warn ("WebDAV", "Unsupported auth schema: %s".printf (auth.scheme_name));
-            return false;
-        });
 
-        // After authentication, the body of the message needs to be set again when the message is resent.
-        // https://gitlab.gnome.org/GNOME/libsoup/-/issues/358
-        ulong restarted_id = msg.restarted.connect (() => {
+            if (extra_headers != null) {
+                foreach (var key in extra_headers.get_keys ())
+                    msg.request_headers.replace (key, extra_headers.lookup (key));
+            }
+
             if (body != null) {
                 msg.set_request_body_from_bytes (content_type, new GLib.Bytes (body.data));
             }
-        });
 
-        ulong cert_id = 0;
-        if (ignore_ssl) {
-            cert_id = msg.accept_certificate.connect (() => {
-                return true;
-            });
-        }
-
-        if (depth != null) {
-            msg.request_headers.replace ("Depth", depth);
-        }
-
-        if (extra_headers != null) {
-            foreach (var key in extra_headers.get_keys ())
-                msg.request_headers.replace (key, extra_headers.lookup (key));
-        }
-
-        if (body != null) {
-            msg.set_request_body_from_bytes (content_type, new GLib.Bytes (body.data));
-        }
-
-        GLib.Bytes? response = null;
-        try {
-            response = yield session.send_and_read_async (msg, Priority.DEFAULT, cancellable);
-        } catch (Error e) {
-            if (e is GLib.IOError.CANCELLED) {
-                Services.LogService.get_default ().info ("WebDAV", "Request cancelled");
-                throw e;
+            GLib.Bytes? response = null;
+            try {
+                response = yield session.send_and_read_async (msg, Priority.DEFAULT, cancellable);
+            } catch (Error e) {
+                if (e is GLib.IOError.CANCELLED) {
+                    Services.LogService.get_default ().info ("WebDAV", "Request cancelled");
+                    throw e;
+                }
+                throw new GLib.IOError.FAILED ("Request failed: %s".printf (e.message));
+            } finally {
+                // Disconnect signal closures unconditionally to break the msg <-> restarted cycle.
+                if (auth_id != 0) {
+                    msg.disconnect (auth_id);
+                }
+                if (restarted_id != 0) {
+                    msg.disconnect (restarted_id);
+                }
+                if (cert_id != 0) {
+                    msg.disconnect (cert_id);
+                }
             }
-            throw new GLib.IOError.FAILED ("Request failed: %s".printf (e.message));
-        } finally {
-            // Disconnect signal closures unconditionally to break the msg <-> restarted cycle.
-            if (auth_id != 0) {
-                msg.disconnect (auth_id);
+
+            if ((msg.status_code == 301 || msg.status_code == 302 || msg.status_code == 307 || msg.status_code == 308) &&
+                redirect_count < MAX_REDIRECTS) {
+                string? location = msg.response_headers.get_one ("Location");
+                if (location != null && location.strip () != "") {
+                    string? next_url = null;
+                    try {
+                        next_url = GLib.Uri.resolve_relative (abs_url, location.strip (), GLib.UriFlags.NONE);
+                    } catch (Error e) {
+                        next_url = null;
+                    }
+                    if (next_url != null) {
+                        var old_scheme = GLib.Uri.parse_scheme (abs_url);
+                        var new_scheme = GLib.Uri.parse_scheme (next_url);
+                        if (old_scheme == "https" && new_scheme == "http" && next_url.has_prefix ("http://")) {
+                            next_url = "https" + next_url.substring (4);
+                        }
+                        abs_url = next_url;
+                        continue;
+                    }
+                }
             }
-            if (restarted_id != 0) {
-                msg.disconnect (restarted_id);
+
+            bool ok = false;
+            foreach (var code in expected_statuses) {
+                if (msg.status_code == code) {
+                    ok = true;
+                    break;
+                }
             }
-            if (cert_id != 0) {
-                msg.disconnect (cert_id);
+
+            if (!ok) {
+                var err_data = response != null ? response.get_data () : new uint8[0];
+                err_data += '\0';
+                var response_text = (string) err_data;
+                Services.LogService.get_default ().error ("WebDAV", "%s %s failed: HTTP %u %s".printf (method, abs_url, msg.status_code, msg.reason_phrase ?? ""));
+                throw new GLib.IOError.FAILED (
+                    "%s %s failed: HTTP %u %s\n%s".printf (
+                        method, abs_url, msg.status_code, msg.reason_phrase ?? "", response_text ?? "")
+                );
             }
+
+            var response_data = response != null ? response.get_data () : new uint8[0];
+            response_data += '\0';
+
+            string? etag = msg.response_headers.get_one ("ETag");
+            string? last_mod = msg.response_headers.get_one ("Last-Modified");
+            last_response_etag = etag;
+
+            return new WebDAVResult ((string) response_data, etag, last_mod);
         }
 
-        bool ok = false;
-        foreach (var code in expected_statuses) {
-            if (msg.status_code == code) {
-                ok = true;
-                break;
-            }
-        }
-
-        if (!ok) {
-            var err_data = response != null ? response.get_data () : new uint8[0];
-            err_data += '\0';
-            var response_text = (string) err_data;
-            Services.LogService.get_default ().error ("WebDAV", "%s %s failed: HTTP %u %s".printf (method, abs_url, msg.status_code, msg.reason_phrase ?? ""));
-            throw new GLib.IOError.FAILED (
-                "%s %s failed: HTTP %u %s\n%s".printf (
-                    method, abs_url, msg.status_code, msg.reason_phrase ?? "", response_text ?? "")
-            );
-        }
-
-        var response_data = response != null ? response.get_data () : new uint8[0];
-        response_data += '\0';
-
-        string? etag = msg.response_headers.get_one ("ETag");
-        last_response_etag = etag;
-
-        return new WebDAVResult ((string) response_data, etag);
+        throw new GLib.IOError.FAILED ("Too many redirects for %s %s".printf (method, url));
     }
 
 }

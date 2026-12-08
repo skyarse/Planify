@@ -821,3 +821,15 @@ checkbutton.theme-selector radio:checked {
 .suggestion-chip:hover {
     background-color: mix(@item_border_color, @popover_bg_color, 0.4);
 }
+
+.offline-pill > button {
+    padding: 2px 10px;
+    min-height: 24px;
+    border-radius: 999px;
+    background-color: alpha(@warning_color, 0.16);
+    color: @warning_color;
+}
+
+.offline-pill > button:hover {
+    background-color: alpha(@warning_color, 0.25);
+}

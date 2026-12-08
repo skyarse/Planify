@@ -4843,3 +4843,51 @@ msgstr "Лёгкий планировщик задач для Linux — форк
 
 msgid "Upstream Planify"
 msgstr "Оригинальный Planify"
+
+msgid "Offline"
+msgstr "Офлайн"
+
+msgid "Offline · %d"
+msgstr "Офлайн · %d"
+
+msgid "Offline mode"
+msgstr "Офлайн-режим"
+
+msgid "Changes are saved locally and will sync automatically when the server is reachable."
+msgstr "Изменения сохранены локально и синхронизируются автоматически, когда сервер снова станет доступен."
+
+msgid "Retry now"
+msgstr "Повторить сейчас"
+
+msgid "Syncing · %d"
+msgstr "Синхронизация · %d"
+
+msgid "Syncing pending changes…"
+msgstr "Отправка накопленных изменений…"
+
+msgid "Pending · %d"
+msgstr "В очереди · %d"
+
+msgid "Pending changes"
+msgstr "Изменения в очереди"
+
+msgid "Created"
+msgstr "Создана"
+
+msgid "Updated"
+msgstr "Изменена"
+
+msgid "Moved"
+msgstr "Перенесена"
+
+msgid "Skip"
+msgstr "Убрать"
+
+msgid "Task \"%s\" was edited on another device and restored"
+msgstr "Задача «%s» была изменена на другом устройстве и восстановлена"
+
+msgid "Failed to update task on CalDAV server"
+msgstr "Не удалось обновить задачу на сервере CalDAV"
+
+msgid "Failed to complete task on CalDAV server"
+msgstr "Не удалось завершить задачу на сервере CalDAV"
