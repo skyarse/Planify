@@ -1064,8 +1064,9 @@ public class Objects.Item : Objects.BaseObject {
     private Objects.Reminder ? get_reminder (Objects.Reminder reminder) {
         Objects.Reminder ? return_value = null;
         lock (_reminders) {
-            foreach (var _reminder in _reminders) {
-                if (reminder.datetime.compare (_reminder.datetime) == 0) {
+            foreach (var _reminder in reminders) {
+                if (reminder.datetime != null && _reminder.datetime != null &&
+                    reminder.datetime.compare (_reminder.datetime) == 0) {
                     return_value = _reminder;
                     break;
                 }
@@ -1075,7 +1076,7 @@ public class Objects.Item : Objects.BaseObject {
     }
 
     private void _add_reminder (Objects.Reminder reminder) {
-        _reminders.add (reminder);
+        reminders.add (reminder);
     }
 
     public Objects.Attachment ? add_attachment_if_not_exists (Objects.Attachment attachment) {
@@ -1094,7 +1095,7 @@ public class Objects.Item : Objects.BaseObject {
     private Objects.Attachment ? get_attachment (Objects.Attachment attachment) {
         Objects.Attachment ? return_value = null;
         lock (_attachments) {
-            foreach (var _attachment in _attachments) {
+            foreach (var _attachment in attachments) {
                 if (_attachment.file_path == attachment.file_path) {
                     return_value = _attachment;
                     break;
@@ -1106,7 +1107,7 @@ public class Objects.Item : Objects.BaseObject {
     }
 
     private void add_attachment (Objects.Attachment attachment) {
-        _attachments.add (attachment);
+        attachments.add (attachment);
     }
 
     // Labels
