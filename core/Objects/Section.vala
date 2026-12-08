@@ -31,7 +31,7 @@ public class Objects.Section : Objects.BaseObject {
     public bool hidded { get; set; default = false; }
     public string extra_data { get; set; default = ""; }
 
-    public static string CALDAV_PREFIX = "List : ";
+    public const string CALDAV_PREFIX = "List : ";
 
     string _ical_url = "";
     public string ical_url {
@@ -534,10 +534,7 @@ public class Objects.Section : Objects.BaseObject {
         extra_data = Util.generate_extra_data (_ical_url, "", ical.as_ical_string ());
     }
 
-    public static bool is_vtodo_section (string summary) {
-        if (CALDAV_PREFIX == null) {
-            return false;
-        }
+    public static bool is_vtodo_section (string? summary) {
         return summary != null && summary.has_prefix (CALDAV_PREFIX);
     }
 
