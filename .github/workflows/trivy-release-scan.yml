@@ -1,0 +1,69 @@
+name: Trivy Release Scan
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to scan (defaults to latest release)'
+        required: false
+        type: string
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/trivy-release-scan.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install package extraction tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends flatpak ostree
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+      - name: Download release and run Trivy scan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="$INPUT_TAG"
+          if [[ -z "$tag" ]]; then
+            tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq '.tagName')
+          fi
+          echo "Scanning release: $tag"
+
+          work="$RUNNER_TEMP/release-scan"
+          mkdir -p "$work/repo" "$work/assets"
+
+          gh api "repos/$GITHUB_REPOSITORY/tarball/$tag" > "$work/source.tar.gz"
+          tar -xzf "$work/source.tar.gz" --strip-components=1 -C "$work/repo"
+
+          gh release download "$tag" \
+            --repo "$GITHUB_REPOSITORY" \
+            --dir "$work/assets" \
+            --pattern '*.AppImage' \
+            --pattern '*.flatpak'
+
+          appimage=$(find "$work/assets" -maxdepth 1 -name '*.AppImage' | head -n 1)
+          flatpak=$(find "$work/assets" -maxdepth 1 -name '*.flatpak' | head -n 1)
+          test -n "$appimage"
+          test -n "$flatpak"
+
+          bash .github/trivy-scan.sh \
+            --title "Trivy release scan (${tag})" \
+            --repo "$work/repo" \
+            --appimage "$appimage" \
+            --flatpak "$flatpak"
