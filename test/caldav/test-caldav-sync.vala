@@ -737,15 +737,24 @@ void test_subtask_cache_invalidation () {
 }
 
 void test_project_emoji_and_description_sync () {
-    run_async (() => test_project_emoji_and_description_sync_async ());
+    var loop = new MainLoop ();
+    test_project_emoji_and_description_sync_async.begin ((obj, res) => {
+        try {
+            test_project_emoji_and_description_sync_async.end (res);
+        } catch (Error e) {
+            error ("Project emoji & description sync test failed: %s", e.message);
+        }
+        loop.quit ();
+    });
+    loop.run ();
 }
 
 async void test_project_emoji_and_description_sync_async () throws GLib.Error {
-    yield setup_fresh_source ();
+    assert_nonnull (active_source);
+    assert_nonnull (tasks_project);
 
     var client = Services.CalDAV.Core.get_default ().get_client (active_source);
-    var proj = Services.Store.instance ().get_project_via_url ("%s/dav/calendars/testuser/tasks/".printf (mock_base_url));
-    assert_nonnull (proj);
+    var proj = tasks_project;
 
     // 1. Bare emoji with empty description -> server stores only "🎬"
     proj.icon_style = ProjectIconStyle.EMOJI;
