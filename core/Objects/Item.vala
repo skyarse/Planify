@@ -1698,16 +1698,8 @@ public class Objects.Item : Objects.BaseObject {
             if (dt == null) continue;
             var utc = dt.to_utc ();
 
-            #if IS_LIBICAL4
-            var trigger_time = new ICal.Time.from_timet_with_zone ((time_t) utc.to_unix (), false, ICal.Timezone.get_utc_timezone ());
-            #else
-            var trigger_time = new ICal.Time.from_timet_with_zone ((time_t) utc.to_unix (), 0, ICal.Timezone.get_utc_timezone ());
-            #endif
-
-            var trigger = new ICal.Trigger ();
-            trigger.set_time (trigger_time);
-            var trigger_prop = new ICal.Property.trigger (trigger);
-            trigger_prop.add_parameter (new ICal.Parameter.value (ICal.ParameterValue.DATETIME));
+            var trigger_prop = new ICal.Property.from_string ("TRIGGER;VALUE=DATE-TIME:%s".printf (utc.format ("%Y%m%dT%H%M%SZ")));
+            if (trigger_prop == null) continue;
 
             var valarm = new ICal.Component.valarm ();
             valarm.add_property (trigger_prop);
