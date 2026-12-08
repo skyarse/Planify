@@ -574,7 +574,9 @@ public class Services.Store : GLib.Object {
         if (Services.Database.get_default ().insert_section (section)) {
             sections.add (section);
             _sections_by_id[section.id] = section;
-            section.project.section_added (section);
+            if (section.project != null) {
+                section.project.section_added (section);
+            }
         }
     }
 
@@ -716,14 +718,12 @@ public class Services.Store : GLib.Object {
             item_added (item, insert);
 
             if (insert) {
-                if (item.parent_id != "") {
+                if (item.parent_id != "" && item.parent != null) {
                     item.parent.item_added (item);
-                } else {
-                    if (item.section_id == "") {
-                        item.project.item_added (item);
-                    } else {
-                        item.section.item_added (item);
-                    }
+                } else if (item.section_id != "" && item.section != null) {
+                    item.section.item_added (item);
+                } else if (item.project != null) {
+                    item.project.item_added (item);
                 }
             }
 
