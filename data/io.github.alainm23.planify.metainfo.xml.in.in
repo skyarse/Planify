@@ -28,6 +28,11 @@
   <url type="vcs-browser">https://github.com/skyarse/Planlet</url>
   <launchable type="desktop-id">@appid@.desktop</launchable>
   <releases>
+    <release version="4.20.11" date="2026-12-08" urgency="medium">
+      <description translate="no">
+        <p>Added persistent CalDAV offline write queue with 3-way field-level conflict merge, compact header offline indicator, relative VALARM reminders, server quirk fixes (weak ETags, URL canonicalization, WebDAV redirects), UI rollback on server errors, and core CalDAV sync reliability fixes.</p>
+      </description>
+    </release>
     <release version="4.20.10" date="2026-12-08" urgency="medium">
       <description translate="no">
         <p>Removed GNOME desktop integrations (Shell Search Provider, GNOME ScreenSaver, Evolution/GOA), fixed notification/backup/database crashes, UTF-8 handling in Quick Add, Preferences scrolling and layout alignment, and signal/timer leaks.</p>
