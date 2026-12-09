@@ -28,6 +28,11 @@
   <url type="vcs-browser">https://github.com/skyarse/Planlet</url>
   <launchable type="desktop-id">@appid@.desktop</launchable>
   <releases>
+    <release version="4.20.14" date="2026-12-09" urgency="medium">
+      <description translate="no">
+        <p>Added Russian natural-language date parsing with automatic text stripping and capitalization in Quick Add, removed Todoist and legacy Planify leftovers, fixed lazy Store cache duplication on insert, and expanded core and SQLite test coverage.</p>
+      </description>
+    </release>
     <release version="4.20.13" date="2026-12-09" urgency="medium">
       <description translate="no">
         <p>Added CalDAV synchronization for project emojis and descriptions via standard calendar-description properties, plus null-safety fixes in JsonUtils.</p>
