@@ -26,6 +26,35 @@ public class Objects.Attachment : GLib.Object {
     public string file_name { get; set; default = ""; }
     public string file_size { get; set; default = ""; }
     public string file_path { get; set; default = ""; }
+    public string archive_path { get; set; default = ""; }
+
+    public Attachment () {
+    }
+
+    public Attachment.from_import_json (Json.Node node) {
+        var obj = node.get_object ();
+        if (obj.has_member ("id") && !obj.get_null_member ("id")) {
+            id = obj.get_string_member ("id");
+        }
+        if (obj.has_member ("item_id") && !obj.get_null_member ("item_id")) {
+            item_id = obj.get_string_member ("item_id");
+        }
+        if (obj.has_member ("file_type") && !obj.get_null_member ("file_type")) {
+            file_type = obj.get_string_member ("file_type");
+        }
+        if (obj.has_member ("file_name") && !obj.get_null_member ("file_name")) {
+            file_name = obj.get_string_member ("file_name");
+        }
+        if (obj.has_member ("file_size") && !obj.get_null_member ("file_size")) {
+            file_size = obj.get_string_member ("file_size");
+        }
+        if (obj.has_member ("file_path") && !obj.get_null_member ("file_path")) {
+            file_path = obj.get_string_member ("file_path");
+        }
+        if (obj.has_member ("archive_path") && !obj.get_null_member ("archive_path")) {
+            archive_path = obj.get_string_member ("archive_path");
+        }
+    }
 
     public signal void deleted ();
 

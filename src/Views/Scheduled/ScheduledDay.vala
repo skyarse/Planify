@@ -137,9 +137,7 @@ public class Views.Scheduled.ScheduledDay : Views.Scheduled.ScheduledSection {
 
         drop_target.drop.connect ((val, x, y) => {
             header_content_wraper.remove_css_class ("drop-target");
-            var dialog = new Dialogs.QuickAdd ();
-            dialog.set_due (Utils.Datetime.get_date_only (date));
-            dialog.present (Planify._instance.main_window);
+            open_quick_add (date);
             return true;
         });
     }

@@ -430,5 +430,11 @@
             <summary>Maximum number of backups to keep</summary>
             <description>When greater than zero, older backups beyond this count are removed automatically after each new backup. Zero keeps all backups.</description>
         </key>
+
+        <key name="dated-pages-project-id" type="s">
+            <default>""</default>
+            <summary>Default project for dated pages</summary>
+            <description>Project ID where tasks created in Today, Tomorrow, and Scheduled views are saved by default. Empty falls back to Inbox.</description>
+        </key>
     </schema>
 </schemalist>

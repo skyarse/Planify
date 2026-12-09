@@ -1938,6 +1938,12 @@ msgstr "Источники задач для синхронизации. Пер�
 msgid "Inbox Page"
 msgstr "Страница Входящие"
 
+msgid "Dated Pages"
+msgstr "Страницы с датой"
+
+msgid "Same as Inbox"
+msgstr "Как во «Входящих»"
+
 #: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:227
 msgid "Detected Accounts"
 msgstr "Найденные учётные записи"
@@ -2049,14 +2055,36 @@ msgid "Inbox Project"
 msgstr "Проект «Входящие»"
 
 #: src/Dialogs/Preferences/Pages/Accounts/InboxPage.vala:37
+msgid "New tasks are saved to this project by default."
+msgstr "По умолчанию новые задачи сохраняются в этот проект."
+
 msgid ""
-"Your Inbox is where new tasks land by default. Based on David Allen's "
-"Getting Things Done methodology, it's your capture point for quick ideas and "
-"tasks that you'll organize later"
+"Tasks created in Today, Tomorrow, and Scheduled are saved to this project by "
+"default."
 msgstr ""
-"По умолчанию новые задачи попадают в папку «Входящие». Согласно методологии "
-"Дэвида Аллена «Как привести дела в порядок», это место для сбора быстрых "
-"идей и задач, которые вы упорядочите позже"
+"Задачи, созданные во вкладках «Сегодня», «Завтра» и «Предстоящее», по "
+"умолчанию сохраняются в этот проект."
+
+msgid "Create Full Backup (.zip)"
+msgstr "Создать полный бэкап (.zip)"
+
+msgid ""
+"Creates a ZIP archive containing your tasks, reminders, and attached files"
+msgstr ""
+"Создаёт ZIP-архив с задачами, напоминаниями и прикреплёнными файлами"
+
+#, c-format
+msgid "Full ZIP backup created (%d attached files included)."
+msgstr "Полный ZIP-бэкап создан (файлов вложений: %d)."
+
+msgid "Full ZIP backup was created successfully."
+msgstr "Полный ZIP-бэкап успешно создан."
+
+msgid "Failed to create full ZIP backup."
+msgstr "Не удалось создать полный ZIP-бэкап."
+
+msgid "Includes attached files"
+msgstr "Включает файлы вложений"
 
 #: src/Dialogs/Preferences/Pages/Accounts/NextcloudSetup.vala:52
 msgid "Connect to Nextcloud"

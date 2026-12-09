@@ -599,7 +599,6 @@ public class MainWindow : Adw.ApplicationWindow {
 
         if (Services.Store.instance ().is_database_empty ()) {
             Util.get_default ().create_inbox_project ();
-            Util.get_default ().create_tutorial_project ();
             Util.get_default ().create_default_labels ();
         }
 

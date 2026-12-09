@@ -22,6 +22,7 @@
 public class Dialogs.Preferences.Pages.Accounts : Dialogs.Preferences.Pages.BasePage {
     private Layouts.HeaderItem sources_group;
     private Gtk.Label inbox_page_name;
+    private Gtk.Label dated_pages_name;
 #if WITH_GOA
     private Adw.BottomSheet bottom_sheet;
     private Gtk.Revealer import_link_revealer;
@@ -97,10 +98,33 @@ public class Dialogs.Preferences.Pages.Accounts : Dialogs.Preferences.Pages.Base
         inbox_page_row.add_prefix (new Gtk.Image.from_icon_name ("mailbox-symbolic"));
         inbox_page_row.add_suffix (inbox_box);
 
+        dated_pages_name = new Gtk.Label (null) {
+            ellipsize = END,
+            max_width_chars = 24
+        };
+        dated_pages_name.add_css_class ("caption");
+        dated_pages_name.add_css_class ("dimmed");
+
+        var dated_pages_box = new Gtk.Box (HORIZONTAL, 6) {
+            halign = END,
+            valign = CENTER,
+            hexpand = true
+        };
+        dated_pages_box.append (dated_pages_name);
+        dated_pages_box.append (new Gtk.Image.from_icon_name ("go-next-symbolic"));
+
+        var dated_pages_row = new Adw.ActionRow () {
+            activatable = true,
+            title = _("Dated Pages")
+        };
+        dated_pages_row.add_prefix (new Gtk.Image.from_icon_name ("month-symbolic"));
+        dated_pages_row.add_suffix (dated_pages_box);
+
         var inbox_group = new Adw.PreferencesGroup () {
             margin_top = 12
         };
         inbox_group.add (inbox_page_row);
+        inbox_group.add (dated_pages_row);
 
         var content_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 3) {
             margin_start = 12,
@@ -159,6 +183,7 @@ public class Dialogs.Preferences.Pages.Accounts : Dialogs.Preferences.Pages.Base
         child = toolbar_view;
 #endif
         update_inbox_page_name ();
+        update_dated_pages_name ();
 
         Gee.HashMap<string, SourceRow> sources_hashmap = new Gee.HashMap<string, SourceRow> ();
         foreach (Objects.Source source in Services.Store.instance ().sources) {
@@ -189,12 +214,17 @@ public class Dialogs.Preferences.Pages.Accounts : Dialogs.Preferences.Pages.Base
             preferences_dialog.push_subpage (new Dialogs.Preferences.Pages.SourceView (preferences_dialog, source));
         })] = sources_group;
 
-        inbox_page_row.activated.connect (() => {
+        signal_map[inbox_page_row.activated.connect (() => {
             preferences_dialog.push_subpage (new Dialogs.Preferences.Pages.InboxPage (preferences_dialog));
-        });
+        })] = inbox_page_row;
+
+        signal_map[dated_pages_row.activated.connect (() => {
+            preferences_dialog.push_subpage (new Dialogs.Preferences.Pages.InboxPage.for_dated_pages (preferences_dialog));
+        })] = dated_pages_row;
         
         var inbox_settings = Services.Settings.get_default ().settings;
         signal_map[inbox_settings.changed["local-inbox-project-id"].connect (update_inbox_page_name)] = inbox_settings;
+        signal_map[inbox_settings.changed["dated-pages-project-id"].connect (update_dated_pages_name)] = inbox_settings;
 
         destroy.connect (() => {
             clean_up ();
@@ -392,6 +422,20 @@ public class Dialogs.Preferences.Pages.Accounts : Dialogs.Preferences.Pages.Base
         string label = "%s (%s)".printf (inbox_project.name, inbox_project.source.display_name);
         inbox_page_name.label = label;
         inbox_page_name.tooltip_text = label;
+    }
+
+    private void update_dated_pages_name () {
+        Objects.Project ? dated_project = Util.get_default ().get_configured_dated_pages_project ();
+        if (dated_project == null) {
+            string fallback_label = _("Same as Inbox");
+            dated_pages_name.label = fallback_label;
+            dated_pages_name.tooltip_text = fallback_label;
+            return;
+        }
+
+        string label = "%s (%s)".printf (dated_project.name, dated_project.source.display_name);
+        dated_pages_name.label = label;
+        dated_pages_name.tooltip_text = label;
     }
 
     public Gtk.Widget build_sync_page () {

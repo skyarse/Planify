@@ -149,6 +149,10 @@ public abstract class Views.Scheduled.ScheduledSection : Gtk.ListBoxRow {
 
     protected void open_quick_add (GLib.DateTime date) {
         var dialog = new Dialogs.QuickAdd ();
+        var dated_project = Util.get_default ().get_configured_dated_pages_project ();
+        if (dated_project != null) {
+            dialog.set_project (dated_project);
+        }
         dialog.set_due (Utils.Datetime.get_date_only (date));
         dialog.present (Planify._instance.main_window);
     }

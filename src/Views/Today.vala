@@ -791,6 +791,10 @@ public class Views.Today : Adw.Bin {
 
     public void prepare_new_item (string content = "") {
         var dialog = new Dialogs.QuickAdd ();
+        var dated_project = Util.get_default ().get_configured_dated_pages_project ();
+        if (dated_project != null) {
+            dialog.set_project (dated_project);
+        }
         dialog.update_content (content);
         dialog.set_due (Utils.Datetime.get_date_only (date));
         dialog.present (Planify._instance.main_window);
@@ -1028,6 +1032,10 @@ public class Views.Today : Adw.Bin {
         foreach (var row in Util.get_default ().get_children (completed_listbox)) {
             ((Layouts.ItemRow) row).clean_up ();
         }
+
+        items.clear ();
+        overdue_items.clear ();
+        completed_items.clear ();
 
         signal_map.disconnect_all ();
 

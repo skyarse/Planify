@@ -409,12 +409,19 @@ public class Views.Filter : Adw.Bin {
     }
 
     public void prepare_new_item (string content = "") {
-        var inbox_project = Services.Store.instance ().get_project (
-            Services.Settings.get_default ().settings.get_string ("local-inbox-project-id")
-        );
+        Objects.Project ? target_project = null;
+        if (filter is Objects.Filters.Tomorrow) {
+            target_project = Util.get_default ().get_dated_pages_project ();
+        } else {
+            target_project = Services.Store.instance ().get_project (
+                Services.Settings.get_default ().settings.get_string ("local-inbox-project-id")
+            );
+        }
 
         var dialog = new Dialogs.QuickAdd ();
-        dialog.set_project (inbox_project);
+        if (target_project != null) {
+            dialog.set_project (target_project);
+        }
         dialog.update_content (content);
 
         if (filter is Objects.Filters.Priority) {
@@ -1291,6 +1298,9 @@ public class Views.Filter : Adw.Bin {
         foreach (var row in Util.get_default ().get_children (listbox)) {
             ((Layouts.ItemRow) row).clean_up ();
         }
+
+        items.clear ();
+        items_list = null;
         
         signal_map.disconnect_all ();
 

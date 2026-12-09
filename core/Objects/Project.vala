@@ -260,48 +260,68 @@ public class Objects.Project : Objects.BaseObject {
     public signal void loading_changed (bool value);
     public signal void show_multi_select_change ();
 
+    private Utils.SignalMap store_signals = new Utils.SignalMap ();
+    private bool _store_signals_connected = false;
+
     construct {
-        Services.EventBus.get_default ().checked_toggled.connect ((item) => {
+        connect_store_signals ();
+    }
+
+    public void connect_store_signals () {
+        if (_store_signals_connected) {
+            return;
+        }
+        _store_signals_connected = true;
+
+        var bus = Services.EventBus.get_default ();
+        var store = Services.Store.instance ();
+
+        store_signals[bus.checked_toggled.connect ((item) => {
             if (item.project_id == id) {
                 count_update ();
             }
-        });
+        })] = bus;
 
-        Services.Store.instance ().item_deleted.connect ((item) => {
+        store_signals[store.item_deleted.connect ((item) => {
             if (item.project_id == id) {
                 count_update ();
             }
-        });
+        })] = store;
 
-        Services.Store.instance ().item_added.connect ((item) => {
+        store_signals[store.item_added.connect ((item) => {
             if (item.project_id == id) {
                 count_update ();
             }
-        });
+        })] = store;
 
-        Services.EventBus.get_default ().item_moved.connect ((item, old_project_id) => {
+        store_signals[bus.item_moved.connect ((item, old_project_id) => {
             if (item.project_id == id || old_project_id == id) {
                 count_update ();
             }
-        });
+        })] = bus;
 
-        Services.Store.instance ().section_moved.connect ((section, old_project_id) => {
+        store_signals[store.section_moved.connect ((section, old_project_id) => {
             if (section.project_id == id || old_project_id == id) {
                 count_update ();
             }
-        });
+        })] = store;
 
-        Services.Store.instance ().item_archived.connect ((item) => {
+        store_signals[store.item_archived.connect ((item) => {
             if (item.project_id == id) {
                 count_update ();
             }
-        });
+        })] = store;
 
-        Services.Store.instance ().item_unarchived.connect ((item) => {
+        store_signals[store.item_unarchived.connect ((item) => {
             if (item.project_id == id) {
                 count_update ();
             }
-        });
+        })] = store;
+    }
+
+    public void disconnect_store_signals () {
+        store_signals.disconnect_all ();
+        _store_signals_connected = false;
     }
 
     public Project.from_json (Json.Node node) {

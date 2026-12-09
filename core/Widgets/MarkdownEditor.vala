@@ -1404,6 +1404,10 @@ public class Widgets.MarkdownEditor : Adw.Bin {
         }
         signal_map.clear ();
 #if WITH_LIBSPELLING
+        if (text_view != null) {
+            text_view.extra_menu = null;
+            text_view.insert_action_group ("spelling", null);
+        }
         spelling_adapter = null;
 #endif
 

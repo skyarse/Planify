@@ -82,6 +82,40 @@ public class Objects.Reminder : Objects.BaseObject {
         }
     }
 
+    public Reminder.from_import_json (Json.Node node) {
+        var obj = node.get_object ();
+        if (obj.has_member ("id") && !obj.get_null_member ("id")) {
+            id = obj.get_string_member ("id");
+        }
+        if (obj.has_member ("notify_uid") && !obj.get_null_member ("notify_uid")) {
+            notify_uid = obj.get_int_member ("notify_uid");
+        }
+        if (obj.has_member ("item_id") && !obj.get_null_member ("item_id")) {
+            item_id = obj.get_string_member ("item_id");
+        }
+        if (obj.has_member ("service") && !obj.get_null_member ("service")) {
+            service = obj.get_string_member ("service");
+        }
+        if (obj.has_member ("type") && !obj.get_null_member ("type")) {
+            reminder_type = ReminderType.parse (obj.get_string_member ("type"));
+        }
+        if (obj.has_member ("due") && !obj.get_null_member ("due")) {
+            string due_raw = obj.get_string_member ("due");
+            if (due_raw != "") {
+                var due_obj = Utils.JsonUtils.get_object (due_raw);
+                if (due_obj != null) {
+                    due.update_from_json (due_obj);
+                }
+            }
+        }
+        if (obj.has_member ("mm_offset") && !obj.get_null_member ("mm_offset")) {
+            mm_offset = (int) obj.get_int_member ("mm_offset");
+        }
+        if (obj.has_member ("is_deleted") && !obj.get_null_member ("is_deleted")) {
+            is_deleted = (int) obj.get_int_member ("is_deleted");
+        }
+    }
+
     construct {
         deleted.connect (() => {
             Services.Store.instance ().reminder_deleted (this);
@@ -160,7 +194,7 @@ public class Objects.Reminder : Objects.BaseObject {
         new_reminder.service = service;
         new_reminder.due = due;
         new_reminder.mm_offset = mm_offset;
-        new_reminder.mm_offset = mm_offset;
+        new_reminder.reminder_type = reminder_type;
 
         return new_reminder;
     }

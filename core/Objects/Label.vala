@@ -65,55 +65,74 @@ public class Objects.Label : Objects.BaseObject {
 
     public signal void label_count_updated ();
 
+    private Utils.SignalMap store_signals = new Utils.SignalMap ();
+    private bool _store_signals_connected = false;
+
     construct {
-        Services.Store.instance ().item_added.connect ((item) => {
+        connect_store_signals ();
+    }
+
+    public void connect_store_signals () {
+        if (_store_signals_connected) {
+            return;
+        }
+        _store_signals_connected = true;
+
+        var store = Services.Store.instance ();
+
+        store_signals[store.item_added.connect ((item) => {
             if (item.get_label (id) != null) {
                 _label_count = update_label_count ();
                 label_count_updated ();
             }
-        });
+        })] = store;
 
-        Services.Store.instance ().item_deleted.connect ((item) => {
+        store_signals[store.item_deleted.connect ((item) => {
             if (item.get_label (id) != null) {
                 _label_count = update_label_count ();
                 label_count_updated ();
             }
-        });
+        })] = store;
 
-        Services.Store.instance ().item_updated.connect ((item) => {
+        store_signals[store.item_updated.connect ((item) => {
             if (item.get_label (id) != null) {
                 _label_count = update_label_count ();
                 label_count_updated ();
             }
-        });
+        })] = store;
 
-        Services.Store.instance ().item_label_added.connect ((label) => {
+        store_signals[store.item_label_added.connect ((label) => {
             if (label.id == id) {
                 _label_count = update_label_count ();
                 label_count_updated ();
             }
-        });
+        })] = store;
 
-        Services.Store.instance ().item_label_deleted.connect ((label) => {
+        store_signals[store.item_label_deleted.connect ((label) => {
             if (label.id == id) {
                 _label_count = update_label_count ();
                 label_count_updated ();
             }
-        });
+        })] = store;
 
-        Services.Store.instance ().item_archived.connect ((item) => {
+        store_signals[store.item_archived.connect ((item) => {
             if (item.has_label (id)) {
                 _label_count = update_label_count ();
                 label_count_updated ();
             }
-        });
+        })] = store;
 
-        Services.Store.instance ().item_unarchived.connect ((item) => {
+        store_signals[store.item_unarchived.connect ((item) => {
             if (item.has_label (id)) {
                 _label_count = update_label_count ();
                 label_count_updated ();
             }
-        });
+        })] = store;
+    }
+
+    public void disconnect_store_signals () {
+        store_signals.disconnect_all ();
+        _store_signals_connected = false;
     }
 
     private int update_label_count () {

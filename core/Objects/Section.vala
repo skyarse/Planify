@@ -112,13 +112,10 @@ public class Objects.Section : Objects.BaseObject {
     public signal void item_added (Objects.Item item);
     public signal void item_deleted (Objects.Item item);
 
-    construct {
-        Services.EventBus.get_default ().checked_toggled.connect ((item) => {
-            if (item.section_id == id) {
-                update_count ();
-            }
-        });
+    private Utils.SignalMap store_signals = new Utils.SignalMap ();
+    private bool _store_signals_connected = false;
 
+    construct {
         item_deleted.connect ((item) => {
             update_count ();
         });
@@ -127,29 +124,52 @@ public class Objects.Section : Objects.BaseObject {
             update_count ();
         });
 
-        Services.EventBus.get_default ().item_moved.connect ((item, old_project_id, old_section_id) => {
-            if (item.project_id == project_id) {
-                update_count ();
-            }
-        });
+        connect_store_signals ();
+    }
 
-        Services.Store.instance ().item_deleted.connect ((item) => {
-            if (item.project_id == project_id) {
-                update_count ();
-            }
-        });
+    public void connect_store_signals () {
+        if (_store_signals_connected) {
+            return;
+        }
+        _store_signals_connected = true;
 
-        Services.Store.instance ().item_added.connect ((item) => {
-            if (item.project_id == project_id) {
-                update_count ();
-            }
-        });
+        var bus = Services.EventBus.get_default ();
+        var store = Services.Store.instance ();
 
-        Services.Store.instance ().item_moved.connect ((item, old_project_id, old_section_id, old_parent_id) => {
+        store_signals[bus.checked_toggled.connect ((item) => {
+            if (item.section_id == id) {
+                update_count ();
+            }
+        })] = bus;
+
+        store_signals[bus.item_moved.connect ((item, old_project_id, old_section_id) => {
             if (item.project_id == project_id) {
                 update_count ();
             }
-        });
+        })] = bus;
+
+        store_signals[store.item_deleted.connect ((item) => {
+            if (item.project_id == project_id) {
+                update_count ();
+            }
+        })] = store;
+
+        store_signals[store.item_added.connect ((item) => {
+            if (item.project_id == project_id) {
+                update_count ();
+            }
+        })] = store;
+
+        store_signals[store.item_moved.connect ((item, old_project_id, old_section_id, old_parent_id) => {
+            if (item.project_id == project_id) {
+                update_count ();
+            }
+        })] = store;
+    }
+
+    public void disconnect_store_signals () {
+        store_signals.disconnect_all ();
+        _store_signals_connected = false;
     }
 
     public new void update_count () {

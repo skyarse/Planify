@@ -147,13 +147,6 @@ public class Dialogs.Preferences.PreferencesWindow : Adw.PreferencesDialog {
         backups_row.title = _("Backups");
         backups_row.subtitle = _("Manage automatic and manual backups");
 
-        var tutorial_row = new Adw.ActionRow ();
-        tutorial_row.activatable = true;
-        tutorial_row.add_prefix (generate_icon ("rescue-symbolic"));
-        tutorial_row.add_suffix (generate_icon ("go-next-symbolic"));
-        tutorial_row.title = _("Create Tutorial Project");
-        tutorial_row.subtitle = _("Learn the app step by step with a short tutorial project");
-
         var personalization_group = new Adw.PreferencesGroup ();
         personalization_group.add (home_page_row);
         personalization_group.add (general_row);
@@ -165,7 +158,6 @@ public class Dialogs.Preferences.PreferencesWindow : Adw.PreferencesDialog {
 #endif
         personalization_group.add (quick_add_row);
         personalization_group.add (backups_row);
-        personalization_group.add (tutorial_row);
 
         page.add (personalization_group);
 
@@ -203,11 +195,6 @@ public class Dialogs.Preferences.PreferencesWindow : Adw.PreferencesDialog {
         privacy_group.add (delete_row);
 
         page.add (privacy_group);
-
-        signal_map[tutorial_row.activated.connect (() => {
-            Util.get_default ().create_tutorial_project ();
-            add_toast (Util.get_default ().create_toast (_("A tutorial project has been created")));
-        })] = tutorial_row;
 
         signal_map[backups_row.activated.connect (() => {
             push_subpage (build_page ("backups-page"));
@@ -310,5 +297,9 @@ public class Dialogs.Preferences.PreferencesWindow : Adw.PreferencesDialog {
         }
 
         page_map.clear ();
+        Idle.add (() => {
+            Util.trim_memory ();
+            return GLib.Source.REMOVE;
+        });
     }
 }

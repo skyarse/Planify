@@ -742,119 +742,36 @@ public class Util : GLib.Object {
         return inbox_project;
     }
 
-    public void create_tutorial_project () {
-        Objects.Project project = new Objects.Project ();
-        project.id = Util.get_default ().generate_id (project);
-        project.source_id = SourceType.LOCAL.to_string ();
-        project.icon_style = ProjectIconStyle.EMOJI;
-        project.emoji = "🚀️";
-        project.name = _("Meet Planlet");
-        project.color = "blue";
-        project.show_completed = true;
-        project.description = _("This project shows you everything you need to know to hit the ground running. Don’t hesitate to play around with it – you can always recreate it from Preferences.");
+    public Objects.Project? get_configured_dated_pages_project () {
+        var settings = Services.Settings.get_default ().settings;
+        string dated_id = settings.get_string ("dated-pages-project-id");
+        if (dated_id == "") {
+            return null;
+        }
 
-        Services.Store.instance ().insert_project (project);
+        var project = Services.Store.instance ().get_project (dated_id);
+        if (project != null && !project.is_archived && !project.is_deleted) {
+            return project;
+        }
 
-        var item_01 = new Objects.Item ();
-        item_01.id = Util.get_default ().generate_id (item_01);
-        item_01.project_id = project.id;
-        item_01.content = _("Tap this task");
-        item_01.description = _("You're looking at a to-do! Complete it by tapping the checkbox on the left. ");
+        return null;
+    }
 
-        var item_02 = new Objects.Item ();
-        item_02.id = Util.get_default ().generate_id (item_02);
-        item_02.project_id = project.id;
-        item_02.content = _("Create a new task");
-        item_02.description = _("Now it's your turn! Tap the '+' button at the bottom of your project, enter a task description, and tap the 'Add Task' button.");
+    public Objects.Project? get_dated_pages_project () {
+        var configured = get_configured_dated_pages_project ();
+        if (configured != null) {
+            return configured;
+        }
 
-        var item_03 = new Objects.Item ();
-        item_03.id = Util.get_default ().generate_id (item_03);
-        item_03.project_id = project.id;
-        item_03.content = _("Plan this to-do for today or later");
-        item_03.description = _("Tap the calendar button at the bottom to decide when to complete this to-do.");
+        string inbox_id = Services.Settings.get_default ().settings.get_string ("local-inbox-project-id");
+        if (inbox_id != "") {
+            var inbox = Services.Store.instance ().get_project (inbox_id);
+            if (inbox != null && !inbox.is_archived && !inbox.is_deleted) {
+                return inbox;
+            }
+        }
 
-        var item_04 = new Objects.Item ();
-        item_04.id = Util.get_default ().generate_id (item_04);
-        item_04.project_id = project.id;
-        item_04.content = _("Reorder your to-dos");
-        item_04.description = _("To reorder your list, tap and hold a to-do, then drag it to where it should go.");
-
-        var item_05 = new Objects.Item ();
-        item_05.id = Util.get_default ().generate_id (item_05);
-        item_05.project_id = project.id;
-        item_05.content = _("Create a project");
-        item_05.description = _("Organize your to-dos better! Go to the left panel and click the '+' button in the 'On This Computer' section and add a project of your own.");
-
-        var item_06 = new Objects.Item ();
-        item_06.id = Util.get_default ().generate_id (item_06);
-        item_06.project_id = project.id;
-        item_06.content = _("You’re done!");
-        item_06.description = _("""That’s all you really need to know. Feel free to start adding your own projects and to-dos.
-You can come back to this project later to learn the advanced features below.
-We hope you’ll enjoy using Planify!""");
-
-        project.add_item_if_not_exists (item_01);
-        project.add_item_if_not_exists (item_02);
-        project.add_item_if_not_exists (item_03);
-        project.add_item_if_not_exists (item_04);
-        project.add_item_if_not_exists (item_05);
-        project.add_item_if_not_exists (item_06);
-
-        var section_01 = new Objects.Section ();
-        section_01.id = Util.get_default ().generate_id (section_01);
-        section_01.project_id = project.id;
-        section_01.name = _("Tune your setup");
-
-        project.add_section_if_not_exists (section_01);
-
-        var item_02_01 = new Objects.Item ();
-        item_02_01.id = Util.get_default ().generate_id (item_02_01);
-        item_02_01.project_id = project.id;
-        item_02_01.section_id = section_01.id;
-        item_02_01.content = _("Show your calendar events");
-        item_02_01.description = _("You can display your system's calendar events in Planlet. Go to 'Preferences' 🡒 General 🡒 Calendar Events to turn it on.");
-
-        var item_02_02 = new Objects.Item ();
-        item_02_02.id = Util.get_default ().generate_id (item_02_02);
-        item_02_02.project_id = project.id;
-        item_02_02.section_id = section_01.id;
-        item_02_02.content = _("Enable synchronization with third-party services");
-        item_02_02.description = _("Planlet not only creates tasks locally, but can also synchronize with your Todoist account. Go to 'Preferences' 🡒 'Accounts'.");
-
-        section_01.add_item_if_not_exists (item_02_01);
-        section_01.add_item_if_not_exists (item_02_02);
-
-        var section_02 = new Objects.Section ();
-        section_02.id = Util.get_default ().generate_id (section_01);
-        section_02.project_id = project.id;
-        section_02.name = _("Boost your productivity");
-
-        project.add_section_if_not_exists (section_02);
-
-        var item_03_01 = new Objects.Item ();
-        item_03_01.id = Util.get_default ().generate_id (item_03_01);
-        item_03_01.project_id = project.id;
-        item_03_01.section_id = section_02.id;
-        item_03_01.content = _("Drag the plus button!");
-        item_03_01.description = _("That blue button you see at the bottom of each screen is more powerful than it looks: it's made to move! Drag it up to create a task wherever you want.");
-
-        var item_03_02 = new Objects.Item ();
-        item_03_02.id = Util.get_default ().generate_id (item_03_02);
-        item_03_02.project_id = project.id;
-        item_03_02.section_id = section_02.id;
-        item_03_02.content = _("Add labels to your tasks!");
-        item_03_02.description = _("Labels help you organize and categorize your tasks. To add a label, click the label button at the bottom.");
-
-        var item_03_03 = new Objects.Item ();
-        item_03_03.id = Util.get_default ().generate_id (item_03_03);
-        item_03_03.project_id = project.id;
-        item_03_03.section_id = section_02.id;
-        item_03_03.content = _("Set timely reminders!");
-        item_03_03.description = _("Get notified about important tasks or events. Tap the clock button below to add a reminder.");
-        
-        section_02.add_item_if_not_exists (item_03_01);
-        section_02.add_item_if_not_exists (item_03_02);
-        section_02.add_item_if_not_exists (item_03_03);
+        return null;
     }
 
     public void create_default_labels () {

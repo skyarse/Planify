@@ -22,6 +22,7 @@
 public class Dialogs.Preferences.Pages.Backup : Dialogs.Preferences.Pages.BasePage {
     private Layouts.HeaderItem backups_group;
     private Layouts.HeaderItem extra_group;
+    private Utils.SignalMap row_signal_map = new Utils.SignalMap ();
 
     private Adw.ToggleGroup pagination_group;
     private bool updating_pagination = false;
@@ -69,6 +70,10 @@ public class Dialogs.Preferences.Pages.Backup : Dialogs.Preferences.Pages.BasePa
 
         var add_button = new Gtk.Button.with_label (_("Create Backup")) {
             margin_top = 12
+        };
+
+        var add_zip_button = new Gtk.Button.with_label (_("Create Full Backup (.zip)")) {
+            tooltip_text = _("Creates a ZIP archive containing your tasks, reminders, and attached files")
         };
 
         var import_button = new Gtk.Button.with_label (_("Import Backup"));
@@ -170,6 +175,7 @@ public class Dialogs.Preferences.Pages.Backup : Dialogs.Preferences.Pages.BasePa
         content_box.append (description_label);
         content_box.append (auto_backup_group);
         content_box.append (add_button);
+        content_box.append (add_zip_button);
         content_box.append (import_button);
         content_box.append (backups_box);
         content_box.append (extra_locations_box);
@@ -211,6 +217,19 @@ public class Dialogs.Preferences.Pages.Backup : Dialogs.Preferences.Pages.BasePa
             Services.BackupManager.get_default ().create_and_distribute_backup ();
             popup_toast (_("The Backup was created successfully."));
         })] = add_button;
+
+        signal_map[add_zip_button.clicked.connect (() => {
+            int bundled_files = 0;
+            if (Services.BackupManager.get_default ().create_and_distribute_full_zip_backup (out bundled_files)) {
+                if (bundled_files > 0) {
+                    popup_toast (_("Full ZIP backup created (%d attached files included).").printf (bundled_files));
+                } else {
+                    popup_toast (_("Full ZIP backup was created successfully."));
+                }
+            } else {
+                popup_toast (_("Failed to create full ZIP backup."));
+            }
+        })] = add_zip_button;
 
         signal_map[import_button.clicked.connect (() => {
             Services.BackupManager.get_default ().choose_backup_file.begin ((obj, res) => {
@@ -293,7 +312,7 @@ public class Dialogs.Preferences.Pages.Backup : Dialogs.Preferences.Pages.BasePa
         // When a backup is deleted (manually or by retention pruning), refresh
         // the page + pagination. Deferred so a batch prune collapses into one
         // re-render instead of one per deleted file.
-        signal_map[backup.deleted.connect (() => {
+        row_signal_map[backup.deleted.connect (() => {
             Idle.add (() => {
                 render_backups_page ();
                 return GLib.Source.REMOVE;
@@ -322,6 +341,10 @@ public class Dialogs.Preferences.Pages.Backup : Dialogs.Preferences.Pages.BasePa
             current_page = 0;
         }
 
+        row_signal_map.disconnect_all ();
+        foreach (Gtk.ListBoxRow row in backups_group.get_children ()) {
+            ((BackupRow) row).clean_up ();
+        }
         backups_group.clear ();
 
         int start = current_page * PAGE_SIZE;
@@ -365,15 +388,17 @@ public class Dialogs.Preferences.Pages.Backup : Dialogs.Preferences.Pages.BasePa
     }
 
     private void view_backup (Objects.Backup backup) {
-        if (backup.valid ()) {
+        if (backup.load_full () && backup.valid ()) {
             preferences_dialog.push_subpage (new ImportView (preferences_dialog, backup));
         } else {
+            backup.unload ();
             debug ("%s", backup.error);
             popup_toast (_("Selected file is invalid"));
         }
     }
 
     public override void clean_up () {
+        row_signal_map.disconnect_all ();
         backups_group.set_sort_func (null);
         foreach (Gtk.ListBoxRow row in backups_group.get_children ()) {
             ((BackupRow) row).clean_up ();
@@ -441,8 +466,17 @@ public class Dialogs.Preferences.Pages.Backup : Dialogs.Preferences.Pages.BasePa
                 margin_bottom = 6
             };
 
-            content_box.append (new Gtk.Image.from_icon_name ("paper-symbolic"));
+            content_box.append (new Gtk.Image.from_icon_name (
+                backup.is_archive ? "package-x-generic-symbolic" : "paper-symbolic"
+            ));
             content_box.append (name_label);
+            if (backup.is_archive) {
+                var zip_badge = new Gtk.Label ("ZIP") {
+                    valign = CENTER,
+                    css_classes = { "caption", "dimmed" }
+                };
+                content_box.append (zip_badge);
+            }
             content_box.append (end_box);
 
             main_revealer = new Gtk.Revealer () {
@@ -640,6 +674,17 @@ public class Dialogs.Preferences.Pages.Backup : Dialogs.Preferences.Pages.BasePa
             labels_row.title = _("Labels");
             labels_row.add_suffix (new Gtk.Label (backup.labels.size.to_string ()));
 
+            var reminders_row = new Adw.ActionRow ();
+            reminders_row.title = _("Reminders");
+            reminders_row.add_suffix (new Gtk.Label (backup.reminders.size.to_string ()));
+
+            var attachments_row = new Adw.ActionRow ();
+            attachments_row.title = _("Attachments");
+            if (backup.is_archive && backup.bundled_attachments_count > 0) {
+                attachments_row.subtitle = _("Includes attached files");
+            }
+            attachments_row.add_suffix (new Gtk.Label (backup.attachments.size.to_string ()));
+
             var collection_group = new Adw.PreferencesGroup () {
                 margin_top = 24
             };
@@ -649,6 +694,8 @@ public class Dialogs.Preferences.Pages.Backup : Dialogs.Preferences.Pages.BasePa
             collection_group.add (sections_row);
             collection_group.add (items_row);
             collection_group.add (labels_row);
+            collection_group.add (reminders_row);
+            collection_group.add (attachments_row);
 
             var confirm_button = new Widgets.LoadingButton (LoadingButtonType.LABEL, _("Restore Backup")) {
                 valign = CENTER,
@@ -731,6 +778,7 @@ public class Dialogs.Preferences.Pages.Backup : Dialogs.Preferences.Pages.BasePa
             }
 
             signal_map.clear ();
+            backup.unload ();
         }
     }
 }

@@ -205,6 +205,198 @@ void test_search_trash_and_inbox_fallback () {
     assert_cmpstr (settings.get_string ("local-inbox-project-id"), CompareOperator.EQ, inbox2.id);
 }
 
+void test_backup_export_and_zip_roundtrip () {
+    var store = Services.Store.instance ();
+    var settings = Services.Settings.get_default ().settings;
+
+    // Verify ZIP Slip path safety checks.
+    assert_false (Utils.ZipArchive.is_safe_entry_name ("../escape.txt"));
+    assert_false (Utils.ZipArchive.is_safe_entry_name ("/etc/passwd"));
+    assert_false (Utils.ZipArchive.is_safe_entry_name ("a/../../b"));
+    assert_true (Utils.ZipArchive.is_safe_entry_name ("attachments/att-1/отчёт.txt"));
+
+    var proj = new Objects.Project ();
+    proj.id = "proj-backup-rt";
+    proj.name = "Backup Project";
+    proj.source_id = SourceType.LOCAL.to_string ();
+    store.insert_project (proj);
+    settings.set_string ("dated-pages-project-id", proj.id);
+
+    var item = new Objects.Item ();
+    item.id = "item-backup-rt";
+    item.project_id = proj.id;
+    item.content = "Task with reminders and file";
+    store.insert_item (item);
+
+    var rem_rel = new Objects.Reminder ();
+    rem_rel.id = "rem-backup-rel";
+    rem_rel.item_id = item.id;
+    rem_rel.reminder_type = ReminderType.RELATIVE;
+    rem_rel.mm_offset = 45;
+    store.insert_reminder (rem_rel);
+
+    var rem_abs = new Objects.Reminder ();
+    rem_abs.id = "rem-backup-abs";
+    rem_abs.item_id = item.id;
+    rem_abs.reminder_type = ReminderType.ABSOLUTE;
+    rem_abs.due.date = "2026-12-15T14:30:00";
+    store.insert_reminder (rem_abs);
+
+    // Verify Reminder.duplicate () preserves reminder_type.
+    var dup_rel = rem_rel.duplicate ();
+    assert_true (dup_rel.reminder_type == ReminderType.RELATIVE);
+    assert_cmpint (dup_rel.mm_offset, CompareOperator.EQ, 45);
+    var dup_abs = rem_abs.duplicate ();
+    assert_true (dup_abs.reminder_type == ReminderType.ABSOLUTE);
+
+    // Create a real file with UTF-8 filename and attach it to the task.
+    string payload = "Planlet ZIP backup payload — проверка UTF-8 и CRC32!";
+    string sample_path = Path.build_filename (test_tmp_root, "отчёт_июль.txt");
+    try {
+        FileUtils.set_contents (sample_path, payload);
+    } catch (FileError e) {
+        assert_not_reached ();
+    }
+
+    var att = new Objects.Attachment ();
+    att.id = "att-backup-1";
+    att.item_id = item.id;
+    att.file_name = "отчёт_июль.txt";
+    att.file_type = "text/plain";
+    att.file_size = payload.data.length.to_string ();
+    att.file_path = GLib.File.new_for_path (sample_path).get_uri ();
+    store.insert_attachment (att);
+
+    // 1. JSON export round-trip check
+    string json_text = Services.BackupExporter.get_default ().export_to_json ();
+    var parser = new Json.Parser ();
+    try {
+        parser.load_from_data (json_text);
+    } catch (Error e) {
+        assert_not_reached ();
+    }
+    var root = parser.get_root ().get_object ();
+    var exp_settings = root.get_object_member ("settings");
+    assert_cmpstr (exp_settings.get_string_member ("dated-pages-project-id"), CompareOperator.EQ, proj.id);
+
+    bool found_rel = false;
+    bool found_abs = false;
+    foreach (unowned Json.Node n in root.get_array_member ("reminders").get_elements ()) {
+        var r = new Objects.Reminder.from_import_json (n);
+        if (r.id == rem_rel.id) {
+            assert_true (r.reminder_type == ReminderType.RELATIVE);
+            assert_cmpint (r.mm_offset, CompareOperator.EQ, 45);
+            found_rel = true;
+        } else if (r.id == rem_abs.id) {
+            assert_true (r.reminder_type == ReminderType.ABSOLUTE);
+            assert_cmpstr (r.due.date, CompareOperator.EQ, "2026-12-15T14:30:00");
+            found_abs = true;
+        }
+    }
+    assert_true (found_rel);
+    assert_true (found_abs);
+
+    bool found_att = false;
+    foreach (unowned Json.Node n in root.get_array_member ("attachments").get_elements ()) {
+        var a = new Objects.Attachment.from_import_json (n);
+        if (a.id == att.id) {
+            assert_cmpstr (a.file_name, CompareOperator.EQ, "отчёт_июль.txt");
+            assert_cmpstr (a.item_id, CompareOperator.EQ, item.id);
+            found_att = true;
+        }
+    }
+    assert_true (found_att);
+
+    // 2. Full ZIP export + extraction round-trip check
+    string zip_path = Path.build_filename (test_tmp_root, "planlet-full-test.zip");
+    int bundled = 0;
+    assert_true (Services.BackupExporter.get_default ().export_to_zip (zip_path, out bundled));
+    assert_cmpint (bundled, CompareOperator.EQ, 1);
+    assert_true (Utils.ZipArchive.is_zip_file (zip_path));
+
+    try {
+        var reader = new Utils.ZipArchive.Reader.from_file (zip_path);
+        assert_true (reader.has_entry ("backup.json"));
+        string zip_json = reader.read_entry_text ("backup.json");
+
+        var zip_parser = new Json.Parser ();
+        zip_parser.load_from_data (zip_json);
+        var zip_root = zip_parser.get_root ().get_object ();
+
+        string archive_entry = "";
+        foreach (unowned Json.Node n in zip_root.get_array_member ("attachments").get_elements ()) {
+            var a = new Objects.Attachment.from_import_json (n);
+            if (a.id == att.id) {
+                archive_entry = a.archive_path;
+            }
+        }
+        assert_true (archive_entry != "");
+        assert_true (reader.has_entry (archive_entry));
+
+        string extracted_path = Path.build_filename (test_tmp_root, "extracted", "отчёт_июль.txt");
+        reader.extract_entry_to_file (archive_entry, extracted_path);
+
+        string extracted_content;
+        FileUtils.get_contents (extracted_path, out extracted_content);
+        assert_cmpstr (extracted_content, CompareOperator.EQ, payload);
+    } catch (Error e) {
+        assert_not_reached ();
+    }
+}
+
+void test_dated_pages_project_fallback () {
+    var store = Services.Store.instance ();
+    var settings = Services.Settings.get_default ().settings;
+    var util = Util.get_default ();
+
+    var inbox = new Objects.Project ();
+    inbox.id = "proj-dated-inbox";
+    inbox.name = "Inbox";
+    inbox.inbox_project = true;
+    inbox.source_id = SourceType.LOCAL.to_string ();
+    store.insert_project (inbox);
+    settings.set_string ("local-inbox-project-id", inbox.id);
+
+    var dated = new Objects.Project ();
+    dated.id = "proj-dated-target";
+    dated.name = "Дата: По дате";
+    dated.source_id = SourceType.LOCAL.to_string ();
+    store.insert_project (dated);
+
+    // Unset -> configured is null, resolved falls back to Inbox.
+    settings.set_string ("dated-pages-project-id", "");
+    assert_null (util.get_configured_dated_pages_project ());
+    var fallback_proj = util.get_dated_pages_project ();
+    assert_nonnull (fallback_proj);
+    assert_cmpstr (fallback_proj.id, CompareOperator.EQ, inbox.id);
+
+    // Configured -> both return the dated project.
+    settings.set_string ("dated-pages-project-id", dated.id);
+    var configured = util.get_configured_dated_pages_project ();
+    assert_nonnull (configured);
+    assert_cmpstr (configured.id, CompareOperator.EQ, dated.id);
+    assert_cmpstr (util.get_dated_pages_project ().id, CompareOperator.EQ, dated.id);
+
+    // Archiving the dated project resets dated-pages-project-id back to "".
+    dated.is_archived = true;
+    store.archive_project (dated);
+    assert_cmpstr (settings.get_string ("dated-pages-project-id"), CompareOperator.EQ, "");
+    assert_cmpstr (util.get_dated_pages_project ().id, CompareOperator.EQ, inbox.id);
+
+    // Unarchive, re-select, then delete -> also resets dated-pages-project-id to "".
+    dated.is_archived = false;
+    store.archive_project (dated);
+    settings.set_string ("dated-pages-project-id", dated.id);
+    var loop = new MainLoop ();
+    store.delete_project.begin (dated, (obj, res) => {
+        store.delete_project.end (res);
+        loop.quit ();
+    });
+    loop.run ();
+    assert_cmpstr (settings.get_string ("dated-pages-project-id"), CompareOperator.EQ, "");
+    assert_cmpstr (util.get_dated_pages_project ().id, CompareOperator.EQ, inbox.id);
+}
+
 int main (string[] args) {
     try {
         test_tmp_root = DirUtils.make_tmp ("planlet-db-test-XXXXXX");
@@ -222,6 +414,8 @@ int main (string[] args) {
     Test.add_func ("/core/db/integrity_and_persistence", test_integrity_and_persistence_roundtrip);
     Test.add_func ("/core/db/subtasks_move_and_cascade", test_subtasks_move_and_cascade_delete);
     Test.add_func ("/core/db/search_trash_and_inbox_fallback", test_search_trash_and_inbox_fallback);
+    Test.add_func ("/core/db/backup_export_and_zip_roundtrip", test_backup_export_and_zip_roundtrip);
+    Test.add_func ("/core/db/dated_pages_project_fallback", test_dated_pages_project_fallback);
 
     return Test.run ();
 }
