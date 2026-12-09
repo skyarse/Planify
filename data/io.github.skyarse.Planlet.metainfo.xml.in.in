@@ -28,6 +28,11 @@
   <url type="vcs-browser">https://github.com/skyarse/Planlet</url>
   <launchable type="desktop-id">@appid@.desktop</launchable>
   <releases>
+    <release version="4.20.15" date="2026-12-09" urgency="medium">
+      <description translate="no">
+        <p>Published an end-of-life transition ref for Planlet.Locale in the Flatpak OSTree repository, exported a 128x128 PNG icon in hicolor, added repository icon metadata to Planlet.flatpakrepo, and updated Flatpak installation docs for full KDE Discover metadata.</p>
+      </description>
+    </release>
     <release version="4.20.14" date="2026-12-09" urgency="medium">
       <description translate="no">
         <p>Added Russian natural-language date parsing with automatic text stripping and capitalization in Quick Add, removed Todoist and legacy Planify leftovers, fixed lazy Store cache duplication on insert, and expanded core and SQLite test coverage.</p>
