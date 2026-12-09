@@ -34,6 +34,7 @@ appimage_asset="Planlet-x86_64.AppImage"
 zsync_asset="Planlet-x86_64.AppImage.zsync"
 flatpak_asset="Planlet-${ver}-x86_64.flatpak"
 flatpakref_asset="Planlet.flatpakref"
+flatpakrepo_asset="Planlet.flatpakrepo"
 
 mv Planlet-x86_64.flatpak "$flatpak_asset"
 chmod +x "$appimage_asset"
@@ -41,6 +42,9 @@ chmod +x "$appimage_asset"
 release_assets=("$appimage_asset" "$zsync_asset" "$flatpak_asset")
 if [[ -f "$flatpakref_asset" ]]; then
   release_assets+=("$flatpakref_asset")
+fi
+if [[ -f "$flatpakrepo_asset" ]]; then
+  release_assets+=("$flatpakrepo_asset")
 fi
 sha256sum "${release_assets[@]}" > SHA256SUMS
 
