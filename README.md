@@ -5,8 +5,8 @@
 <h1 align="center">Planlet</h1>
 
 <p align="center">
-  Лёгкий планировщик задач для Linux (<code>x86_64</code>) с SQLite, CalDAV и Nextcloud.<br>
-  Форк <a href="https://github.com/alainm23/planify">Planify</a> (GTK 4, libadwaita, Vala, Rust), оптимизированный по памяти, размеру и стабильности под Wayland и KDE Plasma.
+  A lightweight Linux (<code>x86_64</code>) task manager with local SQLite storage, CalDAV, and Nextcloud sync.<br>
+  A streamlined fork of <a href="https://github.com/alainm23/planify">Planify</a> (GTK 4, libadwaita, Vala, Rust) engineered for lower memory usage, reliable CalDAV sync, and Wayland / KDE Plasma stability.
 </p>
 
 <p align="center">
@@ -15,28 +15,58 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="GPL-3.0-or-later"></a>
 </p>
 
-## О проекте
+<p align="center">
+  <img src="docs/screenshots/planlet-list-dark.png" alt="Planlet Project List View in Dark theme" width="880">
+</p>
 
-**Planlet** — облегчённый и доработанный форк [alainm23/planify](https://github.com/alainm23/planify). Сохраняет весь основной функционал планировщика (локальные проекты, секции, подзадачи, метки, приоритеты, напоминания, повторы, режимы «Список» и «Доска», Quick Add, CLI, синхронизацию с CalDAV / Baïkal / Nextcloud), но избавлен от тяжёлых зависимостей, Todoist, утечек памяти и лишних языков.
+## Overview
 
-## Установка
+**Planlet** keeps the full core workflow of [alainm23/planify](https://github.com/alainm23/planify) — local projects, sections, subtasks, labels, priorities, reminders, recurrence, List and Kanban Board views, Markdown formatting, Quick Add, CLI, and CalDAV / Baïkal / Nextcloud synchronization — while stripping out heavy GNOME-specific dependencies, Todoist coupling, memory leaks, and unused locales.
 
-Готовые пакеты для Linux `x86_64` и контрольные суммы `SHA256SUMS` доступны на странице [релизов GitHub](https://github.com/skyarse/Planlet/releases/latest).
+## Why Planlet vs. Upstream Planify
 
-### AppImage
+| Area | Upstream Planify | Planlet |
+| --- | --- | --- |
+| **Desktop dependencies** | Depends on Evolution Data Server (EDS), GNOME Online Accounts (GOA), GNOME Shell Search Provider, Todoist, and `org.gnome.ScreenSaver` | Removes EDS, GOA, Shell Search Provider, and Todoist completely; uses standard `org.freedesktop.ScreenSaver` and `xdg-desktop-portal` |
+| **CalDAV sync & offline resilience** | Direct online sync with limited server quirk handling | Persistent offline write queue with field-level 3-way conflict merge, header offline indicator, relative `VALARM` reminders (libical 3 & 4), weak ETag / URL canonicalization / WebDAV redirect fixes, UI rollback on server errors, and project emoji/description sync via `cal:calendar-description` |
+| **Memory & runtime efficiency** | Eagerly constructs heavy widgets and keeps larger caches in memory | Virtualized `Gtk.GridView` emoji picker, lazy initialization of `ItemSidebarView` / `MultiSelectToolbar` / task rows, indexed SQLite WAL database, `GLib.WeakRef`-backed signal cleanup (`Utils.SignalMap`), and post-sync `malloc_trim` |
+| **Wayland & KDE Plasma** | Targets GNOME defaults; narrow-window, theme, and AppImage audio issues | Built on `org.gnome.Platform//50` (GTK 4.22, libadwaita 1.9), adaptive narrow-window layout, draggable sidebar resize handle, fixed Dark ↔ Dark Blue theme switching, and crash-free completion audio via `pw-play`/`paplay` in AppImage |
+| **Smart natural-language dates** | Primarily English date parsing | Bilingual English & Russian date recognition (e.g., `"tomorrow at 15:00"`, `"next Friday"`, `"every 2 weeks"`, plus native Russian date phrases) with automatic stripping of the parsed date and title capitalization |
+| **Locales & package size** | Ships dozens of locales and bundled emoji data | Keeps English and Russian (`en` / `ru`) only, with a live in-app language switcher in Preferences |
+| **Linux distribution** | Flatpak via Flathub | Signed Flatpak OSTree repository (auto-updates + full Discover / GNOME Software metadata) and self-updating `x86_64` AppImage (`gh-releases-zsync` for Gear Lever) |
 
-Скачайте `Planlet-x86_64.AppImage`, сделайте файл исполняемым и запустите:
+## Screenshots
 
-```sh
-chmod +x Planlet-x86_64.AppImage
-./Planlet-x86_64.AppImage
-```
+### Kanban Board View (Dark Blue Theme)
 
-В AppImage встроена информация об обновлениях (`gh-releases-zsync` через `Planlet-x86_64.AppImage.zsync`), поэтому менеджеры вроде **Gear Lever** автоматически подхватывают обновления из GitHub Releases. AppImage хранит данные и настройки в изолированном профиле `~/.local/share/planlet` и `~/.config/planlet`, автоматически подхватывает оформление GTK 4 (`~/.config/gtk-4.0`) и при первом запуске переносит существующий профиль от прежних сборок `planify-rust-preview`.
+<p align="center">
+  <img src="docs/screenshots/planlet-board-darkblue.png" alt="Planlet Kanban Board View in Dark Blue theme" width="880">
+</p>
 
-### Flatpak
+### Today View (Light Theme) & Preferences
 
-Установка с автоматическими обновлениями и полными метаданными (иконка, описание, лицензия и релизы в KDE Discover / GNOME Software) через подписанный OSTree-репозиторий:
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/planlet-today-light.png" alt="Planlet Today View in Light theme" width="100%">
+      <br>
+      <sub><b>Today view</b> — Light theme with priorities, due times, and labels</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/planlet-preferences-dark.png" alt="Planlet Preferences dialog in Dark theme" width="100%">
+      <br>
+      <sub><b>Preferences</b> — Clean libadwaita settings, themes, backups, and language switcher</sub>
+    </td>
+  </tr>
+</table>
+
+## Installation
+
+Pre-built Linux `x86_64` packages and `SHA256SUMS` checksums are published on the [GitHub Releases](https://github.com/skyarse/Planlet/releases/latest) page.
+
+### Flatpak (Recommended)
+
+Install from the signed OSTree repository for automatic updates and full AppStream metadata (icon, description, license, and release notes in KDE Discover / GNOME Software):
 
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -45,14 +75,14 @@ flatpak install --user planlet io.github.skyarse.Planlet
 flatpak run io.github.skyarse.Planlet
 ```
 
-Если ранее Planlet устанавливался через `Planlet.flatpakref` и в KDE Discover не отображается иконка или метаданные (из-за флага `no-enumerate`), один раз включите индексацию репозитория и обновите AppStream:
+If you previously installed Planlet via `Planlet.flatpakref` and KDE Discover does not show the icon or metadata (due to the `no-enumerate` remote option), enable remote enumeration and refresh AppStream once:
 
 ```sh
 flatpak remote-modify --user --enumerate planlet
 flatpak update --user --appstream planlet
 ```
 
-Либо офлайн-установка из `.flatpak`-бандла со страницы релизов (нужен Flathub для рантайма `org.gnome.Platform//50`):
+Alternatively, install offline from the `.flatpak` bundle on the Releases page (requires Flathub for the `org.gnome.Platform//50` runtime):
 
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -60,32 +90,34 @@ flatpak install --user Planlet-*-x86_64.flatpak
 flatpak run io.github.skyarse.Planlet
 ```
 
-### Проверка контрольных сумм
+### AppImage
+
+Download `Planlet-x86_64.AppImage`, make it executable, and run it:
+
+```sh
+chmod +x Planlet-x86_64.AppImage
+./Planlet-x86_64.AppImage
+```
+
+The AppImage embeds `gh-releases-zsync` update metadata (`Planlet-x86_64.AppImage.zsync`), so managers like **Gear Lever** pick up updates from GitHub Releases automatically. It stores data and settings in an isolated profile (`~/.local/share/planlet` and `~/.config/planlet`), inherits host GTK 4 styling (`~/.config/gtk-4.0`), and migrates any existing `planify-rust-preview` profile on first launch.
+
+### Verify Checksums
 
 ```sh
 sha256sum -c SHA256SUMS
 ```
 
-## Отличия от оригинального Planify
+## Documentation
 
-- **Без лишних интеграций**: полностью удалены Evolution Data Server, GNOME Online Accounts, GNOME Shell Search Provider, Todoist и зависимость от `org.gnome.ScreenSaver` (используется стандартный `org.freedesktop.ScreenSaver`).
-- **Надёжная синхронизация CalDAV**: персистентная оффлайн-очередь с 3-way merge по полям и индикатором оффлайна в заголовке, относительные напоминания `VALARM` (libical 3 и 4), обработка серверных особенностей (слабые ETag, канонизация URL, WebDAV-редиректы), откат UI при ошибках сервера и синхронизация эмодзи/описания проектов через `cal:calendar-description`.
-- **Умный ввод дат на русском и английском**: распознавание дат вроде «17 июля», «завтра в 15:00», «в пятницу», «через 3 дня», «каждые 2 недели» с автоматическим вырезанием распознанной даты (вместе с пробелами после неё) и переводом первой буквы оставшегося текста в заглавную.
-- **Низкий расход RAM**: виртуализированный пикер эмодзи на `Gtk.GridView` (с русским и английским поиском), ленивое создание тяжёлых виджетов (`ItemSidebarView`, `MultiSelectToolbar`, строки задач), SQLite в режиме WAL с индексами, безопасная отписка сигналов через `GLib.WeakRef` (`Utils.SignalMap`) и освобождение памяти после синхронизации.
-- **Стабильность на Wayland / KDE Plasma**: рантайм `org.gnome.Platform//50` (GTK 4.22, libadwaita 1.9), адаптивная вёрстка для узких окон, перетаскиваемый ресайз боковой панели, воспроизведение звука завершения задач через `pw-play`/`paplay` в AppImage без падений GStreamer.
-- **Только нужные языки**: в поставке оставлены только английский и русский (`en` / `ru`) с переключателем языка прямо в настройках.
+- [ARCHITECTURE.md](ARCHITECTURE.md) — module architecture, SQLite schema, and CalDAV synchronization design.
+- [docs/planify-parity.md](docs/planify-parity.md) — current component status and known gaps.
 
-## Документация
+## Build & CI
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) — архитектура модулей, базы данных и синхронизации.
-- [docs/planify-parity.md](docs/planify-parity.md) — актуальный статус компонентов и известных пробелов.
+Automated builds, Rust + Meson test suites, Flatpak / signed OSTree / AppImage packaging, GitHub Pages publishing, and Trivy security scans run in [.github/workflows/planlet.yml](.github/workflows/planlet.yml).
 
-## Сборка и CI
+## License & Attribution
 
-Автоматическая сборка, тесты (Rust + Meson), упаковка AppImage/Flatpak, публикация подписанного OSTree-репозитория на GitHub Pages и проверка безопасности (Trivy) выполняются в [.github/workflows/planlet.yml](.github/workflows/planlet.yml).
+Licensed under **GPL-3.0-or-later** (see [LICENSE](LICENSE)).
 
-## Лицензия и происхождение
-
-Распространяется по лицензии **GPL-3.0-or-later** (см. [LICENSE](LICENSE)).
-
-**Planlet** является форком проекта **[Planify](https://github.com/alainm23/planify)** авторства Alain M. Все права на оригинальный код и дизайн сохраняются за авторами upstream в соответствии с GPL-3.0.
+**Planlet** is a fork of **[Planify](https://github.com/alainm23/planify)** by Alain M. All original code and design rights remain with the upstream authors under GPL-3.0.
