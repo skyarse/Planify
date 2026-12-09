@@ -28,6 +28,11 @@
   <url type="vcs-browser">https://github.com/skyarse/Planlet</url>
   <launchable type="desktop-id">@appid@.desktop</launchable>
   <releases>
+    <release version="4.20.19" date="2026-12-09" urgency="medium">
+      <description translate="no">
+        <p>Disabled GtkSource.Buffer bracket-matching highlights in task titles and descriptions, and added click-outside dismissal for the Quick Add dialog while respecting open picker popovers.</p>
+      </description>
+    </release>
     <release version="4.20.18" date="2026-12-09" urgency="medium">
       <description translate="no">
         <p>Added an Overdue Tasks Indicator toggle in Sidebar preferences for Today, converted all task picker popovers (calendars, labels, reminders, priority, sections, attachments, menus, and Markdown toolbar) to lazy on-demand construction, and deferred libspelling initialization to eliminate task-opening lag on lower-end PCs.</p>
