@@ -13,7 +13,7 @@
     <p>Planlet is a lightweight Linux task manager built with GTK 4, libadwaita, Vala, SQLite, and Rust, forked from Planify.</p>
     <ul>
       <li>Local SQLite storage with WAL mode and indexed queries</li>
-      <li>CalDAV (Baïkal, Radicale, Nextcloud) and Todoist synchronization</li>
+      <li>CalDAV (Baïkal, Radicale, Nextcloud) synchronization</li>
       <li>Projects, sections, subtasks, labels, priorities, reminders, recurrence, List and Kanban Board views</li>
       <li>Low memory footprint without Evolution Data Server or GNOME Online Accounts dependencies</li>
       <li>Native Wayland and KDE Plasma support</li>

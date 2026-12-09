@@ -272,21 +272,6 @@ public class Services.Store : GLib.Object {
         return visible_sources.size > 0 ? visible_sources[0] : null;
     }
 
-    public bool source_todoist_exists (string email) {
-        bool return_value = false;
-
-        lock (_sources) {
-            foreach (Objects.Source source in sources) {
-                if (source.source_type == SourceType.TODOIST && source.todoist_data.user_email == email) {
-                    return_value = true;
-                    break;
-                }
-            }
-
-            return return_value;
-        }
-    }
-
     public bool source_caldav_exists (string server_url, string username) {
         bool return_value = false;
 

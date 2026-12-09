@@ -27,6 +27,7 @@ namespace Chrono {
             language_parsers = new Gee.HashMap<string, LanguageParser> ();
             register_language ("en", new EnglishParser ());
             register_language ("es", new SpanishParser ());
+            register_language ("ru", new RussianParser ());
         }
         
         public void register_language (string code, LanguageParser parser) {
@@ -34,11 +35,29 @@ namespace Chrono {
         }
         
         public ParseResult? parse (string text, string language, bool parse_recurrence = false) {
-            if (!language_parsers.has_key (language)) {
-                return null;
+            ParseResult? result = null;
+            if (language_parsers.has_key (language)) {
+                result = language_parsers[language].parse (text, parse_recurrence);
+                if (result != null) {
+                    return result;
+                }
             }
-            
-            return language_parsers[language].parse (text, parse_recurrence);
+
+            // Fall back between ru and en so bilingual input works regardless of UI locale.
+            if (language != "ru" && language_parsers.has_key ("ru")) {
+                result = language_parsers["ru"].parse (text, parse_recurrence);
+                if (result != null) {
+                    return result;
+                }
+            }
+            if (language != "en" && language_parsers.has_key ("en")) {
+                result = language_parsers["en"].parse (text, parse_recurrence);
+                if (result != null) {
+                    return result;
+                }
+            }
+
+            return null;
         }
     }
 }

@@ -181,26 +181,6 @@ public class Dialogs.Section : Adw.Dialog {
             return;
         }
 
-        if (section.project.source_type == SourceType.TODOIST) {
-            submit_button.is_loading = true;
-            Services.Todoist.get_default ().update.begin (section, (obj, res) => {
-                submit_button.is_loading = false;
-                HttpResponse response = Services.Todoist.get_default ().update.end (res);
-
-                if (response.status) {
-                    Services.Store.instance ().update_section (section);
-                    close ();
-                } else {
-                    section.name = _name;
-                    section.description = _description;
-                    section.color = _color;
-
-                    Services.EventBus.get_default ().send_error_toast (response.error_code, response.error);
-                    close ();
-                }
-            });
-        }
-
         if (section.project.source_type == SourceType.CALDAV) {
             submit_button.is_loading = true;
             if (section.project.is_deck) {
@@ -244,24 +224,6 @@ public class Dialogs.Section : Adw.Dialog {
             send_toast (_("Section added"));
             close ();
             return;
-        }
-
-        if (section.project.source_type == SourceType.TODOIST) {
-            submit_button.is_loading = true;
-            Services.Todoist.get_default ().add.begin (section, (obj, res) => {
-                submit_button.is_loading = false;
-                HttpResponse response = Services.Todoist.get_default ().add.end (res);
-
-                if (response.status) {
-                    section.id = response.data;
-                    section.project.add_section_if_not_exists (section);
-                    send_toast (_("Section added"));
-                    close ();
-                } else {
-                    Services.EventBus.get_default ().send_error_toast (response.error_code, response.error);
-                    close ();
-                }
-            });
         }
 
         if (section.project.source_type == SourceType.CALDAV) {

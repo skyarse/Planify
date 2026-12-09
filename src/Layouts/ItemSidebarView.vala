@@ -270,8 +270,7 @@ public class Layouts.ItemSidebarView : Adw.Bin {
             if (item.priority != priority) {
                 item.priority = priority;
 
-                if (item.project.source_type == SourceType.TODOIST ||
-                    item.project.source_type == SourceType.CALDAV) {
+                if (item.project.source_type == SourceType.CALDAV) {
                     item.update_async ("");
                 } else {
                     item.update_local ();
@@ -293,25 +292,8 @@ public class Layouts.ItemSidebarView : Adw.Bin {
 
         reminder_button.reminder_added.connect ((reminder) => {
             reminder.item_id = item.id;
-
-            if (item.project.source_type == SourceType.TODOIST) {
-                item.loading = true;
-                Services.Todoist.get_default ().add.begin (reminder, (obj, res) => {
-                    HttpResponse response = Services.Todoist.get_default ().add.end (res);
-                    item.loading = false;
-
-                    if (response.status) {
-                        reminder.id = response.data;
-                    } else {
-                        reminder.id = Util.get_default ().generate_id (reminder);
-                    }
-
-                    item.add_reminder_if_not_exists (reminder);
-                });
-            } else {
-                reminder.id = Util.get_default ().generate_id (reminder);
-                item.add_reminder_if_not_exists (reminder);
-            }
+            reminder.id = Util.get_default ().generate_id (reminder);
+            item.add_reminder_if_not_exists (reminder);
         });
 
         status_button.changed.connect ((active) => {

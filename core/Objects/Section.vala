@@ -241,11 +241,7 @@ public class Objects.Section : Objects.BaseObject {
             update_timeout_id = 0;
 
             Services.Store.instance ().update_section (this);
-            if (project.source_type == SourceType.TODOIST && cloud) {
-                Services.Todoist.get_default ().update.begin (this, (obj, res) => {
-                    Services.Todoist.get_default ().update.end (res);
-                });
-            } else if (project.source_type == SourceType.CALDAV && cloud) {
+            if (project.source_type == SourceType.CALDAV && cloud) {
                 if (project.is_deck) {
                     var deck_client = Services.Deck.Core.get_default ().get_client (project.source);
                     int board_id = (int) Utils.JsonUtils.get_int (extra_data, "deck_board_id");
@@ -435,12 +431,7 @@ public class Objects.Section : Objects.BaseObject {
         dialog.response.connect ((response) => {
             if (response == "delete") {
                 loading = true;
-                if (project.source_type == SourceType.TODOIST) {
-                    Services.Todoist.get_default ().delete.begin (this, (obj, res) => {
-                        Services.Todoist.get_default ().delete.end (res);
-                        Services.Store.instance ().delete_section (this);
-                    });
-                } else if (project.source_type == SourceType.CALDAV) {
+                if (project.source_type == SourceType.CALDAV) {
                     if (project.is_deck) {
                         var deck_client = Services.Deck.Core.get_default ().get_client (project.source);
                         int board_id = (int) Utils.JsonUtils.get_int (extra_data, "deck_board_id");

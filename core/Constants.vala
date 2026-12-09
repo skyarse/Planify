@@ -26,10 +26,6 @@ namespace Constants {
 #else
     public const bool IS_DEVELOPMENT = false;
 #endif
-    public const string TODOIST_CLIENT_ID = "b0dd7d3714314b1dbbdab9ee03b6b432";
-    public const string TODOIST_CLIENT_SECRET = "a86dfeb12139459da3e5e2a8c197c678";
-    public const string TODOIST_SCOPE = "data:read_write,data:delete,project:delete";
-    public const string TODOIST_REDIRECT_URI = "planify://auth";
     public const string BACKUP_VERSION = "2.0";
     public const int UPDATE_TIMEOUT = 1500;
     public const int DESTROY_TIMEOUT = 750;
@@ -40,19 +36,10 @@ namespace Constants {
     public const int PRIORITY_3 = 2;
     public const int PRIORITY_4 = 1;
     public const int SCROLL_STEPS = 6;
-    public const string TWITTER_URL = "https://twitter.com/useplanify";
-    public const string CONTACT_US = "alainmh23@gmail.com";
-    public const string PATREON_URL = "https://www.patreon.com/join/alainm23";
-    public const string PAYPAL_ME_URL = "https://www.paypal.com/paypalme/alainm23";
-    public const string LIBERAPAY_URL = "https://liberapay.com/Alain/";
-    public const string KOFI_URL = "https://ko-fi.com/alainm23";
-    public const string MASTODON_URL = "https://mastodon.social/@planifyapp";
-    public const string DISCORD_URL = "https://discord.com/invite/dxxyumrTJW";
     public const string ISSUE_URL = "https://github.com/skyarse/Planlet/issues";
     public const string NEW_ISSUE_URL = "https://github.com/skyarse/Planlet/issues/new";
     public const string WEBLATE_URL = "https://github.com/skyarse/Planlet";
     public const string FLATHUB_URL = "https://github.com/skyarse/Planlet/releases";
-    public const string PRIVACY_POLICY_URL = "https://useplanify.com/privacy-policy/";
     public const bool BLOCK_PAST_DAYS = true;
     public const int COMPLETED_PAGE_SIZE = 30;
     public const int HEADERBAR_TITLE_SCROLL_THRESHOLD = 24;

@@ -27,7 +27,10 @@ test('cli', test_cli, timeout: 30, suite: ['cli'])
 
 test_core_sources = [
     'test-core-runner.vala',
-    'core/test-item-sorting.vala'
+    'core/test-item-sorting.vala',
+    'core/test-json-utils.vala',
+    'core/test-duedate.vala',
+    'core/test-date-recognition.vala'
 ]
 
 test_core = executable(
@@ -38,6 +41,15 @@ test_core = executable(
 )
 
 test('core', test_core, timeout: 30, suite: ['core'])
+
+test_database_store = executable(
+    'test-database-store',
+    'core/test-database-store.vala',
+    dependencies: [ core_dep, glib_dep ],
+    install: false
+)
+
+test('database-store', test_database_store, timeout: 30, suite: ['core'])
 
 test_markdown = executable(
     'test-markdown',

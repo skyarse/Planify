@@ -215,20 +215,6 @@ public class Widgets.LabelPicker.LabelQuickPicker : Gtk.Popover {
             label.id = Util.get_default ().generate_id (label);
             Services.Store.instance ().insert_label (label);
             label_selected (label);
-        } else if (_source.source_type == SourceType.TODOIST) {
-            Services.Todoist.get_default ().add.begin (label, (obj, res) => {
-                HttpResponse response = Services.Todoist.get_default ().add.end (res);
-                
-                if (response.status) {
-                    label.id = response.data;
-                    Services.Store.instance ().insert_label (label);
-                    label_selected (label);
-                }
-                
-                if (create_label_row != null) {
-                    create_label_row.show_loading (false);
-                }
-            });
         }
     }
     

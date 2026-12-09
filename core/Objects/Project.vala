@@ -583,16 +583,6 @@ public class Objects.Project : Objects.BaseObject {
 
             if (backend_type == SourceType.LOCAL) {
                 Services.Store.instance ().update_project (this);
-            } else if (backend_type == SourceType.TODOIST) {
-                if (show_loading) {
-                    loading = true;
-                }
-
-                Services.Todoist.get_default ().update.begin (this, (obj, res) => {
-                    Services.Todoist.get_default ().update.end (res);
-                    Services.Store.instance ().update_project (this);
-                    loading = false;
-                });
             } else if (backend_type == SourceType.CALDAV) {
                 if (show_loading) {
                     loading = true;
@@ -1055,21 +1045,13 @@ public class Objects.Project : Objects.BaseObject {
             return;
         }
 
-        if (source_type == SourceType.TODOIST) {
-            delete_from_todoist ();
-        } else if (source_type == SourceType.CALDAV) {
+        if (source_type == SourceType.CALDAV) {
             if (is_deck) {
                 delete_from_deck ();
             } else {
                 delete_from_caldav ();
             }
         }
-    }
-
-    private void delete_from_todoist () {
-        Services.Todoist.get_default ().delete.begin (this, (obj, res) => {
-            handle_remote_delete_response (Services.Todoist.get_default ().delete.end (res));
-        });
     }
 
     private void delete_from_caldav () {

@@ -1,87 +1,56 @@
-# Design Outline
+# Архитектура Planlet
 
-At a high level, there are two main components to the application: the frontend and the backend. The frontend implements all of the logic for assembling the UI, displaying data, and listening for user interaction using the GTK GUI library. The backend is responsible for the business logic in handling user input, making necessary changes to models, and saving to the database.
+Planlet — форк Planify на GTK 4, libadwaita, Vala и небольшом Rust-модуле для разбора Markdown. Сборка описана в `meson.build`, идентификатор приложения — `io.github.skyarse.Planlet` (для профиля `development` — `io.github.skyarse.Planlet.Devel`).
 
-The frontend is stored in the `src` folder, and there are various Views, which contain Layouts composed of Widgets, which are the actual UI components that the user can interact with. The backend is stored in the `core` folder, and each of the models used by the application are in `core/Objects`. These objects are sent to the Views, which uses the data to populate the UI. The Controller is implemented in the `core/Services/Store.vala` file. Views receive data from the Store by subscribing to certain events. When specific models are updated, it will notify the subscribed views with the new object to refresh the UI. When Views receive user interaction events, they will call methods in the Store to handle the user data. The Store will then handle any logic, and store the updated state of the object.
+## Модули репозитория
 
-![](docs/image16.png)
+| Директория | Назначение |
+| --- | --- |
+| `core/` | Библиотека `libplanify`: модели данных, SQLite-слой, `Store`, клиенты синхронизации (CalDAV, Nextcloud Deck), утилиты, Rust-модуль `markdown_spans.rs` и общие GTK-виджеты. |
+| `src/` | Настольное приложение: `App.vala`, `MainWindow.vala`, представления (`Project` в режимах списка и доски, `Scheduled`, `Label`), диалоги (`Preferences`, `QuickFind`, `ProductivityReport`) и UI-сервисы. |
+| `quick-add/` | Отдельное окно быстрого добавления задач `io.github.skyarse.Planlet.quick-add`, взаимодействующее с основным процессом по D-Bus. |
+| `cli/` | Консольная утилита `io.github.skyarse.Planlet.cli` (JSON-вывод проектов/задач, создание и обновление задач, уведомление окна по D-Bus). |
+| `subprojects/chrono/` | Встроенный парсер дат на естественном языке (`ru`, `en`, `es`) с двуязычным fallback `ru` ↔ `en`. |
+| `data/` и `po/` | Схема GSettings (`io.github.skyarse.Planlet.gschema.xml`), CSS-стили, SVG-иконки, man-страница и переводы (`en`, `ru`). |
+| `test/` | Наборы автотестов Meson (`core`, `cli`, `caldav` с Python mock-сервером, `caldav-integration`). |
+| `build-aux/` и `.github/` | Манифест Flatpak, сборка AppImage (`AppRun`, `stage.py`), генератор OSTree-репозитория для GitHub Pages, Trivy-сканер и CI workflows. |
+| `android/` | Экспериментальный Android-компаньон на Java (`local.plan.tasks`, `0.1.0-dev`), собираемый отдельным workflow `.github/workflows/android.yml`. |
 
-# Design Details
-
-Database schema: [core/Services/Database.vala](https://github.com/alainm23/planify/blob/4e40a7244c1d2b564e97e65508481f7c2e6ff038/core/Services/Database.vala)
-Class schema: [core/Objects](https://github.com/alainm23/planify/tree/4e40a7244c1d2b564e97e65508481f7c2e6ff038/core/Objects)
-
-## Class Diagram
-
-![](docs/image11.png)
-
-The class structure is highly intertwined between a few key objects: Item, Project, and Section. For each project, there are multiple sections, with each section having a project variable referring to the project it belongs to. And within those sections, there are multiple items, which is synonymous with tasks. Additionally, each project can contain subprojects, and if a given project is a subproject then it has a parent project. Items can contain subitems, which are partitioned into incomplete items and all items. Each item also contains a project and section object, referring to which objects it belongs to, as well as lists of reminders and attachments. ObjectEvents have DueDate objects for the specific due date of the given object.
-
-## Opening the application
-
-```mermaid
-sequenceDiagram
-        title Opening Planify
-
-        participant User
-        participant Application
-        participant Database
-        participant External Data Source
-
-        User->>Application:Open application
-        Application->>Database:Request data
-        Database->>Application:Return data
-        Application->>External Data Source:Start Sync
-        External Data Source-->>Application:Updated events
-
-        Application->>User:Initialize UI with data
-```
-
-When the user opens the application, the `App.vala` runs `MainWindow.vala` to initialize the application. First the app starts the SQLite database and connects to it ([src/MainWindow.vala\#L156](https://github.com/alainm23/planify/blob/main/src/MainWindow.vala#L156)). The database will return the stored data, including any external data sources that the program should synchronize with. Then, the program will start the synchronization process for all connected external data sources ([src/MainWindow.vala\#L198](https://github.com/alainm23/planify/blob/main/src/MainWindow.vala#L198)). The data will be fetched asynchronously. Finally, the UI is populated with the loaded data and displayed to the user.
-
-## Switching pages
-
-![](docs/image4.png)
-
-The Planify app has three main Views. The label list ([src/Views/Label](https://github.com/alainm23/planify/tree/main/src/Views/Label)), the task list ([src/Views/Project/List.vala](https://github.com/alainm23/planify/blob/main/src/Views/Project/List.vala)), and the day list ([src/Views/Scheduled](https://github.com/alainm23/planify/tree/main/src/Views/Scheduled)). As the user, as you navigate around the application, you can transition between these different states, changing which view is in your main window. By using the Inbox, Today, Scheduled, and Labels buttons in the sidebar, you can transition between those modes, which have specific Views associated with them. For example, if you press the Labels button, that will open a label list view. If you click on a specific label, you will be transitioned to a task list view with all of the tasks with that label attached. From here, you could transition to the day list view by pressing the Scheduled button in the sidebar.
-
-## Adding a new task
-
+## Поток данных и хранение
 
 ```mermaid
-sequenceDiagram
-    participant Client
-    participant Application
-    participant Database
-
-    Client->>Application: Create new Item
-    Application->>Database: Store item in project
-    Application-->>Client: returns requested information
-    Client->>Client: Displays information
+flowchart LR
+    UI["src/ (GTK 4 / libadwaita Views & Dialogs)"] <--> Store["core/Services/Store.vala"]
+    Store <--> DB["core/Services/Database.vala (SQLite WAL)"]
+    Store <--> CalDAV["core/Services/CalDAV/* + OfflineQueue"]
+    Store <--> Deck["core/Services/Deck/*"]
+    CLI["cli/ & quick-add/"] <--> DBus["src/Services/DBusServer.vala"]
+    DBus --> Store
 ```
-From `Filter.vala`, the function `create_new_task()` is called, which calls the function `Services.Store.instance ().get_project(Services.Settings.get_default().settings.get_string("local-inbox-project-id"));` From this command, the backend will update the database, and then return the updated information to the client to be displayed in the user interface.
 
-## Synchronization
+- **Хранилище (`core/Services/Database.vala`)**: локальная БД SQLite (`$XDG_DATA_HOME/io.github.skyarse.Planlet/database.db`) в режиме `WAL`, с `PRAGMA foreign_keys = ON`, `busy_timeout = 5000`, проверкой целостности и индексами по ключевым связям (`Items`, `Sections`, `Reminders`, `Attachments`). Основные таблицы: `Sources`, `Projects`, `Sections`, `Items`, `Labels`, `Reminders`, `Attachments`, `Queue`, `CurTempIds`, `OEvents`.
+- **Контроллер состояния (`core/Services/Store.vala`)**: держит in-memory коллекции и кеши по `id` / `project_id` / подзадачам, рассылает GObject-сигналы представлениям и синхронизирует изменения с `Database`.
+- **Безопасность памяти и сигналов**:
+  - `core/Utils/SignalMap.vala` хранит подписки через `GLib.WeakRef`, исключая UAF при уничтожении виджетов.
+  - `core/Utils/markdown_spans.rs` (подключается через C ABI `markdown_spans.h` и `markdown-spans.vapi`) выбирает непересекающиеся спаны Markdown с приоритетами.
+  - Тяжёлые панели (`ItemSidebarView`, `MultiSelectToolbar`) инициализируются лениво; после синхронизации и вытеснения кешей вызывается `malloc_trim` (при наличии в glibc).
 
-![](docs/image8.png)
+## Синхронизация
 
-Within `MainWindow.vala`, it registers a callback that executes a sync every 15 minutes.
-[src/MainWindow.vala\#L196](https://github.com/alainm23/planify/blob/acca39066b3dd02545c693e5c0614655e352d73c/src/MainWindow.vala#L196)
+- **CalDAV (`core/Services/CalDAV/`)**:
+  - `WebDAVClient.vala` и `CalDAVClient.vala` реализуют discovery (`.well-known/caldav`), `PROPFIND`/`PROPPATCH`/`REPORT`/`PUT`/`DELETE`, поддержку `sync-collection` с откатом на сравнение ETag, работу со слабыми ETag и WebDAV-редиректами.
+  - Проектные эмодзи и описания синхронизируются через `cal:calendar-description`.
+  - `OfflineQueue.vala` сохраняет операции создания, изменения, перемещения и удаления в таблицу `Queue` при отсутствии сети или ошибках сервера и при восстановлении связи выполняет 3-way merge по полям.
+  - Поддерживаются абсолютные и относительные `VALARM` (для libical 3 и 4).
+- **Nextcloud Deck (`core/Services/Deck/`)**: сохранён из upstream Planify. Интеграция Todoist полностью удалена.
+- **Уведомления и системные сервисы (`src/Services/`)**:
+  - `Notification.vala` и `TimeMonitor.vala` планируют уведомления по напоминаниям и пересчитывают расписание в полночь.
+  - Интеграции GNOME DE (Evolution Data Server, GNOME Online Accounts, GNOME Shell Search Provider, `org.gnome.ScreenSaver`) удалены; используется стандартный `org.freedesktop.ScreenSaver` и `xdg-desktop-portal` (`libportal`).
 
-Within `Source.vala`, there is a public `run_server` method, which calls a private `_run_server` method. This then either calls `sync.start` for a CalDAV source or Todoist source, depending on the type.
-[core/Objects/Source.vala\#L129](https://github.com/alainm23/planify/blob/acca39066b3dd02545c693e5c0614655e352d73c/core/Objects/Source.vala#L129)
+## Сборка и проверка
 
-For Todoist sources, it must retrieve a session token from the Todoist API. It makes various other API calls to merges or deletes calendars/tasks as necessary.
-[core/Services/Todoist.vala\#L210](https://github.com/alainm23/planify/blob/4e40a7244c1d2b564e97e65508481f7c2e6ff038/core/Services/Todoist.vala#L210)
-
-For CalDAV Sources, it retrieves the authentication bearer token from storage, authenticates, retrieves & parses the XML, and merges or deletes calendars/tasks as necessary.
-[core/Services/CalDAV/Core.vala\#L234](https://github.com/alainm23/planify/blob/main/core/Services/CalDAV/Core.vala#L234)
-
-`SyncButton.vala` has the ability to manually trigger a sync by broadcasting on its clicked signal. It also responds to events dispatched from the sources and updates its appearance accordingly when syncs start, fail, or finish.
-[src/Widgets/SyncButton.vala\#L73](https://github.com/alainm23/planify/blob/main/src/Widgets/SyncButton.vala#L73)
-
-## Reminders
-
-![](docs/image3.png)
-
-When a reminder is created in the UI or loaded from the database at startup, it will run `reminder_added()` in [Notification.vala](https://github.com/alainm23/planify/blob/main/src/Services/Notification.vala#L60). The code will first check if the time of the notification has already passed, and if it has, it will trigger the notification. If not, it will check whether or not the reminder is due today. If it is due today, it will set a timeout for the remaining time until the notification is due. If it is not due, it will not do anything. However, in [TimeMonitor.vala](https://github.com/alainm23/planify/blob/main/src/Services/TimeMonitor.vala), there is always a timeout set for midnight. At midnight, it will call `refresh()`, causing `Notification.vala` to rerun `reminder_added()` for all reminders. This in effect causes all reminders to check if they are due again, since it is now a new day. This loop continues until all reminders have been triggered.
+CI (`.github/workflows/planlet.yml`) выполняет:
+1. Unit-тесты Rust (`core/Utils/markdown_spans.rs`) и Meson (`--suite core --suite cli --suite caldav`).
+2. Сборку Flatpak (рантайм `org.gnome.Platform//50`), подписанного GPG OSTree-репозитория и AppImage с `gh-releases-zsync`.
+3. Сканирование безопасности Trivy по репозиторию, распакованному AppImage и Flatpak.
+4. Публикацию OSTree на GitHub Pages и артефактов релиза на GitHub Releases (для `main`).

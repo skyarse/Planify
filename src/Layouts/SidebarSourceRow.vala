@@ -43,25 +43,14 @@ public class Layouts.SidebarSourceRow : Gtk.ListBoxRow {
         group.placeholder_message = _("No project available. Create one by clicking on the '+' button");
         group.margin_top = 12;
 
-        if (source.source_type == SourceType.TODOIST || source.source_type == SourceType.CALDAV) {
+        if (source.source_type == SourceType.CALDAV) {
             var sync_button = new Widgets.SyncButton () {
                 reveal_child = true
             };
             group.add_widget_end (sync_button);
 
             sync_button.clicked.connect (() => {
-                if (source.source_type == SourceType.TODOIST) {
-                    if (source.needs_migration ()) {
-                        var preferences_dialog = new Dialogs.Preferences.PreferencesWindow ();
-                        preferences_dialog.show_page ("accounts");
-                        preferences_dialog.present (Planify._instance.main_window);
-                        return;
-                    }
-                    
-                    Services.Todoist.get_default ().sync.begin (source);
-                } else if (source.source_type == SourceType.CALDAV) {
-                    Services.CalDAV.Core.get_default ().sync.begin (source);
-                }
+                Services.CalDAV.Core.get_default ().sync.begin (source);
             });
 
             signal_map[source.sync_started.connect (() => {
@@ -75,11 +64,6 @@ public class Layouts.SidebarSourceRow : Gtk.ListBoxRow {
             signal_map[source.sync_failed.connect ((status) => {
                 if (status != null) {
                     sync_button.sync_failed ("<b>%s</b>\n%s".printf (status.title, status.description));
-                } else if (source.source_type == SourceType.TODOIST && source.needs_migration ()) {
-                    sync_button.sync_failed ("<b>%s</b>\n%s".printf (
-                        _("Account Migration Required"),
-                        _("Todoist has updated their API. Please reconnect your account in Preferences to continue syncing.")
-                    ));
                 } else {
                     sync_button.sync_failed ();
                 }
@@ -262,17 +246,8 @@ public class Layouts.SidebarSourceRow : Gtk.ListBoxRow {
 
             if (picked_project.parent_id != "") {
                 picked_project.parent_id = "";
-                if (picked_project.source_type == SourceType.TODOIST) {
-                    Services.Todoist.get_default ().move_project_section.begin (picked_project, "", (obj, res) => {
-                        if (Services.Todoist.get_default ().move_project_section.end (res).status) {
-                            Services.Store.instance ().update_project (picked_project);
-                            Services.EventBus.get_default ().update_inserted_project_map (picked_widget, old_parent_id);
-                        }
-                    });
-                } else {
-                    Services.Store.instance ().update_project (picked_project);
-                    Services.EventBus.get_default ().update_inserted_project_map (picked_widget, old_parent_id);
-                }
+                Services.Store.instance ().update_project (picked_project);
+                Services.EventBus.get_default ().update_inserted_project_map (picked_widget, old_parent_id);
             }
 
 

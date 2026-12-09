@@ -1058,13 +1058,6 @@ public class Layouts.ItemBoard : Layouts.ItemBase {
             if (picked_item.project.source_type == SourceType.LOCAL) {
                 Services.Store.instance ().update_item (picked_item);
                 Services.EventBus.get_default ().item_moved (picked_item, old_project_id, old_section_id, old_parent_id);
-            } else if (picked_item.project.source_type == SourceType.TODOIST) {
-                Services.Todoist.get_default ().move_item.begin (picked_item, "parent_id", picked_item.parent_id, (obj, res) => {
-                    if (Services.Todoist.get_default ().move_item.end (res).status) {
-                        Services.Store.instance ().update_item (picked_widget.item);
-                        Services.EventBus.get_default ().item_moved (picked_item, old_project_id, old_section_id, old_parent_id);
-                    }
-                });
             } else if (picked_item.project.source_type == SourceType.CALDAV) {
                 var caldav_client = Services.CalDAV.Core.get_default ().get_client (picked_item.project.source);
                 caldav_client.add_item.begin (picked_item, true, (obj, res) => {
@@ -1153,26 +1146,7 @@ public class Layouts.ItemBoard : Layouts.ItemBase {
                     picked_widget.item.parent_id = target_widget.item.parent_id;
                 }
 
-                if (picked_widget.item.project.source_type == SourceType.TODOIST) {
-                    string move_id = picked_widget.item.project_id;
-                    string move_type = "project_id";
-
-                    if (picked_widget.item.section_id != "") {
-                        move_id = picked_widget.item.section_id;
-                        move_type = "section_id";
-                    }
-
-                    if (picked_widget.item.has_parent) {
-                        move_id = picked_widget.item.parent_id;
-                        move_type = "parent_id";
-                    }
-
-                    Services.Todoist.get_default ().move_item.begin (picked_widget.item, move_type, move_id, (obj, res) => {
-                        if (Services.Todoist.get_default ().move_item.end (res).status) {
-                            Services.Store.instance ().update_item (picked_widget.item);
-                        }
-                    });
-                } else if (picked_widget.item.project.source_type == SourceType.CALDAV) {
+                if (picked_widget.item.project.source_type == SourceType.CALDAV) {
                     if (picked_widget.item.project.is_deck) {
                         picked_widget.item.move_deck.begin (old_section_id, (obj, res) => {
                             picked_widget.item.move_deck.end (res);

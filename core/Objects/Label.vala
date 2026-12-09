@@ -228,13 +228,7 @@ public class Objects.Label : Objects.BaseObject {
 
         dialog.response.connect ((response) => {
             if (response == "delete") {
-                if (source_type == SourceType.TODOIST) {
-                    loading = true;
-                    Services.Todoist.get_default ().delete.begin (this, (obj, res) => {
-                        Services.Todoist.get_default ().delete.end (res);
-                        Services.Store.instance ().delete_label (this);
-                    });
-                } else if (source_type == SourceType.CALDAV) {
+                if (source_type == SourceType.CALDAV) {
                     loading = true;
                     foreach (Objects.Item item in Services.Store.instance ().get_items_by_label (this, false)) {
                         item.delete_item_label (id);

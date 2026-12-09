@@ -79,4 +79,42 @@ mod tests {
         assert_eq!(count, 1);
         assert_eq!(selected[0], 3);
     }
+
+    #[test]
+    fn returns_disjoint_spans_sorted_by_start() {
+        let spans = [
+            Span { start: 10, end: 15, priority: 2 },
+            Span { start: 0, end: 4, priority: 1 },
+            Span { start: 4, end: 10, priority: 3 },
+        ];
+        let mut selected = [-1; 3];
+        let count = unsafe {
+            planify_markdown_select_spans(spans.as_ptr(), spans.len() as c_int, selected.as_mut_ptr())
+        };
+        assert_eq!(count, 3);
+        assert_eq!(selected, [1, 2, 0]);
+    }
+
+    #[test]
+    fn prefers_lower_priority_on_nested_overlap() {
+        let spans = [
+            Span { start: 0, end: 20, priority: 2 },
+            Span { start: 3, end: 8, priority: 1 },
+            Span { start: 12, end: 18, priority: 1 },
+        ];
+        let mut selected = [-1; 3];
+        let count = unsafe {
+            planify_markdown_select_spans(spans.as_ptr(), spans.len() as c_int, selected.as_mut_ptr())
+        };
+        assert_eq!(count, 2);
+        assert_eq!(&selected[..2], &[1, 2]);
+    }
+
+    #[test]
+    fn handles_zero_count_and_null_output() {
+        let spans = [Span { start: 0, end: 3, priority: 1 }];
+        let mut selected = [-1; 1];
+        assert_eq!(unsafe { planify_markdown_select_spans(spans.as_ptr(), 0, selected.as_mut_ptr()) }, 0);
+        assert_eq!(unsafe { planify_markdown_select_spans(spans.as_ptr(), 1, ptr::null_mut()) }, 0);
+    }
 }

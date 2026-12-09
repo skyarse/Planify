@@ -401,9 +401,7 @@ public class MainWindow : Adw.ApplicationWindow {
                 button_label = _("Sync Now")
             };
             toast.button_clicked.connect (() => {
-                if (source.source_type == SourceType.TODOIST) {
-                    Services.Todoist.get_default ().sync.begin (source);
-                } else if (source.source_type == SourceType.CALDAV) {
+                if (source.source_type == SourceType.CALDAV) {
                     Services.CalDAV.Core.get_default ().sync.begin (source);
                 }
             });

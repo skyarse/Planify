@@ -146,11 +146,11 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         raise SystemExit("Usage: bench-planify.py APPDIR_PATH")
     appdir = Path(sys.argv[1]).resolve()
-    cli_bin = appdir / "bin" / "io.github.alainm23.planify.cli"
+    cli_bin = appdir / "bin" / "io.github.skyarse.Planlet.cli"
 
     with tempfile.TemporaryDirectory(prefix="planify-bench-") as tmp:
         data_home = Path(tmp) / "data"
-        db_path = data_home / "io.github.alainm23.planify" / "database.db"
+        db_path = data_home / "io.github.skyarse.Planlet" / "database.db"
         first_project = build_synthetic_db(db_path)
         lo, avg, hi, peak_mib = run_cli_bench(cli_bin, appdir, data_home, first_project)
         print(f"Synthetic DB (20 projects, 1000 active + 500 completed tasks):")

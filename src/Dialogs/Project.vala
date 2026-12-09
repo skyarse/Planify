@@ -473,11 +473,9 @@ public class Dialogs.Project : Adw.Dialog {
             return;
         }
 
-        HttpResponse ? response;
+        HttpResponse ? response = null;
 
-        if (project.source_type == SourceType.TODOIST) {
-            response = yield Services.Todoist.get_default ().update (project);
-        } else if (project.source_type == SourceType.CALDAV) {
+        if (project.source_type == SourceType.CALDAV) {
             if (project.is_deck) {
                 var deck_client = Services.Deck.Core.get_default ().get_client (project.source);
                 int board_id = (int) Utils.JsonUtils.get_int (project.extra_data, "deck_board_id");
@@ -512,19 +510,6 @@ public class Dialogs.Project : Adw.Dialog {
             project.id = Util.get_default ().generate_id (project);
             Services.Store.instance ().insert_project (project);
             go_project (project.id);
-        } else if (project.source_type == SourceType.TODOIST) {
-            Services.Todoist.get_default ().add.begin (project, (obj, res) => {
-                HttpResponse response = Services.Todoist.get_default ().add.end (res);
-
-                if (response.status) {
-                    project.id = response.data;
-                    Services.Store.instance ().insert_project (project);
-                    go_project (project.id);
-                } else {
-                    Services.EventBus.get_default ().send_error_toast (response.error_code, response.error);
-                    close ();
-                }
-            });
         } else if (project.source_type == SourceType.CALDAV) {
             if (deck_switch.active) {
                 // Create Deck board

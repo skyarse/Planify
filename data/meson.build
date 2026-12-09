@@ -4,8 +4,8 @@ desktop_conf.set('exec', application_id)
 desktop_conf.set('icon', application_id)
 desktop_file = i18n.merge_file(
   input: configure_file(
-    input: files('io.github.alainm23.planify.desktop.in.in'),
-    output: 'io.github.alainm23.planify.desktop.in',
+    input: files('io.github.skyarse.Planlet.desktop.in.in'),
+    output: 'io.github.skyarse.Planlet.desktop.in',
     configuration: desktop_conf,
   ),
   output: '@0@.desktop'.format(application_id),
@@ -26,8 +26,8 @@ appdata_conf = configuration_data()
 appdata_conf.set('appid', application_id)
 appstream_file = i18n.merge_file(
   input: configure_file(
-    input: files('io.github.alainm23.planify.metainfo.xml.in.in'),
-    output: 'io.github.alainm23.planify.metainfo.xml.in',
+    input: files('io.github.skyarse.Planlet.metainfo.xml.in.in'),
+    output: 'io.github.skyarse.Planlet.metainfo.xml.in',
     configuration: appdata_conf
   ),
   output: '@0@.metainfo.xml'.format(application_id),

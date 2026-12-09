@@ -26,12 +26,6 @@ declare -a paths=()
 if [[ -n "$repo_dir" ]]; then
   labels+=("repository")
   paths+=("$repo_dir")
-  if [[ -f "$repo_dir/rust-preview/Planlet-source.tar.gz" ]]; then
-    mkdir -p "$work/source"
-    tar -xzf "$repo_dir/rust-preview/Planlet-source.tar.gz" -C "$work/source"
-    labels+=("source-archive")
-    paths+=("$work/source")
-  fi
 fi
 
 if [[ -n "$appimage_file" ]]; then
