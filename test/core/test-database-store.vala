@@ -119,10 +119,12 @@ void test_subtasks_move_and_cascade_delete () {
     assert_cmpint (store.get_subitems (parent).size, CompareOperator.EQ, 1);
     assert_cmpint (store.get_items_by_project (proj_a).size, CompareOperator.EQ, 2);
 
-    // Move parent to proj_b and verify project cache invalidation.
+    // Moving parent to proj_b cascades to its subtasks and invalidates both project caches.
     parent.project_id = proj_b.id;
     store.move_item (parent, proj_a.id, "", "");
-    assert_cmpint (store.get_items_by_project (proj_b).size, CompareOperator.EQ, 1);
+    assert_cmpint (store.get_items_by_project (proj_a).size, CompareOperator.EQ, 0);
+    assert_cmpint (store.get_items_by_project (proj_b).size, CompareOperator.EQ, 2);
+    assert_cmpstr (child.project_id, CompareOperator.EQ, proj_b.id);
 
     // Deleting parent cascades to child item and its reminder.
     store.delete_item (parent);
