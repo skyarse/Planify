@@ -23,20 +23,29 @@ public class Widgets.LabelPicker.LabelButton : Adw.Bin {
     public bool is_board { get; construct; }
 
     private Gtk.MenuButton button;
-    private Widgets.LabelPicker.LabelPicker labels_picker;
+    private Widgets.LabelPicker.LabelPicker? labels_picker = null;
     private Gtk.Label labels_label;
+    private Gee.ArrayList<Objects.Label> _labels = new Gee.ArrayList<Objects.Label> ();
 
     public Gee.ArrayList<Objects.Label> labels {
         set {
-            labels_picker.labels = value;
+            _labels.clear ();
+            if (value != null) {
+                _labels.add_all (value);
+            }
+            if (labels_picker != null) {
+                labels_picker.labels = value;
+            }
         }
     }
 
-    Objects.Source _source;
+    Objects.Source? _source = null;
     public Objects.Source source {
         set {
             _source = value;
-            labels_picker.source = _source;
+            if (labels_picker != null) {
+                labels_picker.source = _source;
+            }
         }
 
         get {
@@ -70,8 +79,6 @@ public class Widgets.LabelPicker.LabelButton : Adw.Bin {
     }
 
     construct {
-        labels_picker = new Widgets.LabelPicker.LabelPicker ();
-
         if (is_board) {
             var title_label = new Gtk.Label (_("Labels")) {
                 halign = START,
@@ -100,7 +107,6 @@ public class Widgets.LabelPicker.LabelButton : Adw.Bin {
             card_grid.attach (labels_label, 1, 1, 1, 1);
 
             button = new Gtk.MenuButton () {
-                popover = labels_picker,
                 child = card_grid,
                 css_classes = { "flat", "card", "activatable", "menu-button-no-padding" },
                 hexpand = true
@@ -110,12 +116,27 @@ public class Widgets.LabelPicker.LabelButton : Adw.Bin {
         } else {
             button = new Gtk.MenuButton () {
                 icon_name = "tag-outline-symbolic",
-                popover = labels_picker,
                 css_classes = { "flat" }
             };
 
             child = button;
         }
+
+        button.set_create_popup_func ((btn) => {
+            ensure_picker ();
+        });
+    }
+
+    private void ensure_picker () {
+        if (labels_picker != null) {
+            return;
+        }
+
+        labels_picker = new Widgets.LabelPicker.LabelPicker ();
+        if (_source != null) {
+            labels_picker.source = _source;
+        }
+        labels_picker.labels = _labels;
 
         signal_map[labels_picker.closed.connect (() => {
             labels_changed (labels_picker.picked);
@@ -125,10 +146,15 @@ public class Widgets.LabelPicker.LabelButton : Adw.Bin {
         signal_map[labels_picker.show.connect (() => {
             picker_opened (true);
         })] = labels_picker;
+
+        button.popover = labels_picker;
     }
 
     public void reset () {
-        labels_picker.reset ();
+        _labels.clear ();
+        if (labels_picker != null) {
+            labels_picker.reset ();
+        }
     }
 
     public void update_tooltip_from_item (Objects.Item item) {
@@ -150,16 +176,23 @@ public class Widgets.LabelPicker.LabelButton : Adw.Bin {
     }
 
     public void open_picker () {
+        ensure_picker ();
         button.active = true;
     }
 
     public void clean_up () {
+        if (button != null) {
+            button.set_create_popup_func (null);
+        }
+
         foreach (var entry in signal_map.entries) {
             entry.value.disconnect (entry.key);
         }
 
         signal_map.clear ();
 
-        labels_picker.clean_up ();
+        if (labels_picker != null) {
+            labels_picker.clean_up ();
+        }
     }
 }

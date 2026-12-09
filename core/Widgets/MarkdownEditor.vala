@@ -23,7 +23,7 @@ public class Widgets.MarkdownEditor : Adw.Bin {
     public Gtk.TextView text_view;
     public GtkSource.Buffer buffer;
 
-    private Gtk.Popover format_popover;
+    private Gtk.Popover? format_popover = null;
     private Gtk.Button bold_button;
     private Gtk.Button italic_button;
     private Gtk.Button strikethrough_button;
@@ -59,6 +59,7 @@ public class Widgets.MarkdownEditor : Adw.Bin {
     private Gee.HashMap<ulong, GLib.Object> signal_map = new Gee.HashMap<ulong, GLib.Object> ();
 #if WITH_LIBSPELLING
     private Spelling.TextBufferAdapter? spelling_adapter = null;
+    private uint spelling_idle_id = 0;
 #endif
     
     public string placeholder_text {get; set; default = ""; }
@@ -108,18 +109,15 @@ public class Widgets.MarkdownEditor : Adw.Bin {
         notify["placeholder-text"].connect (update_placeholder_visibility);
         update_placeholder_visibility ();
         
-        create_format_popover ();
         update_mode ();
 
 #if WITH_LIBSPELLING
-        spelling_adapter = new Spelling.TextBufferAdapter (buffer, Spelling.Checker.get_default ());
-        text_view.extra_menu = spelling_adapter.get_menu_model ();
-        text_view.insert_action_group ("spelling", spelling_adapter);
-        spelling_adapter.enabled = Services.Settings.get_default ().settings.get_boolean ("spell-checking-enabled");
-
         var spell_settings = Services.Settings.get_default ().settings;
         ulong spell_handler = spell_settings.changed["spell-checking-enabled"].connect (on_spell_checking_changed);
         signal_map[spell_handler] = spell_settings;
+        if (spell_settings.get_boolean ("spell-checking-enabled")) {
+            schedule_spelling_init ();
+        }
 #endif
 
         var md_settings = Services.Settings.get_default ().settings;
@@ -319,6 +317,11 @@ public class Widgets.MarkdownEditor : Adw.Bin {
     }
     
     private void show_format_popover (Gtk.TextIter start) {
+        if (format_popover == null) {
+            create_format_popover ();
+            format_popover.set_sensitive (!text_mode);
+        }
+
         Gdk.Rectangle rect;
         text_view.get_iter_location (start, out rect);
         
@@ -695,7 +698,9 @@ public class Widgets.MarkdownEditor : Adw.Bin {
     private void on_selection_lost () {
         Gtk.TextIter start, end;
         if (!buffer.get_selection_bounds (out start, out end)) {
-            format_popover.popdown ();
+            if (format_popover != null) {
+                format_popover.popdown ();
+            }
         }
     }
     
@@ -743,7 +748,7 @@ public class Widgets.MarkdownEditor : Adw.Bin {
     }
     
     private bool on_key_pressed (uint keyval, uint keycode, Gdk.ModifierType state) {
-        if (format_popover.visible) {
+        if (format_popover != null && format_popover.visible) {
             format_popover.popdown ();
         }
         
@@ -887,9 +892,13 @@ public class Widgets.MarkdownEditor : Adw.Bin {
             Gtk.TextIter start, end;
             buffer.get_bounds (out start, out end);
             buffer.remove_all_tags (start, end);
-            format_popover.set_sensitive (false);
+            if (format_popover != null) {
+                format_popover.set_sensitive (false);
+            }
         } else {
-            format_popover.set_sensitive (true);
+            if (format_popover != null) {
+                format_popover.set_sensitive (true);
+            }
             apply_markdown_formatting ();
         }
     }
@@ -900,6 +909,9 @@ public class Widgets.MarkdownEditor : Adw.Bin {
         buffer.remove_all_tags (start, end);
         
         var text = buffer.get_text (start, end, true);
+        if (text == "") {
+            return;
+        }
         
         try {
             var bold_italic_regex = new GLib.Regex ("\\*\\*\\*([^*]+)\\*\\*\\*");
@@ -1404,6 +1416,10 @@ public class Widgets.MarkdownEditor : Adw.Bin {
         }
         signal_map.clear ();
 #if WITH_LIBSPELLING
+        if (spelling_idle_id != 0) {
+            GLib.Source.remove (spelling_idle_id);
+            spelling_idle_id = 0;
+        }
         if (text_view != null) {
             text_view.extra_menu = null;
             text_view.insert_action_group ("spelling", null);
@@ -1791,9 +1807,32 @@ public class Widgets.MarkdownEditor : Adw.Bin {
     }
 
 #if WITH_LIBSPELLING
+    private void schedule_spelling_init () {
+        if (spelling_adapter != null || spelling_idle_id != 0) {
+            return;
+        }
+        spelling_idle_id = Idle.add_full (Priority.LOW, () => {
+            spelling_idle_id = 0;
+            if (spelling_adapter != null || text_view == null || buffer == null) {
+                return GLib.Source.REMOVE;
+            }
+            if (!Services.Settings.get_default ().settings.get_boolean ("spell-checking-enabled")) {
+                return GLib.Source.REMOVE;
+            }
+            spelling_adapter = new Spelling.TextBufferAdapter (buffer, Spelling.Checker.get_default ());
+            text_view.extra_menu = spelling_adapter.get_menu_model ();
+            text_view.insert_action_group ("spelling", spelling_adapter);
+            spelling_adapter.enabled = true;
+            return GLib.Source.REMOVE;
+        });
+    }
+
     private void on_spell_checking_changed () {
-        if (spelling_adapter != null) {
-            spelling_adapter.enabled = Services.Settings.get_default ().settings.get_boolean ("spell-checking-enabled");
+        bool enabled = Services.Settings.get_default ().settings.get_boolean ("spell-checking-enabled");
+        if (enabled && spelling_adapter == null) {
+            schedule_spelling_init ();
+        } else if (spelling_adapter != null) {
+            spelling_adapter.enabled = enabled;
         }
     }
 #endif

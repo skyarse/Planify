@@ -27,10 +27,12 @@ public class Widgets.ScheduleButton : Gtk.Grid {
     private Gtk.Label due_label;
     private Gtk.Box schedule_box;
     private Gtk.Image due_image;
-    private Widgets.DateTimePicker.DateTimePicker datetime_picker;
+    private Widgets.DateTimePicker.DateTimePicker? datetime_picker = null;
     private Gtk.Revealer clear_revealer;
+    private bool _visible_no_date = false;
+    private bool _visible_no_date_override = false;
 
-    Objects.DueDate _duedate;
+    Objects.DueDate _duedate = new Objects.DueDate ();
     public Objects.DueDate duedate {
         get {
             return _duedate;
@@ -39,11 +41,8 @@ public class Widgets.ScheduleButton : Gtk.Grid {
         set {
             _duedate = value;
 
-            if (_duedate.datetime != null) {
-                datetime_picker.visible_no_date = true;
-                datetime_picker.duedate = _duedate;
-            } else {
-                datetime_picker.visible_no_date = false;
+            if (datetime_picker != null) {
+                datetime_picker.visible_no_date = _visible_no_date_override ? _visible_no_date : (_duedate.datetime != null);
                 datetime_picker.duedate = _duedate;
             }
         }
@@ -51,7 +50,11 @@ public class Widgets.ScheduleButton : Gtk.Grid {
 
     public bool visible_no_date {
         set {
-            datetime_picker.visible_no_date = value;
+            _visible_no_date = value;
+            _visible_no_date_override = true;
+            if (datetime_picker != null) {
+                datetime_picker.visible_no_date = value;
+            }
         }
     }
 
@@ -88,12 +91,28 @@ public class Widgets.ScheduleButton : Gtk.Grid {
     }
 
     construct {
-        datetime_picker = new Widgets.DateTimePicker.DateTimePicker ();
-
         if (is_board) {
             build_card_ui ();
         } else {
             build_ui ();
+        }
+
+        button.set_create_popup_func ((btn) => {
+            ensure_picker ();
+        });
+    }
+
+    private void ensure_picker () {
+        if (datetime_picker != null) {
+            return;
+        }
+
+        datetime_picker = new Widgets.DateTimePicker.DateTimePicker ();
+        datetime_picker.visible_no_date = _visible_no_date_override
+            ? _visible_no_date
+            : (_duedate != null && _duedate.datetime != null);
+        if (_duedate != null) {
+            datetime_picker.duedate = _duedate;
         }
 
         signal_map[datetime_picker.closed.connect (() => {
@@ -103,6 +122,16 @@ public class Widgets.ScheduleButton : Gtk.Grid {
         signal_map[datetime_picker.show.connect (() => {
             picker_opened (true);
         })] = datetime_picker;
+
+        signal_map[datetime_picker.duedate_changed.connect (() => {
+            duedate = datetime_picker.duedate;
+            if (clear_revealer != null) {
+                clear_revealer.reveal_child = false;
+            }
+            duedate_changed ();
+        })] = datetime_picker;
+
+        button.popover = datetime_picker;
     }
 
     private void build_ui () {
@@ -121,7 +150,6 @@ public class Widgets.ScheduleButton : Gtk.Grid {
 
         button = new Gtk.MenuButton () {
             child = schedule_box,
-            popover = datetime_picker,
             css_classes = { "flat" }
         };
 
@@ -137,12 +165,6 @@ public class Widgets.ScheduleButton : Gtk.Grid {
 
         attach (button, 0, 0);
         attach (clear_revealer, 1, 0);
-
-        datetime_picker.duedate_changed.connect (() => {
-            duedate = datetime_picker.duedate;
-            clear_revealer.reveal_child = false;
-            duedate_changed ();
-        });
 
         var motion_gesture = new Gtk.EventControllerMotion ();
         add_controller (motion_gesture);
@@ -190,18 +212,12 @@ public class Widgets.ScheduleButton : Gtk.Grid {
         card_grid.attach (due_label, 1, 1, 1, 1);
 
         button = new Gtk.MenuButton () {
-            popover = datetime_picker,
             child = card_grid,
             css_classes = { "flat", "card", "activatable", "menu-button-no-padding" },
             hexpand = true
         };
 
         attach (button, 0, 0);
-
-        signal_map[datetime_picker.duedate_changed.connect (() => {
-            duedate = datetime_picker.duedate;
-            duedate_changed ();
-        })] = datetime_picker;
     }
 
     public void update_from_item (Objects.Item item) {
@@ -216,8 +232,10 @@ public class Widgets.ScheduleButton : Gtk.Grid {
         }
 
         if (!item.has_due) {
-            if (!datetime_picker.visible) {
-                datetime_picker.reset ();
+            if (datetime_picker == null || !datetime_picker.visible) {
+                if (datetime_picker != null) {
+                    datetime_picker.reset ();
+                }
                 duedate = new Objects.DueDate ();
             }
             return;
@@ -275,16 +293,24 @@ public class Widgets.ScheduleButton : Gtk.Grid {
         due_label.tooltip_text = label;
         tooltip_text = label;
 
-        datetime_picker.reset ();
+        if (datetime_picker != null) {
+            datetime_picker.reset ();
+        }
         
         duedate = new Objects.DueDate ();
         duedate.datetime = null;
-        datetime_picker.duedate = duedate;
+        if (datetime_picker != null) {
+            datetime_picker.duedate = duedate;
+        }
 
         duedate_changed ();
     }
 
     public void clean_up () {
+        if (button != null) {
+            button.set_create_popup_func (null);
+        }
+
         foreach (var entry in signal_map.entries) {
             entry.value.disconnect (entry.key);
         }
@@ -297,6 +323,7 @@ public class Widgets.ScheduleButton : Gtk.Grid {
     }
 
     public void open_picker () {
+        ensure_picker ();
         button.active = true;
     }
 }

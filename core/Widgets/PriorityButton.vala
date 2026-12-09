@@ -25,7 +25,7 @@ public class Widgets.PriorityButton : Adw.Bin {
     private Gtk.Image priority_image;
     private Gtk.Label priority_label;
     private Gtk.MenuButton button;
-    private Gtk.Popover priority_picker;
+    private Gtk.Popover? priority_picker = null;
 
     public signal void changed (int priority);
     public signal void picker_opened (bool active);
@@ -53,13 +53,23 @@ public class Widgets.PriorityButton : Adw.Bin {
     }
 
     construct {
-        priority_picker = build_popover ();
-
         if (is_board) {
             build_card_ui ();
         } else {
             build_ui ();
         }
+
+        button.set_create_popup_func ((btn) => {
+            ensure_popover ();
+        });
+    }
+
+    private void ensure_popover () {
+        if (priority_picker != null) {
+            return;
+        }
+
+        priority_picker = build_popover ();
 
         signal_map[priority_picker.closed.connect (() => {
             picker_opened (false);
@@ -68,6 +78,8 @@ public class Widgets.PriorityButton : Adw.Bin {
         signal_map[priority_picker.show.connect (() => {
             picker_opened (true);
         })] = priority_picker;
+
+        button.popover = priority_picker;
     }
 
     private void build_ui () {
@@ -77,8 +89,7 @@ public class Widgets.PriorityButton : Adw.Bin {
             css_classes = { "flat" },
             valign = Gtk.Align.CENTER,
             halign = Gtk.Align.CENTER,
-            child = priority_image,
-            popover = priority_picker
+            child = priority_image
         };
 
         child = button;
@@ -115,7 +126,6 @@ public class Widgets.PriorityButton : Adw.Bin {
         card_grid.attach (priority_label, 1, 1, 1, 1);
 
         button = new Gtk.MenuButton () {
-            popover = priority_picker,
             child = card_grid,
             css_classes = { "flat", "card", "activatable", "menu-button-no-padding", "transition" },
             hexpand = true
@@ -226,6 +236,10 @@ public class Widgets.PriorityButton : Adw.Bin {
     }
 
     public void clean_up () {
+        if (button != null) {
+            button.set_create_popup_func (null);
+        }
+
         foreach (var entry in signal_map.entries) {
             entry.value.disconnect (entry.key);
         }

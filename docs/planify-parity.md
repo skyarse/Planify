@@ -14,7 +14,7 @@
 | Nextcloud Deck | Унаследовано | Работает на коде upstream Planify. |
 | Todoist и GNOME DE интеграции | Удалены намеренно | Убраны Todoist (сервис, OAuth-ключи, UI), EDS, GOA, GNOME Shell Search Provider и `org.gnome.ScreenSaver` (используется `org.freedesktop.ScreenSaver`). |
 | Умный ввод дат (`chrono`) | Готово | Поддерживает русский (`ru`), английский (`en`) и испанский (`es`) с двуязычным fallback; в Quick Add распознанная дата вырезается вместе с последующими пробелами, а первая буква оставшегося текста делается заглавной. |
-| Интерфейс, темы и локализация | Готово | GTK 4.22 / libadwaita 1.9 (`org.gnome.Platform//50`), узкие окна, ресайз сайдбара, темы (включая Dark / Dark Blue), языки `en`/`ru` с живым переключением. |
+| Интерфейс, темы и локализация | Готово | GTK 4.22 / libadwaita 1.9 (`org.gnome.Platform//50`), узкие окна, ресайз сайдбара, настройка индикатора просроченных задач на «Сегодня», ленивые попапы пикеров и отложенный `libspelling` для быстрого раскрытия задач на слабых ПК, темы (включая Dark / Dark Blue), языки `en`/`ru` с живым переключением. |
 | Quick Add и CLI | Готово | Отдельные бинарники `io.github.skyarse.Planlet.quick-add` и `io.github.skyarse.Planlet.cli`, связь с основным окном через D-Bus. |
 | Дистрибуция и CI | Готово | Flatpak + подписанный OSTree на GitHub Pages, AppImage + `zsync` (Gear Lever), Trivy security gate, Dependabot. |
 
