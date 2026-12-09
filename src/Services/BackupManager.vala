@@ -20,9 +20,6 @@
  */
 
 public class Services.BackupManager : Object {
-    private Json.Generator generator;
-    private Json.Builder builder;
-    private Json.Parser parser;
     private string path;
 
     private static BackupManager ? _instance;
@@ -92,11 +89,6 @@ public class Services.BackupManager : Object {
     }
 
     construct {
-        generator = new Json.Generator ();
-        generator.pretty = true;
-
-        builder = new Json.Builder ();
-        parser = new Json.Parser ();
         path = Environment.get_user_data_dir () + "/io.github.skyarse.Planlet/backups";
     }
 
@@ -104,6 +96,9 @@ public class Services.BackupManager : Object {
         Gee.ArrayList<Objects.Backup> return_value = new Gee.ArrayList<Objects.Backup> ();
 
         File directory = File.new_for_path (path);
+        if (!directory.query_exists ()) {
+            return return_value;
+        }
 
         try {
             var children = directory.enumerate_children ("standard::*," + FileAttribute.STANDARD_CONTENT_TYPE + "," + FileAttribute.STANDARD_IS_HIDDEN + "," + FileAttribute.STANDARD_IS_SYMLINK + "," + FileAttribute.STANDARD_SYMLINK_TARGET, GLib.FileQueryInfoFlags.NONE);
@@ -119,30 +114,35 @@ public class Services.BackupManager : Object {
                 } else if (file_info.get_file_type () == FileType.DIRECTORY) {
                     continue;
                 } else {
-                    string mime_type = file_info.get_content_type ();
-                    string uri = directory.get_uri () + "/" + file_info.get_name ().replace ("#", "%23");
+                    string mime_type = file_info.get_content_type () ?? "";
+                    string name = file_info.get_name ();
 
-                    if (is_backup_file (mime_type)) {
-                        var file = File.new_for_uri (uri);
-                        var backup = new Objects.Backup.from_file (file);
-                        return_value.add (backup);
+                    if (is_backup_file (mime_type, name)) {
+                        var file = File.new_for_path (Path.build_filename (path, name));
+                        var backup = new Objects.Backup.metadata_from_file (file);
+                        if (backup.valid ()) {
+                            return_value.add (backup);
+                        }
                     }
                 }
             }
 
             children.close ();
-            children.dispose ();
         } catch (Error err) {
             warning ("%s\n", err.message);
         }
 
-        directory.dispose ();
-
         return return_value;
     }
 
-    public static bool is_backup_file (string mime_type) {
-        return mime_type == "application/json";
+    public static bool is_backup_file (string mime_type, string filename = "") {
+        string lower_name = filename.down ();
+        if (lower_name.has_suffix (".json") || lower_name.has_suffix (".zip")) {
+            return true;
+        }
+        return mime_type == "application/json" ||
+               mime_type == "application/zip" ||
+               mime_type == "application/x-zip-compressed";
     }
 
     public string export_to_json () {
@@ -156,6 +156,7 @@ public class Services.BackupManager : Object {
             Services.Settings.get_default ().settings.set_string ("backup-last-date", new GLib.DateTime.now_local ().to_string ());
             copy_to_extra_folders (backup_file);
             prune_old_backups ();
+            Util.trim_memory ();
         } else {
             Services.LogService.get_default ().warn ("BackupManager", "Backup failed — create_backup returned null");
             var toast = new Adw.Toast (_("Automatic backup failed")) {
@@ -180,13 +181,54 @@ public class Services.BackupManager : Object {
             stream.close (null);
 
             if (file.query_exists ()) {
-                var backup = new Objects.Backup.from_file (file);
+                var backup = new Objects.Backup.metadata_from_file (file);
+                if (_backups != null) {
+                    _backups.add (backup);
+                }
                 backup_added (backup);
-                backups.add (backup);
                 return file;
             }
         } catch (Error e) {
             debug ("Error: %s\n", e.message);
+        }
+
+        return null;
+    }
+
+    public bool create_and_distribute_full_zip_backup (out int bundled_files) {
+        var backup_file = create_full_zip_backup (out bundled_files);
+        if (backup_file != null) {
+            Services.LogService.get_default ().info (
+                "BackupManager",
+                "Full ZIP backup created: %s (%d attachment files)".printf (backup_file.get_path (), bundled_files)
+            );
+            copy_to_extra_folders (backup_file);
+            prune_old_backups ();
+            Util.trim_memory ();
+            return true;
+        }
+        return false;
+    }
+
+    public GLib.File? create_full_zip_backup (out int bundled_files) {
+        bundled_files = 0;
+        DirUtils.create_with_parents (path, 0700);
+        var datetime = new GLib.DateTime.now_local ();
+        var file_name = "Planlet-full-backup-%s.zip".printf (datetime.format ("%Y-%m-%d_%H-%M-%S"));
+        var file_path = Path.build_filename (path, file_name);
+
+        if (!Services.BackupExporter.get_default ().export_to_zip (file_path, out bundled_files)) {
+            return null;
+        }
+
+        var file = File.new_for_path (file_path);
+        if (file.query_exists ()) {
+            var backup = new Objects.Backup.metadata_from_file (file);
+            if (_backups != null) {
+                _backups.add (backup);
+            }
+            backup_added (backup);
+            return file;
         }
 
         return null;
@@ -253,8 +295,11 @@ public class Services.BackupManager : Object {
         if (db_file.query_exists ()) {
             try {
                 if (db_file.delete ()) {
+                    backup.unload ();
                     backup.deleted ();
-                    _backups.remove (backup);
+                    if (_backups != null) {
+                        _backups.remove (backup);
+                    }
                     return true;
                 }
             } catch (Error err) {
@@ -295,9 +340,12 @@ public class Services.BackupManager : Object {
     }
 
     public void save_file_as (Objects.Backup backup) {
+        string ext = backup.is_archive ? ".zip" : ".json";
         var dialog = new Gtk.FileDialog ();
-        dialog.initial_name = "Planlet backup %s.json".printf (backup.title);
-        add_filters (dialog);
+        dialog.initial_name = backup.is_archive
+            ? "Planlet full backup %s.zip".printf (backup.title)
+            : "Planlet backup %s.json".printf (backup.title);
+        add_filters (dialog, backup.is_archive, !backup.is_archive);
 
         dialog.save.begin (Planify._instance.main_window, null, (obj, res) => {
             try {
@@ -308,8 +356,8 @@ public class Services.BackupManager : Object {
 
                 string? dest_path = file.get_path ();
                 string? basename = file.get_basename ();
-                if (dest_path != null && basename != null && !basename.down ().has_suffix (".json")) {
-                    file = File.new_for_path (dest_path + ".json");
+                if (dest_path != null && basename != null && !basename.down ().has_suffix (ext)) {
+                    file = File.new_for_path (dest_path + ext);
                 }
 
                 var source_file = File.new_for_path (backup.path);
@@ -326,7 +374,7 @@ public class Services.BackupManager : Object {
 
     public async GLib.File ? choose_backup_file () {
         var dialog = new Gtk.FileDialog ();
-        add_filters (dialog);
+        add_filters (dialog, true, true);
 
         try {
             var file = yield dialog.open (Planify._instance.main_window, null);
@@ -340,8 +388,13 @@ public class Services.BackupManager : Object {
     }
 
     public void patch_backup (Objects.Backup backup) {
+        if (!backup.load_full ()) {
+            return;
+        }
+
         Services.Settings.get_default ().reset_settings ();
         Services.Settings.get_default ().settings.set_string ("local-inbox-project-id", backup.local_inbox_project_id);
+        Services.Settings.get_default ().settings.set_string ("dated-pages-project-id", backup.dated_pages_project_id);
 
         // Clear Database and in-memory store
         Services.Database.get_default ().clear_database ();
@@ -442,6 +495,53 @@ public class Services.BackupManager : Object {
             }
         }
 
+        // Restore Reminders
+        foreach (Objects.Reminder reminder in backup.reminders) {
+            if (Services.Store.instance ().get_item (reminder.item_id) != null) {
+                Services.Store.instance ().insert_reminder (reminder);
+            }
+        }
+
+        // Restore Attachments (extract bundled files when restoring a ZIP backup)
+        Utils.ZipArchive.Reader? zip_reader = null;
+        if (backup.is_archive && backup.path != "") {
+            try {
+                zip_reader = new Utils.ZipArchive.Reader.from_file (backup.path);
+            } catch (Error e) {
+                warning ("Failed to open ZIP backup for attachment extraction: %s", e.message);
+            }
+        }
+
+        string attachments_root = Path.build_filename (
+            Environment.get_user_data_dir (),
+            "io.github.skyarse.Planlet",
+            "attachments"
+        );
+
+        foreach (Objects.Attachment attachment in backup.attachments) {
+            if (Services.Store.instance ().get_item (attachment.item_id) == null) {
+                continue;
+            }
+
+            if (zip_reader != null && attachment.archive_path != "" && zip_reader.has_entry (attachment.archive_path)) {
+                try {
+                    string safe_id = Utils.ZipArchive.sanitize_filename (attachment.id);
+                    string safe_name = Utils.ZipArchive.sanitize_filename (
+                        attachment.file_name != "" ? attachment.file_name : "attachment"
+                    );
+                    string dest_path = Path.build_filename (attachments_root, safe_id, safe_name);
+                    zip_reader.extract_entry_to_file (attachment.archive_path, dest_path);
+                    attachment.file_path = File.new_for_path (dest_path).get_uri ();
+                } catch (Error e) {
+                    warning ("Failed to extract attachment '%s': %s", attachment.file_name, e.message);
+                }
+            }
+
+            Services.Store.instance ().insert_attachment (attachment);
+        }
+
+        backup.unload ();
+        Util.trim_memory ();
         show_message ();
     }
 
@@ -463,11 +563,16 @@ public class Services.BackupManager : Object {
         Planify._instance.recreate_main_window ();
     }
 
-    private void add_filters (Gtk.FileDialog file_dialog) {
+    private void add_filters (Gtk.FileDialog file_dialog, bool allow_zip = true, bool allow_json = true) {
         var filter = new Gtk.FileFilter ();
         filter.set_filter_name (_("Planlet Backup Files"));
-        filter.add_pattern ("*.json");
-        
+        if (allow_json) {
+            filter.add_pattern ("*.json");
+        }
+        if (allow_zip) {
+            filter.add_pattern ("*.zip");
+        }
+
         var filters = new ListStore (typeof (Gtk.FileFilter));
         filters.append (filter);
         file_dialog.filters = filters;

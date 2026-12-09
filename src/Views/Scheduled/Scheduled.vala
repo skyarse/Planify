@@ -227,6 +227,10 @@ public class Views.Scheduled.Scheduled : Adw.Bin {
 
     public void prepare_new_item (string content = "") {
         var dialog = new Dialogs.QuickAdd ();
+        var dated_project = Util.get_default ().get_configured_dated_pages_project ();
+        if (dated_project != null) {
+            dialog.set_project (dated_project);
+        }
         dialog.update_content (content);
         dialog.set_due (Utils.Datetime.get_date_only (new GLib.DateTime.now_local ().add_days (1)));
         dialog.present (Planify._instance.main_window);

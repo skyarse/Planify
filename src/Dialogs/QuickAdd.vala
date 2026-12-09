@@ -146,5 +146,10 @@ public class Dialogs.QuickAdd : Adw.Dialog {
         if (quick_add_widget != null) {
             quick_add_widget.clean_up ();
         }
+
+        Idle.add (() => {
+            Util.trim_memory ();
+            return GLib.Source.REMOVE;
+        });
     }
 }

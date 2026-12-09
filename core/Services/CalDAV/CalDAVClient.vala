@@ -168,6 +168,7 @@ public class Services.CalDAV.CalDAVClient : Services.CalDAV.WebDAVClient {
 
                     // Deck boards are handled by DeckClient, never via CalDAV
                     if (project.is_deck) {
+                        project.disconnect_store_signals ();
                         continue;
                     }
 

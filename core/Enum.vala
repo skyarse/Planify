@@ -400,6 +400,15 @@ public enum ReminderType {
                 assert_not_reached ();
         }
     }
+
+    public static ReminderType parse (string value) {
+        switch (value.down ()) {
+            case "relative":
+                return RELATIVE;
+            default:
+                return ABSOLUTE;
+        }
+    }
 }
 
 public enum ItemType {

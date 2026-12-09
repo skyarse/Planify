@@ -297,6 +297,7 @@ public class Services.Store : GLib.Object {
         // Materialize lazy cache before DB insert so loading from SQLite doesn't duplicate the new row.
         var list = projects;
         if (Services.Database.get_default ().insert_project (project)) {
+            project.connect_store_signals ();
             list.add (project);
             _projects_by_id[project.id] = project;
 
@@ -411,6 +412,7 @@ public class Services.Store : GLib.Object {
         foreach (Objects.Section section in sections) {
             Services.Database.get_default ().delete_section (section);
             section.deleted ();
+            section.disconnect_store_signals ();
             section_deleted (section);
             _sections.remove (section);
             _sections_by_id.unset (section.id);
@@ -426,6 +428,7 @@ public class Services.Store : GLib.Object {
         
         if (Services.Database.get_default ().delete_project (project)) {
             project.deleted ();
+            project.disconnect_store_signals ();
             project_deleted (project);
             _projects.remove (project);
             _projects_by_id.unset (project.id);
@@ -440,6 +443,9 @@ public class Services.Store : GLib.Object {
                     }
                 }
                 settings.set_string ("local-inbox-project-id", fallback_id);
+            }
+            if (settings.get_string ("dated-pages-project-id") == project.id) {
+                settings.set_string ("dated-pages-project-id", "");
             }
         }
     }
@@ -456,6 +462,10 @@ public class Services.Store : GLib.Object {
             }
 
             if (project.is_archived) {
+                var settings = Services.Settings.get_default ().settings;
+                if (settings.get_string ("dated-pages-project-id") == project.id) {
+                    settings.set_string ("dated-pages-project-id", "");
+                }
                 project.archived ();
                 project_archived (project);
             } else {
@@ -573,6 +583,7 @@ public class Services.Store : GLib.Object {
     public void insert_section (Objects.Section section) {
         var list = sections;
         if (Services.Database.get_default ().insert_section (section)) {
+            section.connect_store_signals ();
             list.add (section);
             _sections_by_id[section.id] = section;
             if (section.project != null) {
@@ -599,6 +610,7 @@ public class Services.Store : GLib.Object {
             }
 
             section.deleted ();
+            section.disconnect_store_signals ();
             section_deleted (section);
             _sections.remove (section);
             _sections_by_id.unset (section.id);
@@ -1345,6 +1357,7 @@ public class Services.Store : GLib.Object {
     public void insert_label (Objects.Label label) {
         var list = labels;
         if (Services.Database.get_default ().insert_label (label)) {
+            label.connect_store_signals ();
             list.add (label);
             _labels_by_id[label.id] = label;
             label_added (label);
@@ -1354,6 +1367,7 @@ public class Services.Store : GLib.Object {
     public void delete_label (Objects.Label label) {
         if (Services.Database.get_default ().delete_label (label)) {
             label.deleted ();
+            label.disconnect_store_signals ();
             label_deleted (label);
             _labels.remove (label);
             _labels_by_id.unset (label.id);
@@ -1540,6 +1554,22 @@ public class Services.Store : GLib.Object {
     }
 
     public void reset_cache () {
+        if (_projects != null) {
+            foreach (var project in _projects) {
+                project.disconnect_store_signals ();
+            }
+        }
+        if (_sections != null) {
+            foreach (var section in _sections) {
+                section.disconnect_store_signals ();
+            }
+        }
+        if (_labels != null) {
+            foreach (var label in _labels) {
+                label.disconnect_store_signals ();
+            }
+        }
+
         _sources = null;
         _projects = null;
         _sections = null;
@@ -1552,6 +1582,7 @@ public class Services.Store : GLib.Object {
         _sections_by_id.clear ();
         _items_by_id.clear ();
         _labels_by_id.clear ();
+        Util.trim_memory ();
     }
 
     public void delete_reminder (Objects.Reminder reminder) {

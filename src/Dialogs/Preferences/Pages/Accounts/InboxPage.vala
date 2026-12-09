@@ -20,12 +20,29 @@
  */
 
 public class Dialogs.Preferences.Pages.InboxPage : Dialogs.Preferences.Pages.BasePage {
+    public string settings_key { get; construct; default = "local-inbox-project-id"; }
+    public string description_text { get; construct; default = ""; }
+    public bool allow_inbox_fallback { get; construct; default = false; }
+
     private Gtk.Box group_box;
 
     public InboxPage (Adw.PreferencesDialog preferences_dialog) {
         Object (
             preferences_dialog: preferences_dialog,
-            title: _("Inbox Project")
+            title: _("Inbox Project"),
+            settings_key: "local-inbox-project-id",
+            description_text: _("New tasks are saved to this project by default."),
+            allow_inbox_fallback: false
+        );
+    }
+
+    public InboxPage.for_dated_pages (Adw.PreferencesDialog preferences_dialog) {
+        Object (
+            preferences_dialog: preferences_dialog,
+            title: _("Dated Pages"),
+            settings_key: "dated-pages-project-id",
+            description_text: _("Tasks created in Today, Tomorrow, and Scheduled are saved to this project by default."),
+            allow_inbox_fallback: true
         );
     }
 
@@ -34,7 +51,7 @@ public class Dialogs.Preferences.Pages.InboxPage : Dialogs.Preferences.Pages.Bas
     }
 
     construct {
-        var description_label = new Gtk.Label (_("Your Inbox is where new tasks land by default. Based on David Allen's Getting Things Done methodology, it's your capture point for quick ideas and tasks that you'll organize later")) {
+        var description_label = new Gtk.Label (description_text) {
             wrap = true,
             xalign = 0,
             margin_bottom = 6,
@@ -66,10 +83,52 @@ public class Dialogs.Preferences.Pages.InboxPage : Dialogs.Preferences.Pages.Bas
 
         child = toolbar_view;
         add_projects ();
+
+        destroy.connect (() => {
+            clean_up ();
+        });
+    }
+
+    public override void clean_up () {
+        foreach (var entry in signal_map.entries) {
+            if (entry.value != null && GLib.SignalHandler.is_connected (entry.value, entry.key)) {
+                entry.value.disconnect (entry.key);
+            }
+        }
+        signal_map.clear ();
     }
 
     private void add_projects () {
         var fake_radio = new Gtk.CheckButton ();
+        string selected_id = Services.Settings.get_default ().settings.get_string (settings_key);
+
+        if (allow_inbox_fallback) {
+            var configured = Util.get_default ().get_configured_dated_pages_project ();
+            bool fallback_active = configured == null;
+
+            var fallback_radio = new Gtk.CheckButton () {
+                active = fallback_active,
+                group = fake_radio
+            };
+
+            var fallback_row = new Adw.ActionRow () {
+                title = _("Same as Inbox"),
+                activatable = true
+            };
+            fallback_row.add_prefix (new Gtk.Image.from_icon_name ("mailbox-symbolic"));
+            fallback_row.add_suffix (fallback_radio);
+            fallback_row.activatable_widget = fallback_radio;
+
+            signal_map[fallback_radio.toggled.connect (() => {
+                if (fallback_radio.active) {
+                    Services.Settings.get_default ().settings.set_string (settings_key, "");
+                }
+            })] = fallback_radio;
+
+            var fallback_group = new Adw.PreferencesGroup ();
+            fallback_group.add (fallback_row);
+            group_box.append (fallback_group);
+        }
 
         foreach (Objects.Source source in Services.Store.instance ().sources) {
             var source_group = new Layouts.HeaderItem (source.display_name) {
@@ -82,14 +141,18 @@ public class Dialogs.Preferences.Pages.InboxPage : Dialogs.Preferences.Pages.Bas
                     continue;
                 }
 
+                bool is_active = allow_inbox_fallback
+                    ? (selected_id != "" && project.id == selected_id)
+                    : project.is_inbox_project;
+
                 var row = new ProjectRow (project) {
-                    active = project.is_inbox_project,
+                    active = is_active,
                     group = fake_radio
                 };
 
                 signal_map[row.toggled.connect (() => {
                     if (row.active) {
-                        Services.Settings.get_default ().settings.set_string ("local-inbox-project-id", project.id);
+                        Services.Settings.get_default ().settings.set_string (settings_key, project.id);
                     }
                 })] = row;
 

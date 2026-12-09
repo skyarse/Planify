@@ -2358,6 +2358,13 @@ public class Layouts.ItemRow : Layouts.ItemBase {
         if (priority_button != null) priority_button.clean_up ();
         if (label_button != null) label_button.clean_up ();
         if (reminder_button != null) reminder_button.clean_up ();
+#if WITH_LIBSPELLING
+        if (content_textview != null) {
+            content_textview.extra_menu = null;
+            content_textview.insert_action_group ("spelling", null);
+        }
+        spelling_adapter = null;
+#endif
         
         markdown_editor = null;
     }

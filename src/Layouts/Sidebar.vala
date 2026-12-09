@@ -29,6 +29,7 @@ public class Layouts.Sidebar : Adw.Bin {
     private Layouts.HeaderItem favorites_header;
     public Gee.HashMap<string, Layouts.ProjectRow> favorites_hashmap = new Gee.HashMap<string, Layouts.ProjectRow> ();
     public Gee.HashMap<string, Layouts.SidebarSourceRow> sources_hashmap = new Gee.HashMap<string, Layouts.SidebarSourceRow> ();
+    private Utils.SignalMap signal_map = new Utils.SignalMap ();
     
     construct {
         filters_revealer = new Gtk.Revealer () {
@@ -100,7 +101,8 @@ public class Layouts.Sidebar : Adw.Bin {
             return item1 - item2;
         });
 
-        Services.Settings.get_default ().settings.changed["views-order-visible"].connect (() => {
+        var gsettings = Services.Settings.get_default ().settings;
+        signal_map[gsettings.changed["views-order-visible"].connect (() => {
             if (filters_revealer.child is Gtk.FlowBox) {
                 ((Gtk.FlowBox) filters_revealer.child).invalidate_sort ();
                 ((Gtk.FlowBox) filters_revealer.child).invalidate_filter ();
@@ -108,13 +110,28 @@ public class Layouts.Sidebar : Adw.Bin {
                 ((Gtk.ListBox) filters_revealer.child).invalidate_sort ();
                 ((Gtk.ListBox) filters_revealer.child).invalidate_filter ();
             }
-        });
+        })] = gsettings;
 
-        Services.EventBus.get_default ().update_sources_position.connect (() => {
+        var bus = Services.EventBus.get_default ();
+        signal_map[bus.update_sources_position.connect (() => {
             sources_listbox.invalidate_sort ();
-        });
+        })] = bus;
 
-        Services.Settings.get_default ().settings.changed["filters-list-view"].connect (update_filter_view);
+        signal_map[gsettings.changed["filters-list-view"].connect (update_filter_view)] = gsettings;
+
+        destroy.connect (() => {
+            clean_up ();
+        });
+    }
+
+    public void clean_up () {
+        signal_map.disconnect_all ();
+        favorites_hashmap.clear ();
+        sources_hashmap.clear ();
+        if (context_menu != null && context_menu.get_parent () != null) {
+            context_menu.unparent ();
+            context_menu = null;
+        }
     }
     
     private void create_context_menu () {
@@ -211,16 +228,19 @@ public class Layouts.Sidebar : Adw.Bin {
     }
 
     public void init () {
-        Services.Store.instance ().source_added.connect (add_source_row);
+        var store = Services.Store.instance ();
+        var bus = Services.EventBus.get_default ();
 
-        Services.Store.instance ().source_deleted.connect ((source) => {
+        signal_map[store.source_added.connect (add_source_row)] = store;
+
+        signal_map[store.source_deleted.connect ((source) => {
             if (sources_hashmap.has_key (source.id)) {
                 sources_hashmap.get (source.id).hide_destroy ();
                 sources_hashmap.unset (source.id);
             }
-        });
+        })] = store;
 
-        Services.EventBus.get_default ().favorite_toggled.connect ((project) => {
+        signal_map[bus.favorite_toggled.connect ((project) => {
             if (favorites_hashmap.has_key (project.id)) {
                 favorites_hashmap[project.id].hide_destroy ();
                 favorites_hashmap.unset (project.id);
@@ -229,11 +249,11 @@ public class Layouts.Sidebar : Adw.Bin {
             }
 
             favorites_header.reveal = favorites_hashmap.size > 0;
-        });
+        })] = bus;
 
-        Services.Store.instance ().project_added.connect ((project) => {
+        signal_map[store.project_added.connect ((project) => {
             add_row_favorite (project);
-        });
+        })] = store;
 
         add_all_favorites ();
 
