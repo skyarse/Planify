@@ -152,7 +152,7 @@ jobs:
             "$locale_dir" \
             "$channel"
           ostree --repo="$work_root/repo" refs | grep -Fxq "runtime/io.github.skyarse.Planlet.Locale/x86_64/$channel"
-          ostree --repo="$work_root/repo" show --print-metadata-key=xa.end-of-life "runtime/io.github.skyarse.Planlet.Locale/x86_64/$channel" | grep -Fq "bundled directly"
+          ostree --repo="$work_root/repo" show --print-metadata-key=ostree.endoflife "runtime/io.github.skyarse.Planlet.Locale/x86_64/$channel" | grep -Fq "bundled directly"
 
           flatpak install --user --or-update -y flathub org.gnome.Platform.Locale/x86_64/50 || true
 
