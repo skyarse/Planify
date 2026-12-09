@@ -700,7 +700,6 @@ public class Layouts.SectionBoard : Gtk.FlowBoxChild {
     }
 
     private void move_section (string project_id) {
-        string old_section_id = section.project_id;
         section.project_id = project_id;
 
         if (section.project.source_type == SourceType.LOCAL) {

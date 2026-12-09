@@ -4,7 +4,7 @@
  * Isolated SQLite Database & Store persistence tests (WAL, CRUD, cascades, search, trash, inbox fallback).
  */
 
-static string test_tmp_root = "";
+static string test_tmp_root;
 
 void test_integrity_and_persistence_roundtrip () {
     var db = Services.Database.get_default ();

@@ -11,7 +11,7 @@ namespace Planify.Tests.JsonUtils {
         assert_null (Utils.JsonUtils.get_object ("{not valid json"));
 
         assert_cmpstr (Utils.JsonUtils.get_string ("", "key"), CompareOperator.EQ, "");
-        assert_cmpint (Utils.JsonUtils.get_int ("", "count"), CompareOperator.EQ, 0);
+        assert_true (Utils.JsonUtils.get_int ("", "count") == 0);
         assert_false (Utils.JsonUtils.get_bool ("", "flag"));
         assert_false (Utils.JsonUtils.has_member ("", "key"));
         assert_false (Utils.JsonUtils.is_null_member ("", "key"));
@@ -35,9 +35,9 @@ namespace Planify.Tests.JsonUtils {
         assert_cmpstr (Utils.JsonUtils.get_string (json, "empty"), CompareOperator.EQ, "");
         assert_cmpstr (Utils.JsonUtils.get_string (json, "missing"), CompareOperator.EQ, "");
 
-        assert_cmpint (Utils.JsonUtils.get_int (json, "count"), CompareOperator.EQ, 42);
-        assert_cmpint (Utils.JsonUtils.get_int (json, "empty"), CompareOperator.EQ, 0);
-        assert_cmpint (Utils.JsonUtils.get_int (json, "missing"), CompareOperator.EQ, 0);
+        assert_true (Utils.JsonUtils.get_int (json, "count") == 42);
+        assert_true (Utils.JsonUtils.get_int (json, "empty") == 0);
+        assert_true (Utils.JsonUtils.get_int (json, "missing") == 0);
 
         assert_true (Utils.JsonUtils.get_bool (json, "enabled"));
         assert_false (Utils.JsonUtils.get_bool (json, "empty"));
@@ -47,14 +47,14 @@ namespace Planify.Tests.JsonUtils {
     void test_set_int_preserves_and_handles_empty () {
         string from_empty = Utils.JsonUtils.set_int ("", "version", 3);
         assert_true (Utils.JsonUtils.has_member (from_empty, "version"));
-        assert_cmpint (Utils.JsonUtils.get_int (from_empty, "version"), CompareOperator.EQ, 3);
+        assert_true (Utils.JsonUtils.get_int (from_empty, "version") == 3);
 
         string from_broken = Utils.JsonUtils.set_int ("{bad", "retries", 2);
-        assert_cmpint (Utils.JsonUtils.get_int (from_broken, "retries"), CompareOperator.EQ, 2);
+        assert_true (Utils.JsonUtils.get_int (from_broken, "retries") == 2);
 
         string updated = Utils.JsonUtils.set_int ("""{"name":"Inbox","order":1}""", "order", 7);
         assert_cmpstr (Utils.JsonUtils.get_string (updated, "name"), CompareOperator.EQ, "Inbox");
-        assert_cmpint (Utils.JsonUtils.get_int (updated, "order"), CompareOperator.EQ, 7);
+        assert_true (Utils.JsonUtils.get_int (updated, "order") == 7);
     }
 
     public void register_tests () {
