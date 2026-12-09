@@ -36,11 +36,20 @@ chmod +x Planlet-x86_64.AppImage
 
 ### Flatpak
 
-Установка с автоматическими обновлениями через подписанный OSTree-репозиторий (после установки обновления подхватываются через `flatpak update` и KDE Discover / GNOME Software):
+Установка с автоматическими обновлениями и полными метаданными (иконка, описание, лицензия и релизы в KDE Discover / GNOME Software) через подписанный OSTree-репозиторий:
 
 ```sh
-flatpak install --user https://skyarse.github.io/Planlet/Planlet.flatpakref
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak remote-add --user --if-not-exists planlet https://skyarse.github.io/Planlet/Planlet.flatpakrepo
+flatpak install --user planlet io.github.skyarse.Planlet
 flatpak run io.github.skyarse.Planlet
+```
+
+Если ранее Planlet устанавливался через `Planlet.flatpakref` и в KDE Discover не отображается иконка или метаданные (из-за флага `no-enumerate`), один раз включите индексацию репозитория и обновите AppStream:
+
+```sh
+flatpak remote-modify --user --enumerate planlet
+flatpak update --user --appstream planlet
 ```
 
 Либо офлайн-установка из `.flatpak`-бандла со страницы релизов (нужен Flathub для рантайма `org.gnome.Platform//50`):

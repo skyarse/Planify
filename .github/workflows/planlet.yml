@@ -48,6 +48,9 @@ jobs:
           grep -Fq "Name=io.github.skyarse.Planlet" /tmp/pages-smoke/Planlet.flatpakref
           grep -Fq "SuggestRemoteName=planlet" /tmp/pages-smoke/Planlet.flatpakref
           grep -Fq "GPGKey=" /tmp/pages-smoke/Planlet.flatpakref
+          grep -Fq "Url=https://skyarse.github.io/Planlet/repo/" /tmp/pages-smoke/Planlet.flatpakrepo
+          grep -Fq "Icon=https://skyarse.github.io/Planlet/icon.svg" /tmp/pages-smoke/Planlet.flatpakrepo
+          grep -Fq "GPGKey=" /tmp/pages-smoke/Planlet.flatpakrepo
           test -f /tmp/pages-smoke/.nojekyll
 
           rustc --edition=2021 --test core/Utils/markdown_spans.rs -o /tmp/test_markdown_spans
@@ -85,7 +88,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends \
-            flatpak flatpak-builder appstream gnupg dbus elfutils libglib2.0-bin \
+            flatpak flatpak-builder ostree appstream gnupg dbus elfutils libglib2.0-bin \
             librsvg2-common librsvg2-bin squashfs-tools zstd zsync binutils curl python3
 
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -130,6 +133,26 @@ jobs:
             "$work_root/app" \
             build-aux/io.github.skyarse.Planlet.json
 
+          # Keep an empty EOL stub for pre-4.20.12 installations that still have Planlet.Locale installed.
+          locale_dir="$work_root/locale-eol"
+          rm -rf "$locale_dir"
+          mkdir -p "$locale_dir/files"
+          cat > "$locale_dir/metadata" <<'EOF'
+          [Runtime]
+          name=io.github.skyarse.Planlet.Locale
+          runtime=org.gnome.Platform/x86_64/50
+          sdk=org.gnome.Sdk/x86_64/50
+          EOF
+          flatpak build-export \
+            --runtime \
+            --end-of-life="Locales are now bundled directly in io.github.skyarse.Planlet" \
+            "${gpg_args[@]}" \
+            "$work_root/repo" \
+            "$locale_dir" \
+            "$channel"
+          ostree --repo="$work_root/repo" refs | grep -Fxq "runtime/io.github.skyarse.Planlet.Locale/x86_64/$channel"
+          ostree --repo="$work_root/repo" show --print-metadata-key=xa.end-of-life "runtime/io.github.skyarse.Planlet.Locale/x86_64/$channel" | grep -Fq "bundled directly"
+
           flatpak install --user --or-update -y flathub org.gnome.Platform.Locale/x86_64/50 || true
 
           if [[ -n "$gpg_key_id" ]]; then
@@ -149,19 +172,22 @@ jobs:
 
             mkdir -p "$work_root/pages"
             cp -a "$work_root/repo" "$work_root/pages/repo"
+            cp data/planlet-logo.svg "$work_root/pages/icon.svg"
             python3 build-aux/flatpak/generate-pages.py \
               --gpg-pub build-aux/flatpak/planlet.gpg \
               --repo-url "https://skyarse.github.io/Planlet/repo/" \
               --branch "$channel" \
               --out-dir "$work_root/pages"
             cp "$work_root/pages/Planlet.flatpakref" "$work_root/out/Planlet.flatpakref"
+            cp "$work_root/pages/Planlet.flatpakrepo" "$work_root/out/Planlet.flatpakrepo"
 
             python3 build-aux/flatpak/generate-pages.py \
               --gpg-pub build-aux/flatpak/planlet.gpg \
               --repo-url "http://127.0.0.1:18423/repo/" \
+              --pages-url "http://127.0.0.1:18423/" \
               --branch "$channel" \
               --out-dir "$work_root/pages" \
-              --ref-only "$work_root/test-local.flatpakref"
+              --repo-only "$work_root/test-local.flatpakrepo"
 
             python3 -m http.server 18423 --bind 127.0.0.1 --directory "$work_root/pages" >/dev/null 2>&1 &
             http_pid=$!
@@ -173,8 +199,13 @@ jobs:
               sleep 0.25
             done
 
-            dbus-run-session -- flatpak install --user --no-related --no-deps -y "$work_root/test-local.flatpakref"
+            dbus-run-session -- flatpak remote-add --user --if-not-exists planlet "$work_root/test-local.flatpakrepo"
             flatpak remotes --user --columns=name | grep -Fxq "planlet"
+            ! flatpak remotes --user --columns=name,options | awk '$1 == "planlet" {print $2}' | grep -Fq "no-enumerate"
+            dbus-run-session -- flatpak update --user --appstream planlet
+            test -f "$HOME/.local/share/flatpak/appstream/planlet/x86_64/active/appstream.xml" || test -f "$HOME/.local/share/flatpak/appstream/planlet/x86_64/active/appstream.xml.gz"
+            test -f "$HOME/.local/share/flatpak/appstream/planlet/x86_64/active/icons/128x128/io.github.skyarse.Planlet.png"
+            dbus-run-session -- flatpak install --user --no-related --no-deps -y planlet "io.github.skyarse.Planlet//$channel"
             flatpak info --user "io.github.skyarse.Planlet//$channel" | grep -Fq "Origin: planlet"
             dbus-run-session -- flatpak update --user -y io.github.skyarse.Planlet
             dbus-run-session -- flatpak uninstall --user -y io.github.skyarse.Planlet
@@ -193,6 +224,7 @@ jobs:
           grep -Fq "wayland" <<<"$meta"
           ! grep -Eq "org\.gnome\.evolution|org\.gnome\.OnlineAccounts" <<<"$meta"
           test -f "$HOME/.local/share/flatpak/app/io.github.skyarse.Planlet/x86_64/$channel/active/files/share/locale/ru/LC_MESSAGES/io.github.skyarse.Planlet.mo"
+          test -f "$HOME/.local/share/flatpak/exports/share/icons/hicolor/128x128/apps/io.github.skyarse.Planlet.png"
 
           rt_files="$HOME/.local/share/flatpak/runtime/org.gnome.Platform/x86_64/50/active/files"
           rt_locale="$HOME/.local/share/flatpak/runtime/org.gnome.Platform.Locale/x86_64/50/active/files"
