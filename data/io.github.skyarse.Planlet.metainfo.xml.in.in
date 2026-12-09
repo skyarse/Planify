@@ -28,6 +28,11 @@
   <url type="vcs-browser">https://github.com/skyarse/Planlet</url>
   <launchable type="desktop-id">@appid@.desktop</launchable>
   <releases>
+    <release version="4.20.20" date="2026-12-09" urgency="medium">
+      <description translate="no">
+        <p>Fixed Quick Add outside-click dismissal by attaching CAPTURE click gestures across the live libadwaita floating sheet ancestor chain and guarding the Quick Add tips popover.</p>
+      </description>
+    </release>
     <release version="4.20.19" date="2026-12-09" urgency="medium">
       <description translate="no">
         <p>Disabled GtkSource.Buffer bracket-matching highlights in task titles and descriptions, and added click-outside dismissal for the Quick Add dialog while respecting open picker popovers.</p>

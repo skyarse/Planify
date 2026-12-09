@@ -141,8 +141,16 @@ public class Layouts.QuickAddCore : Adw.Bin {
             }
         }
 
+        var tip_popover = build_tip_popover ();
+        signal_map[tip_popover.show.connect (() => {
+            parent_can_close (false);
+        })] = tip_popover;
+        signal_map[tip_popover.closed.connect (() => {
+            parent_can_close (true);
+        })] = tip_popover;
+
         var info_button = new Gtk.MenuButton () {
-            popover = build_tip_popover (),
+            popover = tip_popover,
             child = new Gtk.Image.from_icon_name ("dialog-information-symbolic")
         };
         info_button.add_css_class ("flat");
