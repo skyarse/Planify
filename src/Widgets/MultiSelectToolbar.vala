@@ -187,18 +187,7 @@ public class Widgets.MultiSelectToolbar : Adw.Bin {
         if (project.source_type == SourceType.LOCAL || project.source_type == SourceType.CALDAV) {
             foreach (Objects.Item item in objects) {
                 item.update_async ("");
-            }            
-        } else if (project.source_type == SourceType.TODOIST) {
-            done_button.is_loading = true;
-            Services.Todoist.get_default ().update_items.begin (objects, (obj, res) => {
-                Services.Todoist.get_default ().update_items.end (res);
-
-                foreach (Objects.Item item in objects) {
-                    item.update_local ();
-                }
-
-                done_button.is_loading = false;
-            });
+            }
         }
 
         unselect_all ();

@@ -805,21 +805,7 @@ public class Layouts.SectionRow : Gtk.ListBoxRow {
             picked_widget.item.section_id = section.id;
             picked_widget.item.parent_id = "";
 
-            if (picked_widget.item.project.source_type == SourceType.TODOIST) {
-                string type = "section_id";
-                string id = section.id;
-
-                if (is_inbox_section) {
-                    type = "project_id";
-                    id = section.project_id;
-                }
-
-                Services.Todoist.get_default ().move_item.begin (picked_widget.item, type, id, (obj, res) => {
-                    if (Services.Todoist.get_default ().move_item.end (res).status) {
-                        Services.Store.instance ().move_item (picked_widget.item, old_section_id, old_parent_id);
-                    }
-                });
-            } else if (picked_widget.item.project.source_type == SourceType.CALDAV) {
+            if (picked_widget.item.project.source_type == SourceType.CALDAV) {
                 if (picked_widget.item.project.is_deck) {
                     picked_widget.item.move_deck.begin (old_section_id, (obj, res) => {
                         picked_widget.item.move_deck.end (res);
@@ -854,15 +840,7 @@ public class Layouts.SectionRow : Gtk.ListBoxRow {
 
         is_loading = true;
 
-        if (section.project.source_type == SourceType.TODOIST) {
-            Services.Todoist.get_default ().move_project_section.begin (section, project_id, (obj, res) => {
-                if (Services.Todoist.get_default ().move_project_section.end (res).status) {
-                    Services.Store.instance ().move_section (section, old_project_id);
-                }
-
-                is_loading = false;
-            });
-        } else if (section.project.source_type == SourceType.LOCAL) {
+        if (section.project.source_type == SourceType.LOCAL) {
             Services.Store.instance ().move_section (section, old_project_id);
             is_loading = false;
         }

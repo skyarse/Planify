@@ -1089,12 +1089,6 @@ public class Objects.Item : Objects.BaseObject {
         if (project.source_type == SourceType.LOCAL) {
             Services.Store.instance ().update_item (this, update_id);
             if (show_loading) loading = false;
-        } else if (project.source_type == SourceType.TODOIST) {
-            Services.Todoist.get_default ().update.begin (this, (obj, res) => {
-                Services.Todoist.get_default ().update.end (res);
-                Services.Store.instance ().update_item (this, update_id);
-                if (show_loading) loading = false;
-            });
         } else if (project.source_type == SourceType.CALDAV) {
             if (project.is_deck) {
                 _update_deck.begin (update_id);
@@ -1996,18 +1990,6 @@ public class Objects.Item : Objects.BaseObject {
     public void delete_item () {
         if (project.source_type == SourceType.LOCAL) {
             Services.Store.instance ().delete_item (this);
-        } else if (project.source_type == SourceType.TODOIST) {
-            loading = true;
-            Services.Todoist.get_default ().delete.begin (this, (obj, res) => {
-                HttpResponse response = Services.Todoist.get_default ().delete.end (res);
-                loading = false;
-
-                if (response.status) {
-                    Services.Store.instance ().delete_item (this);
-                } else {
-                    Services.EventBus.get_default ().send_error_toast (response.error_code, response.error);
-                }
-            });
         } else if (project.source_type == SourceType.CALDAV) {
             if (project.is_deck) {
                 _delete_deck.begin ();
@@ -2194,15 +2176,6 @@ public class Objects.Item : Objects.BaseObject {
 
         if (project.source_type == SourceType.LOCAL) {
             Services.Store.instance ().update_item (this);
-        } else if (project.source_type == SourceType.TODOIST) {
-            loading = true;
-            var response = yield Services.Todoist.get_default ().close_item (this);
-            loading = false;
-            if (response.status) {
-                Services.Store.instance ().update_item (this);
-            } else {
-                return null;
-            }
         } else if (project.source_type == SourceType.CALDAV) {
             loading = true;
             if (project.is_deck) {
@@ -2227,27 +2200,6 @@ public class Objects.Item : Objects.BaseObject {
     public void move (Objects.Project project, string _section_id, bool notify = true) {
         if (project.source_type == SourceType.LOCAL) {
             _move (project.id, _section_id, notify);
-        } else if (project.source_type == SourceType.TODOIST) {
-            loading = true;
-            sensitive = false;
-
-            string move_id = project.id;
-            string move_type = "project_id";
-            if (_section_id != "") {
-                move_type = "section_id";
-                move_id = _section_id;
-            }
-
-            Services.Todoist.get_default ().move_item.begin (this, move_type, move_id, (obj, res) => {
-                var response = Services.Todoist.get_default ().move_item.end (res);
-                loading = false;
-
-                if (response.status) {
-                    _move (project.id, _section_id, notify);
-                } else {
-                    Services.EventBus.get_default ().send_error_toast (response.error_code, response.error);
-                }
-            });
         } else if (project.source_type == SourceType.CALDAV) {
             loading = true;
             sensitive = false;
@@ -2452,27 +2404,11 @@ public class Objects.Item : Objects.BaseObject {
 
     public void add_reminder (Objects.Reminder reminder) {
         reminder.item_id = id;
+        reminder.id = Util.get_default ().generate_id (reminder);
+        add_reminder_if_not_exists (reminder);
 
-        if (project.source_type == SourceType.TODOIST) {
-            Services.Todoist.get_default ().add.begin (reminder, (obj, res) => {
-                HttpResponse response = Services.Todoist.get_default ().add.end (res);
-                loading = false;
-
-                if (response.status) {
-                    reminder.id = response.data;
-                } else {
-                    reminder.id = Util.get_default ().generate_id (reminder);
-                }
-
-                add_reminder_if_not_exists (reminder);
-            });
-        } else {
-            reminder.id = Util.get_default ().generate_id (reminder);
-            add_reminder_if_not_exists (reminder);
-
-            if (project.source_type == SourceType.CALDAV && !project.is_deck) {
-                update_async ();
-            }
+        if (project.source_type == SourceType.CALDAV && !project.is_deck) {
+            update_async ();
         }
     }
 
@@ -2503,9 +2439,7 @@ public class Objects.Item : Objects.BaseObject {
 
         loading = true;
 
-        if (project.source_type == SourceType.TODOIST) {
-            response = yield Services.Todoist.get_default ().complete_item (this);
-        } else if (project.source_type == SourceType.CALDAV && project.is_deck) {
+        if (project.source_type == SourceType.CALDAV && project.is_deck) {
             response = yield _complete_deck_item ();
         } else {
             var offline_q = Services.CalDAV.OfflineQueue.get_default ();

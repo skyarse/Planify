@@ -13,7 +13,7 @@
     <p>Planlet is a lightweight Linux task manager built with GTK 4, libadwaita, Vala, SQLite, and Rust, forked from Planify.</p>
     <ul>
       <li>Local SQLite storage with WAL mode and indexed queries</li>
-      <li>CalDAV (Baïkal, Radicale, Nextcloud) and Todoist synchronization</li>
+      <li>CalDAV (Baïkal, Radicale, Nextcloud) synchronization</li>
       <li>Projects, sections, subtasks, labels, priorities, reminders, recurrence, List and Kanban Board views</li>
       <li>Low memory footprint without Evolution Data Server or GNOME Online Accounts dependencies</li>
       <li>Native Wayland and KDE Plasma support</li>
@@ -28,6 +28,11 @@
   <url type="vcs-browser">https://github.com/skyarse/Planlet</url>
   <launchable type="desktop-id">@appid@.desktop</launchable>
   <releases>
+    <release version="4.20.14" date="2026-12-09" urgency="medium">
+      <description translate="no">
+        <p>Added Russian natural-language date parsing with automatic text stripping and capitalization in Quick Add, removed Todoist and legacy Planify leftovers, fixed lazy Store cache duplication on insert, and expanded core and SQLite test coverage.</p>
+      </description>
+    </release>
     <release version="4.20.13" date="2026-12-09" urgency="medium">
       <description translate="no">
         <p>Added CalDAV synchronization for project emojis and descriptions via standard calendar-description properties, plus null-safety fixes in JsonUtils.</p>

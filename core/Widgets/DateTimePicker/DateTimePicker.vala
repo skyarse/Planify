@@ -153,7 +153,7 @@ public class Widgets.DateTimePicker.DateTimePicker : Gtk.Popover {
     }
 
     construct {
-        chrono = new Chrono.Core ();
+        chrono = new Chrono.Core (Util.get_user_language ());
         active_revealers = new Gee.ArrayList<Gtk.Revealer> ();
 
         Objects.DueDate ? last_parsed_duedate = null;

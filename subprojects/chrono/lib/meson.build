@@ -24,6 +24,7 @@ libchrono_sources = files(
   'Locales/es/ESRelativeDateFormatParser.vala',
   'Locales/es/ESTimeExpressionParser.vala',
   'Locales/es/SpanishParser.vala',
+  'Locales/ru/RussianParser.vala',
 )
 
 libchrono_deps = [glib_dep, gobject_dep, gee_dep]

@@ -37,14 +37,6 @@ public class Dialogs.Preferences.Pages.SourceView : Dialogs.Preferences.Pages.Ba
     construct {
         var avatar = new Adw.Avatar (84, source.user_displayname, true);
 
-        if (source.source_type == SourceType.TODOIST) {
-            var file = File.new_for_path (Util.get_default ().get_avatar_path (source.avatar_path));
-            if (file.query_exists ()) {
-                var image = new Gtk.Image.from_file (file.get_path ());
-                avatar.custom_image = image.get_paintable ();
-            }
-        }
-
         var user_label = new Gtk.Label (source.user_displayname) {
             margin_top = 12,
             css_classes = { "title-1" }

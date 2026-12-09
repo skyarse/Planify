@@ -150,18 +150,8 @@ public class Objects.Reminder : Objects.BaseObject {
     }
 
     public void delete () {
-        if (item.project.source_type == SourceType.TODOIST) {
-            loading = true;
-            Services.Todoist.get_default ().delete.begin (this, (obj, res) => {
-                if (Services.Todoist.get_default ().delete.end (res).status) {
-                    Services.Store.instance ().delete_reminder (this);
-                    loading = false;
-                }
-            });
-        } else {
-            Services.Store.instance ().delete_reminder (this);
-            loading = false;
-        }
+        Services.Store.instance ().delete_reminder (this);
+        loading = false;
     }
 
     public Objects.Reminder duplicate () {

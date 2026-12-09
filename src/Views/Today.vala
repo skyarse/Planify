@@ -828,12 +828,7 @@ public class Views.Today : Adw.Bin {
             return false;
         }
 
-        Objects.Source? source = Services.Store.instance ().get_source (project.source_id);
-        if (source == null || source.source_type != SourceType.TODOIST) {
-            return false;
-        }
-
-        return item.responsible_uid == source.todoist_data.user_id;
+        return false;
     }
 
     private bool is_item_not_assigned (Objects.Item item) {

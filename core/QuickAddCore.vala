@@ -89,6 +89,7 @@ public class Layouts.QuickAddCore : Adw.Bin {
     private uint date_detection_timeout_id = 0;
     private string last_detected_date_text = "";
     private bool date_auto_detection_enabled = true;
+    private bool suppress_date_detection = false;
     private Chrono.Core chrono;
 
     public int position { get; set; default = -1; }
@@ -613,7 +614,7 @@ public class Layouts.QuickAddCore : Adw.Bin {
             handle_text_trigger (SHORTCUTS_KEY_PROJECTS, content_entry.get_text ());
             handle_text_trigger (SHORTCUTS_KEY_REMINDERS, content_entry.get_text ());
             
-            if (Services.Settings.get_default ().settings.get_boolean ("smart-date-recognition")) {
+            if (!suppress_date_detection && Services.Settings.get_default ().settings.get_boolean ("smart-date-recognition")) {
                 handle_natural_date_detection (content_entry.get_text ());
             }
         })] = content_entry;
@@ -809,23 +810,6 @@ public class Layouts.QuickAddCore : Adw.Bin {
         if (item.project.source_type == SourceType.LOCAL) {
             item.id = Util.get_default ().generate_id ();
             _add_item (item);
-            return;
-        }
-
-        if (item.project.source_type == SourceType.TODOIST) {
-            is_loading = true;
-            Services.Todoist.get_default ().add.begin (item, (obj, res) => {
-                HttpResponse response = Services.Todoist.get_default ().add.end (res);
-                is_loading = false;
-
-                if (response.status) {
-                    item.id = response.data;
-                    _add_item (item);
-                } else {
-                    error (response);
-                }
-            });
-
             return;
         }
 
@@ -1656,30 +1640,25 @@ public class Layouts.QuickAddCore : Adw.Bin {
         
         date_detection_timeout_id = Timeout.add (800, () => {
             date_detection_timeout_id = 0;
-            
-            var result = chrono.parse (text);
-            
-            if (last_detected_date_text != "") {
-                if (!text.contains (last_detected_date_text)) {
-                    date_auto_detection_enabled = true;
-                    last_detected_date_text = "";
-                } else if (result != null && result.matched_text != last_detected_date_text) {
-                    date_auto_detection_enabled = true;
-                    last_detected_date_text = "";
-                }
-            }
-            
+
             if (!date_auto_detection_enabled) {
                 return Source.REMOVE;
             }
-            
+
+            var result = chrono.parse (text);
             if (result != null && result.date != null && result.matched_text.length > 0) {
-                if (result.matched_text != last_detected_date_text) {
-                    last_detected_date_text = result.matched_text;
-                    animate_date_to_schedule_button (result.matched_text, result.date);
-                }
+                last_detected_date_text = result.matched_text;
+                date_auto_detection_enabled = false;
+
+                animate_date_to_schedule_button (result.matched_text, result.date);
+
+                string cleaned = Util.strip_detected_date_text (text, result.start_index, result.end_index);
+                suppress_date_detection = true;
+                content_entry.text = cleaned;
+                content_entry.set_position (-1);
+                suppress_date_detection = false;
             }
-            
+
             return Source.REMOVE;
         });
     }

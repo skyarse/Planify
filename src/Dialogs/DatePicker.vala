@@ -62,7 +62,7 @@ public class Dialogs.DatePicker : Adw.Dialog {
     }
 
     construct {
-        chrono = new Chrono.Core ();
+        chrono = new Chrono.Core (Util.get_user_language ());
 
         var search_entry = new Gtk.SearchEntry () {
             placeholder_text = _("Type a date\u2026"),

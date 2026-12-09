@@ -272,21 +272,6 @@ public class Services.Store : GLib.Object {
         return visible_sources.size > 0 ? visible_sources[0] : null;
     }
 
-    public bool source_todoist_exists (string email) {
-        bool return_value = false;
-
-        lock (_sources) {
-            foreach (Objects.Source source in sources) {
-                if (source.source_type == SourceType.TODOIST && source.todoist_data.user_email == email) {
-                    return_value = true;
-                    break;
-                }
-            }
-
-            return return_value;
-        }
-    }
-
     public bool source_caldav_exists (string server_url, string username) {
         bool return_value = false;
 
@@ -309,8 +294,10 @@ public class Services.Store : GLib.Object {
      */
 
     public void insert_project (Objects.Project project) {
+        // Materialize lazy cache before DB insert so loading from SQLite doesn't duplicate the new row.
+        var list = projects;
         if (Services.Database.get_default ().insert_project (project)) {
-            projects.add (project);
+            list.add (project);
             _projects_by_id[project.id] = project;
 
             if (project.parent == null) {
@@ -584,8 +571,9 @@ public class Services.Store : GLib.Object {
      */
 
     public void insert_section (Objects.Section section) {
+        var list = sections;
         if (Services.Database.get_default ().insert_section (section)) {
-            sections.add (section);
+            list.add (section);
             _sections_by_id[section.id] = section;
             if (section.project != null) {
                 section.project.section_added (section);
@@ -725,9 +713,10 @@ public class Services.Store : GLib.Object {
      */
 
     public void insert_item (Objects.Item item, bool insert = true, bool persist = true) {
+        var list = items;
         if (!persist || Services.Database.get_default ().insert_item (item)) {
             clear_project_cache (item.project_id);
-            items.add (item);
+            list.add (item);
             _items_by_id[item.id] = item;
 
             if (item.parent_id != "" && item.parent != null) {
@@ -755,6 +744,10 @@ public class Services.Store : GLib.Object {
     }
 
     public bool insert_items_transaction (Gee.ArrayList<Objects.Item> items, bool insert = true) {
+        var _loaded = this.items;
+        if (_loaded == null) {
+            return false;
+        }
         if (Services.Database.get_default ().insert_items_transaction (items)) {
             foreach (var item in items) {
                 insert_item (item, insert, false);
@@ -1350,8 +1343,9 @@ public class Services.Store : GLib.Object {
      */
 
     public void insert_label (Objects.Label label) {
+        var list = labels;
         if (Services.Database.get_default ().insert_label (label)) {
-            labels.add (label);
+            list.add (label);
             _labels_by_id[label.id] = label;
             label_added (label);
         }
@@ -1537,8 +1531,9 @@ public class Services.Store : GLib.Object {
 
     // Reminders
     public void insert_reminder (Objects.Reminder reminder) {
+        var list = reminders;
         if (Services.Database.get_default ().insert_reminder (reminder)) {
-            reminders.add (reminder);
+            list.add (reminder);
             reminder_added (reminder);
             reminder.item.reminder_added (reminder);
         }
@@ -1602,8 +1597,9 @@ public class Services.Store : GLib.Object {
 
     // Attachments
     public void insert_attachment (Objects.Attachment attachment) {
+        var list = attachments;
         if (Services.Database.get_default ().insert_attachment (attachment)) {
-            attachments.add (attachment);
+            list.add (attachment);
             attachment.item.attachment_added (attachment);
         }
     }

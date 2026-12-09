@@ -468,18 +468,8 @@ public class Layouts.ProjectRow : Gtk.ListBoxRow {
 
         if (picked_project.parent_id != target_project.parent_id) {
             picked_project.parent_id = target_project.parent_id;
-
-            if (picked_project.source_type == SourceType.TODOIST) {
-                Services.Todoist.get_default ().move_project_section.begin (picked_project, target_project.parent_id, (obj, res) => {
-                    if (Services.Todoist.get_default ().move_project_section.end (res).status) {
-                        Services.Store.instance ().update_project (picked_project);
-                        Services.EventBus.get_default ().update_inserted_project_map (picked_widget, old_parent_id);
-                    }
-                });
-            } else {
-                Services.Store.instance ().update_project (picked_project);
-                Services.EventBus.get_default ().update_inserted_project_map (picked_widget, old_parent_id);
-            }
+            Services.Store.instance ().update_project (picked_project);
+            Services.EventBus.get_default ().update_inserted_project_map (picked_widget, old_parent_id);
         }
 
         source_list.remove (picked_widget);
@@ -579,18 +569,8 @@ public class Layouts.ProjectRow : Gtk.ListBoxRow {
 
             string old_parent_id = picked_project.parent_id;
             picked_project.parent_id = target_project.id;
-
-            if (picked_project.source_type == SourceType.TODOIST) {
-                Services.Todoist.get_default ().move_project_section.begin (picked_project, target_project.id, (obj, res) => {
-                    if (Services.Todoist.get_default ().move_project_section.end (res).status) {
-                        Services.Store.instance ().update_project (picked_project);
-                        Services.EventBus.get_default ().project_parent_changed (picked_project, old_parent_id, true);
-                    }
-                });
-            } else {
-                Services.Store.instance ().update_project (picked_project);
-                Services.EventBus.get_default ().project_parent_changed (picked_project, old_parent_id, true);
-            }
+            Services.Store.instance ().update_project (picked_project);
+            Services.EventBus.get_default ().project_parent_changed (picked_project, old_parent_id, true);
 
             return true;
         })] = drop_target;

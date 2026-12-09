@@ -700,19 +700,9 @@ public class Layouts.SectionBoard : Gtk.FlowBoxChild {
     }
 
     private void move_section (string project_id) {
-        string old_section_id = section.project_id;
         section.project_id = project_id;
 
-        if (section.project.source_type == SourceType.TODOIST) {
-            is_loading = true;
-
-            Services.Todoist.get_default ().move_project_section.begin (section, project_id, (obj, res) => {
-                if (Services.Todoist.get_default ().move_project_section.end (res).status) {
-                    Services.Store.instance ().move_section (section, old_section_id);
-                    is_loading = false;
-                }
-            });
-        } else if (section.project.source_type == SourceType.LOCAL) {
+        if (section.project.source_type == SourceType.LOCAL) {
             Services.Store.instance ().move_section (section, project_id);
             is_loading = false;
         }
@@ -737,21 +727,7 @@ public class Layouts.SectionBoard : Gtk.FlowBoxChild {
             picked_widget.item.section_id = section.id;
             picked_widget.item.parent_id = "";
 
-            if (picked_widget.item.project.source_type == SourceType.TODOIST) {
-                string type = "section_id";
-                string id = section.id;
-
-                if (is_inbox_section) {
-                    type = "project_id";
-                    id = section.project_id;
-                }
-
-                Services.Todoist.get_default ().move_item.begin (picked_widget.item, type, id, (obj, res) => {
-                    if (Services.Todoist.get_default ().move_item.end (res).status) {
-                        Services.Store.instance ().move_item (picked_widget.item); 
-                    }
-                });
-            } else if (picked_widget.item.project.source_type == SourceType.CALDAV) {
+            if (picked_widget.item.project.source_type == SourceType.CALDAV) {
                 if (picked_widget.item.project.is_deck) {
                     picked_widget.item.move_deck.begin (old_section_id, (obj, res) => {
                         picked_widget.item.move_deck.end (res);

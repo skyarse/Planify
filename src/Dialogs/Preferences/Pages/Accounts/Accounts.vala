@@ -41,13 +41,11 @@ public class Dialogs.Preferences.Pages.Accounts : Dialogs.Preferences.Pages.Base
     }
 
     construct {
-        var todoist_item = new Widgets.ContextMenu.MenuItem (_("Todoist"));
         var nextcloud_item = new Widgets.ContextMenu.MenuItem (_("Nextcloud"));
         var caldav_item = new Widgets.ContextMenu.MenuItem (_("CalDAV"));
 
         var menu_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
         menu_box.margin_top = menu_box.margin_bottom = 3;
-        menu_box.append (todoist_item);
         menu_box.append (nextcloud_item);
         menu_box.append (caldav_item);
 
@@ -177,10 +175,6 @@ public class Dialogs.Preferences.Pages.Accounts : Dialogs.Preferences.Pages.Base
                 sources_hashmap.unset (source.id);
             }
         })] = Services.Store.instance ();
-
-        signal_map[todoist_item.clicked.connect (() => {
-            preferences_dialog.push_subpage (new TodoistSetup (preferences_dialog, this));
-        })] = todoist_item;
 
         signal_map[nextcloud_item.clicked.connect (() => {
             preferences_dialog.push_subpage (new NextcloudSetup (preferences_dialog, this));
@@ -358,12 +352,6 @@ public class Dialogs.Preferences.Pages.Accounts : Dialogs.Preferences.Pages.Base
             var source_row = new SourceRow (source, preferences_dialog);
             sources_hashmap[source.id] = source_row;
             sources_group.add_child (source_row);
-            
-            source_row.migration_requested.connect (() => {
-                var todoist_setup = new TodoistSetup (preferences_dialog, this);
-                todoist_setup.set_migrate_mode (source);
-                preferences_dialog.push_subpage (todoist_setup);
-            });
         }
     }
 
@@ -512,28 +500,8 @@ public class Dialogs.Preferences.Pages.Accounts : Dialogs.Preferences.Pages.Base
                 end_box.append (warning_image);
             }
 
-            // Check if Todoist account needs migration
-            if (source.source_type == SourceType.TODOIST && source.needs_migration ()) {
-                var migration_warning = new Gtk.Image.from_icon_name ("dialog-warning-symbolic") {
-                    tooltip_text = _("Account migration required")
-                };
-                migration_warning.add_css_class ("warning");
-
-                var migration_button = new Gtk.Button.with_label (_("Reconnect")) {
-                    valign = CENTER
-                };
-                migration_button.add_css_class ("suggested-action");
-
-                migration_button.clicked.connect (() => {
-                    migration_requested ();
-                });
-
-                end_box.append (migration_warning);
-                end_box.append (migration_button);
-            } else {
-                end_box.append (visible_checkbutton);
-                end_box.append (new Gtk.Image.from_icon_name ("go-next-symbolic"));
-            }
+            end_box.append (visible_checkbutton);
+            end_box.append (new Gtk.Image.from_icon_name ("go-next-symbolic"));
 
             var content_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6) {
                 margin_top = 6,

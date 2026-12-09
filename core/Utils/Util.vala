@@ -947,14 +947,6 @@ We hope you’ll enjoy using Planify!""");
         if (target_project.source_type == SourceType.LOCAL) {
             new_item.id = Util.get_default ().generate_id (new_item);
             yield add_final_duplicate_item (new_item, item, notify);
-        } else if (target_project.source_type == SourceType.TODOIST) {
-            HttpResponse response = yield Services.Todoist.get_default ().add (new_item);
-            item.loading = false;
-
-            if (response.status) {
-                new_item.id = response.data;
-                yield add_final_duplicate_item (new_item, item, notify);
-            }
         } else if (target_project.source_type == SourceType.CALDAV) {
             new_item.id = Util.get_default ().generate_id (new_item);
 
@@ -1018,16 +1010,6 @@ We hope you’ll enjoy using Planify!""");
             item.sensitive = true;
 
             yield insert_duplicate_item (new_item, item, notify);
-        } else if (new_item.project.source_type == SourceType.TODOIST) {
-            HttpResponse response = yield Services.Todoist.get_default ().add (new_item);
-            
-            item.loading = false;
-            item.sensitive = true;
-
-            if (response.status) {
-                new_item.id = response.data;
-                yield insert_duplicate_item (new_item, item, notify);
-            }
         } else if (new_item.project.source_type == SourceType.CALDAV) {
             new_item.id = Util.get_default ().generate_id (new_item);
             var caldav_client = Services.CalDAV.Core.get_default ().get_client (new_item.project.source);
@@ -1090,12 +1072,6 @@ We hope you’ll enjoy using Planify!""");
         if (new_section.project.source_type == SourceType.LOCAL) {
             new_section.id = Util.get_default ().generate_id (new_section);
             yield insert_duplicate_section (new_section, section, notify);
-        } else if (new_section.project.source_type == SourceType.TODOIST) {
-            HttpResponse response = yield Services.Todoist.get_default ().add (new_section);
-            if (response.status) {
-                new_section.id = response.data;
-                yield insert_duplicate_section (new_section, section, notify);
-            }
         }
     }
 
@@ -1139,14 +1115,6 @@ We hope you’ll enjoy using Planify!""");
             Services.EventBus.get_default ().send_toast (
                 Util.get_default ().create_toast (_("Project duplicated"))
             );
-        } else if (project.source_type == SourceType.TODOIST) {            
-            Services.Todoist.get_default ().duplicate_project.begin (project, (obj, res) => {
-                project.loading = false;
-                
-                if (Services.Todoist.get_default ().duplicate_project.end (res).status) {
-                    Services.Todoist.get_default ().sync.begin (project.source);
-                }
-            });
         } else if (project.source_type == SourceType.CALDAV) {
             new_project.id = Util.get_default ().generate_id (new_project);
             
@@ -1348,6 +1316,47 @@ We hope you’ll enjoy using Planify!""");
         }
 
         return sort_order == SortOrderType.ASC ? result : -result;
+    }
+
+    public static string strip_detected_date_text (string text, int start_index, int end_index) {
+        if (start_index < 0 || end_index <= start_index || end_index > text.length) {
+            return text;
+        }
+
+        string before = text.substring (0, start_index);
+        string after = text.substring (end_index);
+
+        int after_idx = 0;
+        while (after_idx < after.length && (after[after_idx] == ' ' || after[after_idx] == '\t')) {
+            after_idx++;
+        }
+        string after_clean = after.substring (after_idx);
+
+        string combined;
+        if (after_clean.length == 0) {
+            combined = before.chomp ();
+        } else if (before.length == 0) {
+            combined = after_clean;
+        } else if (before.has_suffix (" ") || before.has_suffix ("\t")) {
+            combined = before + after_clean;
+        } else {
+            combined = before + " " + after_clean;
+        }
+
+        if (combined.length == 0) {
+            return "";
+        }
+
+        unichar first_char;
+        int char_idx = 0;
+        if (combined.get_next_char (ref char_idx, out first_char)) {
+            var sb = new StringBuilder ();
+            sb.append_unichar (first_char.toupper ());
+            sb.append (combined.substring (char_idx));
+            return sb.str;
+        }
+
+        return combined;
     }
 
 #if HAVE_MALLOC_TRIM

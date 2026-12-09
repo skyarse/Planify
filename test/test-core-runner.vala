@@ -90,6 +90,9 @@ int main (string[] args) {
     Test.init (ref args);
 
     Planify.Tests.ItemSorting.register_tests ();
+    Planify.Tests.JsonUtils.register_tests ();
+    Planify.Tests.DueDate.register_tests ();
+    Planify.Tests.DateRecognition.register_tests ();
     Test.add_func ("/core/language_resolution", test_language_resolution);
     Test.add_func ("/core/caldav_emoji_description", test_caldav_emoji_description);
 

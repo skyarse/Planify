@@ -1,7 +1,7 @@
 project(
   'io.github.skyarse.Planlet',
   'vala', 'c', 'rust',
-  version: '4.20.13',
+  version: '4.20.14',
   meson_version: '>= 1.3.0'
 )
 
@@ -90,7 +90,7 @@ endif
 ############
 
 asresources = gnome.compile_resources (
-    'as-resources', 'data/io.github.alainm23.planify.gresource.xml',
+    'as-resources', 'data/io.github.skyarse.Planlet.gresource.xml',
     source_dir: 'data',
     c_name: 'as'
 )
@@ -105,7 +105,7 @@ localedir = prefix / get_option ('localedir')
 libexecdir = prefix / get_option('libexecdir')
 
 grep = find_program('grep')
-total_strings_res = run_command(grep, '-c', 'msgid', meson.project_source_root() + '/po/io.github.alainm23.planify.pot', check : true)
+total_strings_res = run_command(grep, '-c', 'msgid', meson.project_source_root() + '/po/io.github.skyarse.Planlet.pot', check : true)
 total_strings = total_strings_res.stdout().strip().to_int() - 1
 
 # _NL_TIME_FIRST_WEEKDAY is a glibc-ism
