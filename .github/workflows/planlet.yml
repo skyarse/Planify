@@ -136,7 +136,7 @@ jobs:
           # Keep an empty EOL stub for pre-4.20.12 installations that still have Planlet.Locale installed.
           locale_dir="$work_root/locale-eol"
           rm -rf "$locale_dir"
-          mkdir -p "$locale_dir/usr"
+          mkdir -p "$locale_dir/files"
           cat > "$locale_dir/metadata" <<'EOF'
           [Runtime]
           name=io.github.skyarse.Planlet.Locale
@@ -145,6 +145,7 @@ jobs:
           EOF
           flatpak build-export \
             --runtime \
+            --files=files \
             --end-of-life="Locales are now bundled directly in io.github.skyarse.Planlet" \
             "${gpg_args[@]}" \
             "$work_root/repo" \
