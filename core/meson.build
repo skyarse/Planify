@@ -80,6 +80,7 @@ core_files = files(
     'Widgets/ReminderPicker/ReminderRow.vala',
     
     'Objects/BaseObject.vala',
+    'Objects/HttpResponse.vala',
     'Objects/Color.vala',
     'Objects/DueDate.vala',
     'Objects/Item.vala',
