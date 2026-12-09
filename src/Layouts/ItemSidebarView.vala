@@ -860,6 +860,7 @@ public class Layouts.ItemSidebarView : Adw.Bin {
                 source_buffer.text = current_text;
                 content_textview.buffer = source_buffer;
             }
+            source_buffer.highlight_matching_brackets = false;
             content_spelling_adapter = new Spelling.TextBufferAdapter (source_buffer, Spelling.Checker.get_default ());
             content_textview.extra_menu = content_spelling_adapter.get_menu_model ();
             content_textview.insert_action_group ("spelling", content_spelling_adapter);

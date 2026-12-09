@@ -96,6 +96,7 @@ public class Widgets.MarkdownEditor : Adw.Bin {
     
     construct {
         buffer = new GtkSource.Buffer (null);
+        buffer.highlight_matching_brackets = false;
         
         text_view = new Gtk.TextView.with_buffer (buffer) {
             wrap_mode = Gtk.WrapMode.WORD_CHAR,

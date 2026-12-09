@@ -2294,6 +2294,7 @@ public class Layouts.ItemRow : Layouts.ItemBase {
             source_buffer.text = current_text;
             content_textview.buffer = source_buffer;
         }
+        source_buffer.highlight_matching_brackets = false;
 
         spelling_adapter = new Spelling.TextBufferAdapter (source_buffer, Spelling.Checker.get_default ());
         content_textview.extra_menu = spelling_adapter.get_menu_model ();
