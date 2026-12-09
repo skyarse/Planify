@@ -47,6 +47,7 @@ public class Layouts.ItemRow : Layouts.ItemBase {
 
     #if WITH_LIBSPELLING
     private Spelling.TextBufferAdapter? spelling_adapter = null;
+    private uint spelling_idle_id = 0;
     #endif
 
     private Gtk.Label due_label;
@@ -163,6 +164,12 @@ public class Layouts.ItemRow : Layouts.ItemBase {
                 itemrow_box.remove_css_class ("selected");
                 
                 destroy_markdown_editor ();
+#if WITH_LIBSPELLING
+                if (spelling_idle_id != 0) {
+                    GLib.Source.remove (spelling_idle_id);
+                    spelling_idle_id = 0;
+                }
+#endif
 
                 detail_revealer.reveal_child = false;
                 content_label_revealer.reveal_child = true;
@@ -514,7 +521,7 @@ public class Layouts.ItemRow : Layouts.ItemBase {
             if (detail_revealer.reveal_child) {
                 build_detail_widgets ();
                 #if WITH_LIBSPELLING
-                init_spelling_adapter ();
+                schedule_spelling_adapter ();
                 #endif
             }
         })] = detail_revealer;
@@ -903,27 +910,22 @@ public class Layouts.ItemRow : Layouts.ItemBase {
         })] = Services.EventBus.get_default ();
 
         signals_map[Services.EventBus.get_default ().dim_content.connect ((active, focused_item_id) => {
-            if (!edit) {
-                if (active) {
-                    if (item.id != focused_item_id) {
-                        itemrow_box.add_css_class ("dimmed");
-                        
-                    }
-                } else {
-                    itemrow_box.remove_css_class ("dimmed");
-                    
-                }
-            } else if (!active && edit) {
-                edit = false;
-            }
-        })] = Services.EventBus.get_default ();
-
-
-        signals_map[Services.EventBus.get_default ().dim_content.connect ((active, focused_item_id) => {
             if (active) {
                 show_subtasks_button.add_css_class ("dimmed");
             } else {
                 show_subtasks_button.remove_css_class ("dimmed");
+            }
+
+            if (!edit) {
+                if (active) {
+                    if (item.id != focused_item_id) {
+                        itemrow_box.add_css_class ("dimmed");
+                    }
+                } else {
+                    itemrow_box.remove_css_class ("dimmed");
+                }
+            } else if (!active && edit) {
+                edit = false;
             }
         })] = Services.EventBus.get_default ();
 
@@ -2158,20 +2160,15 @@ public class Layouts.ItemRow : Layouts.ItemBase {
             sensitive = !item.completed
         };
 
-        attachments = new Widgets.Attachments ();
-        attachments.present_item (item);
-
         attachments_button = new Gtk.MenuButton () {
             icon_name = "mail-attachment-symbolic",
             tooltip_text = _ ("Add Attachments"),
-            popover = new Gtk.Popover () {
-                has_arrow = false,
-                child = attachments,
-                width_request = 350
-            },
             css_classes = { "flat" },
             sensitive = !item.completed
         };
+        attachments_button.set_create_popup_func ((btn) => {
+            ensure_attachments_popover ();
+        });
 
         attachments_count = new Gtk.Label (item.attachments.size.to_string ()) {
             css_classes = { "badge", "caption" },
@@ -2187,9 +2184,11 @@ public class Layouts.ItemRow : Layouts.ItemBase {
         };
         attachments_button_overlay.add_overlay (attachments_count);
 
-        if (menu_button.popover == null) {
-            menu_button.popover = build_button_context_menu ();
-        }
+        menu_button.set_create_popup_func ((btn) => {
+            if (menu_button.popover == null) {
+                menu_button.popover = build_button_context_menu ();
+            }
+        });
 
         action_box_right.remove (menu_button);
         action_box_right.append (attachments_button_overlay);
@@ -2234,6 +2233,15 @@ public class Layouts.ItemRow : Layouts.ItemBase {
         signals_map[deadline_button_detail.date_selected.connect ((date) => {
             update_deadline (date);
         })] = deadline_button_detail;
+    }
+
+    private void ensure_attachments_popover () {
+        if (attachments != null) {
+            return;
+        }
+
+        attachments = new Widgets.Attachments ();
+        attachments.present_item (item);
 
         signals_map[attachments.update_count.connect ((count) => {
             attachments_count.label = count <= 0 ? "" : count.to_string ();
@@ -2241,13 +2249,38 @@ public class Layouts.ItemRow : Layouts.ItemBase {
         })] = attachments;
 
         signals_map[attachments.file_selector_opened.connect ((active) => {
-            if (active) {
+            if (active && attachments_button.popover != null) {
                 attachments_button.popover.popdown ();
             }
         })] = attachments;
+
+        attachments_button.popover = new Gtk.Popover () {
+            has_arrow = false,
+            child = attachments,
+            width_request = 350
+        };
     }
 
 #if WITH_LIBSPELLING
+    private void schedule_spelling_adapter () {
+        if (spelling_adapter != null || spelling_idle_id != 0) {
+            return;
+        }
+
+        var gsettings = Services.Settings.get_default ().settings;
+        if (!gsettings.get_boolean ("spell-checking-enabled")) {
+            return;
+        }
+
+        spelling_idle_id = Idle.add_full (Priority.LOW, () => {
+            spelling_idle_id = 0;
+            if (!edit || spelling_adapter != null) {
+                return GLib.Source.REMOVE;
+            }
+            init_spelling_adapter ();
+            return GLib.Source.REMOVE;
+        });
+    }
     private void init_spelling_adapter () {
         if (spelling_adapter != null) {
             return;
@@ -2358,7 +2391,15 @@ public class Layouts.ItemRow : Layouts.ItemBase {
         if (priority_button != null) priority_button.clean_up ();
         if (label_button != null) label_button.clean_up ();
         if (reminder_button != null) reminder_button.clean_up ();
+        if (deadline_button != null) deadline_button.clean_up ();
+        if (deadline_button_detail != null) deadline_button_detail.clean_up ();
+        if (attachments_button != null) attachments_button.set_create_popup_func (null);
+        if (menu_button != null) menu_button.set_create_popup_func (null);
 #if WITH_LIBSPELLING
+        if (spelling_idle_id != 0) {
+            GLib.Source.remove (spelling_idle_id);
+            spelling_idle_id = 0;
+        }
         if (content_textview != null) {
             content_textview.extra_menu = null;
             content_textview.insert_action_group ("spelling", null);

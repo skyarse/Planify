@@ -148,12 +148,16 @@ public class Layouts.FilterPaneChild : Gtk.FlowBoxChild {
             })] = Services.Settings.get_default ().settings;
         } else if (filter_type is Objects.Filters.Today) {
             var today_filter = filter_type as Objects.Filters.Today;
+            var gsettings = Services.Settings.get_default ().settings;
             update_count_label (today_filter.item_count + today_filter.overdeue_count);
-            indicator_revealer.reveal_child = today_filter.overdeue_count > 0;
-                signals_map[Objects.Filters.Today.get_default ().count_updated.connect (() => {
-                    update_count_label (today_filter.item_count + today_filter.overdeue_count);
-                    indicator_revealer.reveal_child = today_filter.overdeue_count > 0;
-                })] = Objects.Filters.Today.get_default ();
+            indicator_revealer.reveal_child = today_filter.overdeue_count > 0 && gsettings.get_boolean ("show-overdue-indicator");
+            signals_map[Objects.Filters.Today.get_default ().count_updated.connect (() => {
+                update_count_label (today_filter.item_count + today_filter.overdeue_count);
+                indicator_revealer.reveal_child = today_filter.overdeue_count > 0 && gsettings.get_boolean ("show-overdue-indicator");
+            })] = Objects.Filters.Today.get_default ();
+            signals_map[gsettings.changed["show-overdue-indicator"].connect (() => {
+                indicator_revealer.reveal_child = today_filter.overdeue_count > 0 && gsettings.get_boolean ("show-overdue-indicator");
+            })] = gsettings;
         } else {
             update_count_label (filter_type.item_count);
             signals_map[filter_type.count_updated.connect (() => {

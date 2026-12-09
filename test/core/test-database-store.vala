@@ -395,6 +395,13 @@ void test_dated_pages_project_fallback () {
     loop.run ();
     assert_cmpstr (settings.get_string ("dated-pages-project-id"), CompareOperator.EQ, "");
     assert_cmpstr (util.get_dated_pages_project ().id, CompareOperator.EQ, inbox.id);
+
+    // Overdue Tasks Indicator defaults to true and toggles cleanly in GSettings.
+    assert_true (settings.get_boolean ("show-overdue-indicator"));
+    settings.set_boolean ("show-overdue-indicator", false);
+    assert_false (settings.get_boolean ("show-overdue-indicator"));
+    settings.set_boolean ("show-overdue-indicator", true);
+    assert_true (settings.get_boolean ("show-overdue-indicator"));
 }
 
 int main (string[] args) {

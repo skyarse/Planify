@@ -2668,6 +2668,12 @@ msgstr "Просмотр списка фильтров"
 msgid "Show filters in a simple list instead of a grid"
 msgstr "Отображение фильтров в виде простого списка вместо сетки"
 
+msgid "Overdue Tasks Indicator"
+msgstr "Индикатор просроченных задач"
+
+msgid "Show a red dot on Today when there are overdue tasks"
+msgstr "Показывать красную точку на вкладке «Сегодня», если есть просроченные задачи"
+
 #: src/Dialogs/Preferences/Pages/Sidebar.vala:62
 msgid "Show in Sidebar"
 msgstr "Отображать на боковой панели"

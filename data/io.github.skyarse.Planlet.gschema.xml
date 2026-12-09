@@ -371,6 +371,12 @@
             <description>Show filters in a simple list instead of a grid.</description>
         </key>
 
+        <key name="show-overdue-indicator" type="b">
+            <default>true</default>
+            <summary>Overdue Tasks Indicator</summary>
+            <description>Show a red dot indicator on Today when there are overdue tasks.</description>
+        </key>
+
         <key name="spell-checking-enabled" type="b">
             <default>true</default>
             <summary>Enable Spell Checking</summary>

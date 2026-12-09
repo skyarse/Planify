@@ -28,6 +28,11 @@
   <url type="vcs-browser">https://github.com/skyarse/Planlet</url>
   <launchable type="desktop-id">@appid@.desktop</launchable>
   <releases>
+    <release version="4.20.18" date="2026-12-09" urgency="medium">
+      <description translate="no">
+        <p>Added an Overdue Tasks Indicator toggle in Sidebar preferences for Today, converted all task picker popovers (calendars, labels, reminders, priority, sections, attachments, menus, and Markdown toolbar) to lazy on-demand construction, and deferred libspelling initialization to eliminate task-opening lag on lower-end PCs.</p>
+      </description>
+    </release>
     <release version="4.20.17" date="2026-12-09" urgency="medium">
       <description translate="no">
         <p>Added Dated Pages default project setting for Today, Tomorrow, and Scheduled views, complete JSON backups (reminders, attachments, settings), a dedicated Full ZIP Backup bundling attached files, removed first-run tutorial tasks and remaining Todoist leftovers, shortened Inbox preferences text, and fixed memory leaks across models, BackupManager, Sidebar, and views.</p>

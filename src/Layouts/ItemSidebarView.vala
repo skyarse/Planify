@@ -51,6 +51,7 @@ public class Layouts.ItemSidebarView : Adw.Bin {
     private Utils.SignalMap markdown_handlerses = new Utils.SignalMap ();
 #if WITH_LIBSPELLING
     private Spelling.TextBufferAdapter? content_spelling_adapter = null;
+    private uint content_spelling_idle_id = 0;
 #endif
 
     public string update_id { get; set; }
@@ -130,17 +131,12 @@ public class Layouts.ItemSidebarView : Adw.Bin {
         content_textview.add_css_class ("card");
 
 #if WITH_LIBSPELLING
-        var source_buffer = new GtkSource.Buffer (null);
-        content_textview.buffer = source_buffer;
-
-        content_spelling_adapter = new Spelling.TextBufferAdapter (source_buffer, Spelling.Checker.get_default ());
-        content_textview.extra_menu = content_spelling_adapter.get_menu_model ();
-        content_textview.insert_action_group ("spelling", content_spelling_adapter);
-        content_spelling_adapter.enabled = Services.Settings.get_default ().settings.get_boolean ("spell-checking-enabled");
-
         var spell_settings = Services.Settings.get_default ().settings;
         ulong spell_handler = spell_settings.changed["spell-checking-enabled"].connect (on_content_spell_changed);
         signals_map[spell_handler] = spell_settings;
+        if (spell_settings.get_boolean ("spell-checking-enabled")) {
+            schedule_content_spelling_init ();
+        }
 #endif
 
         var content_group = new Adw.PreferencesGroup () {
@@ -308,6 +304,25 @@ public class Layouts.ItemSidebarView : Adw.Bin {
             }
         });
 
+        destroy.connect (() => {
+#if WITH_LIBSPELLING
+            if (content_spelling_idle_id != 0) {
+                GLib.Source.remove (content_spelling_idle_id);
+                content_spelling_idle_id = 0;
+            }
+            if (content_textview != null) {
+                content_textview.extra_menu = null;
+                content_textview.insert_action_group ("spelling", null);
+            }
+            content_spelling_adapter = null;
+#endif
+            schedule_button.clean_up ();
+            priority_button.clean_up ();
+            label_button.clean_up ();
+            section_button.clean_up ();
+            reminder_button.clean_up ();
+            deadline_button.clean_up ();
+        });
     }
 
     private void update_content_description () {
@@ -826,9 +841,39 @@ public class Layouts.ItemSidebarView : Adw.Bin {
     }
 
 #if WITH_LIBSPELLING
+    private void schedule_content_spelling_init () {
+        if (content_spelling_adapter != null || content_spelling_idle_id != 0) {
+            return;
+        }
+        content_spelling_idle_id = Idle.add_full (Priority.LOW, () => {
+            content_spelling_idle_id = 0;
+            if (content_spelling_adapter != null || content_textview == null) {
+                return GLib.Source.REMOVE;
+            }
+            if (!Services.Settings.get_default ().settings.get_boolean ("spell-checking-enabled")) {
+                return GLib.Source.REMOVE;
+            }
+            var source_buffer = content_textview.buffer as GtkSource.Buffer;
+            if (source_buffer == null) {
+                string current_text = content_textview.buffer.text;
+                source_buffer = new GtkSource.Buffer (null);
+                source_buffer.text = current_text;
+                content_textview.buffer = source_buffer;
+            }
+            content_spelling_adapter = new Spelling.TextBufferAdapter (source_buffer, Spelling.Checker.get_default ());
+            content_textview.extra_menu = content_spelling_adapter.get_menu_model ();
+            content_textview.insert_action_group ("spelling", content_spelling_adapter);
+            content_spelling_adapter.enabled = true;
+            return GLib.Source.REMOVE;
+        });
+    }
+
     private void on_content_spell_changed () {
-        if (content_spelling_adapter != null) {
-            content_spelling_adapter.enabled = Services.Settings.get_default ().settings.get_boolean ("spell-checking-enabled");
+        bool enabled = Services.Settings.get_default ().settings.get_boolean ("spell-checking-enabled");
+        if (enabled && content_spelling_adapter == null) {
+            schedule_content_spelling_init ();
+        } else if (content_spelling_adapter != null) {
+            content_spelling_adapter.enabled = enabled;
         }
     }
 #endif

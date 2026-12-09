@@ -25,8 +25,9 @@ public class Widgets.ReminderPicker.ReminderButton : Adw.Bin {
 
     private Gtk.Revealer indicator_revealer;
     private Gtk.Label value_label;
-    private Widgets.ReminderPicker.ReminderPicker reminder_picker;
+    private Widgets.ReminderPicker.ReminderPicker? reminder_picker = null;
     private Gtk.MenuButton button;
+    private Gee.ArrayList<Objects.Reminder> _reminders = new Gee.ArrayList<Objects.Reminder> ();
 
     public signal void reminder_added (Objects.Reminder reminder);
     public signal void picker_opened (bool active);
@@ -56,8 +57,6 @@ public class Widgets.ReminderPicker.ReminderButton : Adw.Bin {
     }
 
     construct {
-        reminder_picker = new Widgets.ReminderPicker.ReminderPicker (is_creating);
-
         if (is_board) {
             var title_label = new Gtk.Label (_("Reminders")) {
                 halign = START,
@@ -86,7 +85,6 @@ public class Widgets.ReminderPicker.ReminderButton : Adw.Bin {
             card_grid.attach (value_label, 1, 1, 1, 1);
 
             button = new Gtk.MenuButton () {
-                popover = reminder_picker,
                 child = card_grid,
                 css_classes = { "flat", "card", "activatable", "menu-button-no-padding" },
                 hexpand = true
@@ -112,7 +110,6 @@ public class Widgets.ReminderPicker.ReminderButton : Adw.Bin {
 
             button = new Gtk.MenuButton () {
                 icon_name = "alarm-symbolic",
-                popover = reminder_picker,
                 css_classes = { "flat" }
             };
 
@@ -122,6 +119,19 @@ public class Widgets.ReminderPicker.ReminderButton : Adw.Bin {
 
             child = overlay;
         }
+
+        button.set_create_popup_func ((btn) => {
+            ensure_picker ();
+        });
+    }
+
+    private void ensure_picker () {
+        if (reminder_picker != null) {
+            return;
+        }
+
+        reminder_picker = new Widgets.ReminderPicker.ReminderPicker (is_creating);
+        reminder_picker.set_reminders (_reminders);
 
         signal_map[reminder_picker.reminder_added.connect ((reminder) => {
             reminder_added (reminder);
@@ -133,7 +143,11 @@ public class Widgets.ReminderPicker.ReminderButton : Adw.Bin {
         })] = reminder_picker;
 
         signal_map[reminder_picker.reminder_deleted.connect (() => {
-            indicator_revealer.reveal_child = reminder_picker.has_reminders;
+            _reminders.clear ();
+            _reminders.add_all (reminder_picker.reminders ());
+            if (indicator_revealer != null) {
+                indicator_revealer.reveal_child = reminder_picker.has_reminders;
+            }
         })] = reminder_picker;
 
         signal_map[reminder_picker.show.connect (() => {
@@ -143,20 +157,34 @@ public class Widgets.ReminderPicker.ReminderButton : Adw.Bin {
         signal_map[reminder_picker.closed.connect (() => {
             picker_opened (false);
         })] = reminder_picker;
+
+        button.popover = reminder_picker;
     }
 
     public void set_reminders (Gee.ArrayList<Objects.Reminder> reminders) {
-        reminder_picker.set_reminders (reminders);
+        _reminders.clear ();
+        _reminders.add_all (reminders);
+        if (reminder_picker != null) {
+            reminder_picker.set_reminders (reminders);
+        }
         refresh_state (reminders);
     }
 
     public void add_reminder (Objects.Reminder reminder, Gee.ArrayList<Objects.Reminder> reminders) {
-        reminder_picker.add_reminder (reminder);
+        if (!_reminders.contains (reminder)) {
+            _reminders.add (reminder);
+        }
+        if (reminder_picker != null) {
+            reminder_picker.add_reminder (reminder);
+        }
         refresh_state (reminders);
     }
 
     public void delete_reminder (Objects.Reminder reminder, Gee.ArrayList<Objects.Reminder> reminders) {
-        reminder_picker.delete_reminder (reminder);
+        _reminders.remove (reminder);
+        if (reminder_picker != null) {
+            reminder_picker.delete_reminder (reminder);
+        }
         refresh_state (reminders);
     }
 
@@ -170,7 +198,11 @@ public class Widgets.ReminderPicker.ReminderButton : Adw.Bin {
             }
         }
 
-        indicator_revealer.reveal_child = reminder_picker.has_reminders;
+        if (indicator_revealer != null) {
+            indicator_revealer.reveal_child = reminder_picker != null
+                ? reminder_picker.has_reminders
+                : _reminders.size > 0;
+        }
     }
 
     private void build_value_label (Gee.ArrayList<Objects.Reminder> reminders) {
@@ -184,15 +216,25 @@ public class Widgets.ReminderPicker.ReminderButton : Adw.Bin {
     }
 
     public Gee.ArrayList<Objects.Reminder> reminders () {
-        return reminder_picker.reminders ();
+        if (reminder_picker != null) {
+            return reminder_picker.reminders ();
+        }
+        var copy = new Gee.ArrayList<Objects.Reminder> ();
+        copy.add_all (_reminders);
+        return copy;
     }
 
     public void open_picker (bool suggestions_view = false) {
+        ensure_picker ();
         reminder_picker.suggestions_view = suggestions_view;
         button.active = true;
     }
 
     public void clean_up () {
+        if (button != null) {
+            button.set_create_popup_func (null);
+        }
+
         foreach (var entry in signal_map.entries) {
             entry.value.disconnect (entry.key);
         }

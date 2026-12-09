@@ -21,7 +21,11 @@
 
 public class Widgets.SectionPicker.SectionButton : Adw.Bin {
     private Gtk.Label section_label;
-    private Widgets.SectionPicker.SectionPicker picker;
+    private Gtk.MenuButton menu_button;
+    private Widgets.SectionPicker.SectionPicker? picker = null;
+    private Gee.ArrayList<Objects.Section> _sections = new Gee.ArrayList<Objects.Section> ();
+    private string _selected_section_id = "";
+    private Utils.SignalMap signal_map = new Utils.SignalMap ();
 
     public signal void selected (Objects.Section section);
 
@@ -58,10 +62,7 @@ public class Widgets.SectionPicker.SectionButton : Adw.Bin {
         card_grid.attach (title_label, 1, 0, 1, 1);
         card_grid.attach (section_label, 1, 1, 1, 1);
 
-        picker = new Widgets.SectionPicker.SectionPicker ();
-
-        var menu_button = new Gtk.MenuButton () {
-            popover = picker,
+        menu_button = new Gtk.MenuButton () {
             child = card_grid,
             css_classes = { "flat", "card", "activatable", "menu-button-no-padding" },
             hexpand = true
@@ -69,24 +70,43 @@ public class Widgets.SectionPicker.SectionButton : Adw.Bin {
 
         child = menu_button;
 
-        // var click_gesture = new Gtk.GestureClick ();
-        // card_grid.add_controller (click_gesture);
-        // click_gesture.pressed.connect ((n_press, x, y) => {
-        // picker.show ();
-        // });
-
-        picker.selected.connect ((section) => {
-            selected (section);
+        menu_button.set_create_popup_func ((btn) => {
+            ensure_picker ();
         });
     }
 
+    private void ensure_picker () {
+        if (picker != null) {
+            return;
+        }
+
+        picker = new Widgets.SectionPicker.SectionPicker ();
+        picker.set_sections (_sections);
+        if (_selected_section_id != "") {
+            picker.set_section (_selected_section_id);
+        }
+
+        signal_map[picker.selected.connect ((section) => {
+            selected (section);
+        })] = picker;
+
+        menu_button.popover = picker;
+    }
+
     public void set_sections (Gee.ArrayList<Objects.Section> sections) {
-        picker.set_sections (sections);
+        _sections.clear ();
+        if (sections != null) {
+            _sections.add_all (sections);
+        }
+        if (picker != null) {
+            picker.set_sections (sections);
+        }
     }
 
     public void update_from_item (Objects.Item item) {
         section_label.label = _("No Section");
         section_label.tooltip_text = null;
+        _selected_section_id = "";
 
         if (item.parent_id != "") {
             return;
@@ -95,8 +115,18 @@ public class Widgets.SectionPicker.SectionButton : Adw.Bin {
         if (item.section_id != "") {
             section_label.label = item.section.name;
             section_label.tooltip_text = item.section.name;
+            _selected_section_id = item.section_id;
         }
 
-        picker.set_section (item.section_id);
+        if (picker != null) {
+            picker.set_section (item.section_id);
+        }
+    }
+
+    public void clean_up () {
+        if (menu_button != null) {
+            menu_button.set_create_popup_func (null);
+        }
+        signal_map.disconnect_all ();
     }
 }

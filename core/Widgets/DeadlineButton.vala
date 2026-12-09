@@ -28,10 +28,10 @@ public enum DeadlineButtonType {
 public class Widgets.DeadlineButton : Adw.Bin {
     public DeadlineButtonType button_type { get; construct; }
 
-    private Widgets.Calendar.Calendar calendar_view;
-    private Gtk.Popover calendar_popover;
+    private Widgets.Calendar.Calendar? calendar_view = null;
+    private Gtk.Popover? calendar_popover = null;
     private Gtk.MenuButton button;
-    private Gtk.Revealer delete_revealer;
+    private Gtk.Revealer? delete_revealer = null;
     private Gtk.Label deadline_label;
     private Gtk.Label deadline_date_label;
     private Gtk.Label deadline_relative_label;
@@ -39,15 +39,15 @@ public class Widgets.DeadlineButton : Adw.Bin {
     private Gtk.Image deadline_icon;
     private Gee.ArrayList<Gtk.Button> suggestion_buttons = new Gee.ArrayList<Gtk.Button> ();
     private Gee.ArrayList<GLib.DateTime> suggestion_dates = new Gee.ArrayList<GLib.DateTime> ();
+    private GLib.DateTime? _datetime = null;
+    private Utils.SignalMap signal_map = new Utils.SignalMap ();
 
-    public GLib.DateTime datetime {
+    public GLib.DateTime? datetime {
         set {
-            calendar_view.date = value;
-            delete_revealer.reveal_child = value != null;
+            _datetime = value;
+            sync_popover_datetime (value);
 
             if (value == null) {
-                calendar_view.reset ();
-                update_suggestion_selection (null);
                 if (button_type == DeadlineButtonType.BUTTON_DETAIL) {
                     deadline_icon.remove_css_class ("error");
 
@@ -61,7 +61,6 @@ public class Widgets.DeadlineButton : Adw.Bin {
                     deadline_icon.remove_css_class ("error");
                 }
             } else {
-                update_suggestion_selection (value);
                 if (button_type == DeadlineButtonType.BUTTON_DETAIL) {
                     deadline_date_label.label = get_date_format (value);
                     deadline_relative_label.label = get_relative_date_format (value);
@@ -72,6 +71,20 @@ public class Widgets.DeadlineButton : Adw.Bin {
                     update_card_error_style (value);
                 }
             }
+        }
+    }
+
+    private void sync_popover_datetime (GLib.DateTime? value) {
+        if (calendar_view == null || delete_revealer == null) {
+            return;
+        }
+        calendar_view.date = value;
+        delete_revealer.reveal_child = value != null;
+        if (value == null) {
+            calendar_view.reset ();
+            update_suggestion_selection (null);
+        } else {
+            update_suggestion_selection (value);
         }
     }
 
@@ -118,18 +131,38 @@ public class Widgets.DeadlineButton : Adw.Bin {
     }
 
     construct {
-        calendar_popover = build_popover ();
-        
         build_button_content ();
         build_ui ();
 
-        calendar_popover.closed.connect (() => {
-            picker_opened (false);
+        button.set_create_popup_func ((btn) => {
+            ensure_popover ();
         });
+    }
 
-        calendar_popover.show.connect (() => {
+    private void ensure_popover () {
+        if (calendar_popover != null) {
+            return;
+        }
+
+        calendar_popover = build_popover ();
+        sync_popover_datetime (_datetime);
+
+        signal_map[calendar_popover.closed.connect (() => {
+            picker_opened (false);
+        })] = calendar_popover;
+
+        signal_map[calendar_popover.show.connect (() => {
             picker_opened (true);
-        });
+        })] = calendar_popover;
+
+        button.popover = calendar_popover;
+    }
+
+    public void clean_up () {
+        if (button != null) {
+            button.set_create_popup_func (null);
+        }
+        signal_map.disconnect_all ();
     }
 
     private void build_button_content () {
@@ -191,8 +224,7 @@ public class Widgets.DeadlineButton : Adw.Bin {
         button = new Gtk.MenuButton () {
             css_classes = { "flat" },
             valign = Gtk.Align.CENTER,
-            child = button_child,
-            popover = calendar_popover
+            child = button_child
         };
 
         if (button_type == DeadlineButtonType.CARD) {
