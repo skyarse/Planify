@@ -28,6 +28,11 @@
   <url type="vcs-browser">https://github.com/skyarse/Planlet</url>
   <launchable type="desktop-id">@appid@.desktop</launchable>
   <releases>
+    <release version="4.20.21" date="2026-12-10" urgency="medium">
+      <description translate="no">
+        <p>Replaced the custom horizontal HeaderBar title box with native Adw.WindowTitle so view titles and date subtitles render centered on two stacked lines.</p>
+      </description>
+    </release>
     <release version="4.20.20" date="2026-12-09" urgency="medium">
       <description translate="no">
         <p>Fixed Quick Add outside-click dismissal by attaching CAPTURE click gestures across the live libadwaita floating sheet ancestor chain and guarding the Quick Add tips popover.</p>
