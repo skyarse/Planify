@@ -874,7 +874,7 @@ public class Views.Filter : Adw.Bin {
         if (selected_project_ids.size == 0) {
             project_filter_button.label = _("All Projects");
         } else {
-            project_filter_button.label = ngettext ("%d Project", "%d Projects", selected_project_ids.size)
+            project_filter_button.label = GLib.dngettext (Util.gettext_domain, "%d Project", "%d Projects", selected_project_ids.size)
                 .printf (selected_project_ids.size);
         }
     }
@@ -902,12 +902,14 @@ public class Views.Filter : Adw.Bin {
             var items_checked = Services.Store.instance ().get_items_checked ();
 
             var dialog = new Adw.AlertDialog (
-                GLib.ngettext (
+                GLib.dngettext (
+                    Util.gettext_domain,
                     "Delete Completed Task",
                     "Delete Completed Tasks",
                     items_checked.size
                 ),
-                GLib.ngettext (
+                GLib.dngettext (
+                    Util.gettext_domain,
                     "This will delete %d completed task and its subtasks",
                     "This will delete %d completed tasks and their subtasks",
                     items_checked.size

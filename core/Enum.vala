@@ -213,17 +213,29 @@ public enum RecurrencyType {
             case NONE:
                 return _("Don't Repeat");
             case MINUTELY:
-                return GLib.ngettext ("Every minute", "Every %d minutes", count).printf (count);
+                return count == 1
+                    ? _("Every minute")
+                    : GLib.dngettext (Util.gettext_domain, "Every %d minute", "Every %d minutes", count).printf (count);
             case HOURLY:
-                return GLib.ngettext ("Every hour", "Every %d hours", count).printf (count);
+                return count == 1
+                    ? _("Every hour")
+                    : GLib.dngettext (Util.gettext_domain, "Every %d hour", "Every %d hours", count).printf (count);
             case EVERY_DAY:
-                return GLib.ngettext ("Every day", "Every %d days", count).printf (count);
+                return count == 1
+                    ? _("Every day")
+                    : GLib.dngettext (Util.gettext_domain, "Every %d day", "Every %d days", count).printf (count);
             case EVERY_WEEK:
-                return GLib.ngettext ("Every week", "Every %d weeks", count).printf (count);
+                return count == 1
+                    ? _("Every week")
+                    : GLib.dngettext (Util.gettext_domain, "Every %d week", "Every %d weeks", count).printf (count);
             case EVERY_MONTH:
-                return GLib.ngettext ("Every month", "Every %d months", count).printf (count);
+                return count == 1
+                    ? _("Every month")
+                    : GLib.dngettext (Util.gettext_domain, "Every %d month", "Every %d months", count).printf (count);
             case EVERY_YEAR:
-                return GLib.ngettext ("Every year", "Every %d years", count).printf (count);
+                return count == 1
+                    ? _("Every year")
+                    : GLib.dngettext (Util.gettext_domain, "Every %d year", "Every %d years", count).printf (count);
             default:
                 assert_not_reached ();
         }

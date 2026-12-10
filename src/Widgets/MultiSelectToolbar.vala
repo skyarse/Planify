@@ -301,7 +301,8 @@ public class Widgets.MultiSelectToolbar : Adw.Bin {
 
             Services.EventBus.get_default ().send_toast (
                 Util.get_default ().create_toast (
-                    GLib.ngettext (
+                    GLib.dngettext (
+                        Util.gettext_domain,
                         "%d task copied to clipboard",
                         "%d tasks copied to clipboard",
                         items_selected.size
@@ -316,15 +317,17 @@ public class Widgets.MultiSelectToolbar : Adw.Bin {
             string title = _ ("Delete To-Do");
             string message = _ ("Are you sure you want to delete this to-do?");
             if (items_selected.size > 0) {
-                title = GLib.ngettext (
+                title = GLib.dngettext (
+                    Util.gettext_domain,
                     "Delete %d To-Do",
                     "Delete %d To-Dos",
                     items_selected.size
                 ).printf (items_selected.size);
 
-                message = GLib.ngettext (
-                    "Are you sure you want to delete this %d to-do?",
-                    "Are you sure you want to delete these %d to-dos?",
+                message = GLib.dngettext (
+                    Util.gettext_domain,
+                    "Are you sure you want to delete %d to-do?",
+                    "Are you sure you want to delete %d to-dos?",
                     items_selected.size
                 ).printf (items_selected.size);
             }

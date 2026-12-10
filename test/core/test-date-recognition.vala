@@ -396,6 +396,166 @@ namespace Planify.Tests.DateRecognition {
         assert_cmpint (r3d.date.get_hour (), CompareOperator.EQ, 14);
     }
 
+    void test_english_recurrence_and_bilingual_plurals () {
+        var en = new Chrono.Core ("en");
+
+        // "every 23rd" advances to actual 23rd day at 00:00
+        var r23 = en.parse ("every 23rd pay internet", true);
+        assert_nonnull (r23);
+        assert_nonnull (r23.date);
+        assert_nonnull (r23.recurrence);
+        assert_true (r23.recurrence.recurrence_type == Chrono.RecurrenceType.MONTHLY);
+        assert_cmpint (r23.recurrence.day_of_month, CompareOperator.EQ, 23);
+        assert_cmpint (r23.date.get_day_of_month (), CompareOperator.EQ, 23);
+        assert_cmpint (r23.date.get_hour (), CompareOperator.EQ, 0);
+
+        // "every last day" sets last_day=true and actual end-of-month day
+        var rlast = en.parse ("every last day rent", true);
+        assert_nonnull (rlast);
+        assert_nonnull (rlast.recurrence);
+        assert_true (rlast.recurrence.recurrence_type == Chrono.RecurrenceType.MONTHLY);
+        assert_true (rlast.recurrence.last_day);
+        assert_cmpint (rlast.date.get_day_of_month (), CompareOperator.GE, 28);
+        assert_cmpint (rlast.date.get_hour (), CompareOperator.EQ, 0);
+
+        // "every July 17" sets July 17 instead of today
+        var rjuly = en.parse ("every July 17 birthday", true);
+        assert_nonnull (rjuly);
+        assert_nonnull (rjuly.recurrence);
+        assert_true (rjuly.recurrence.recurrence_type == Chrono.RecurrenceType.YEARLY);
+        assert_cmpint (rjuly.date.get_month (), CompareOperator.EQ, 7);
+        assert_cmpint (rjuly.date.get_day_of_month (), CompareOperator.EQ, 17);
+        assert_cmpint (rjuly.date.get_hour (), CompareOperator.EQ, 0);
+
+        // "every Friday" and "every weekend" map ISO weekdays properly
+        var rfri = en.parse ("every Friday standup", true);
+        assert_nonnull (rfri);
+        assert_nonnull (rfri.recurrence);
+        assert_true (rfri.recurrence.recurrence_type == Chrono.RecurrenceType.WEEKLY);
+        assert_cmpint (rfri.date.get_day_of_week (), CompareOperator.EQ, 5);
+        var due_fri = new Objects.DueDate ();
+        Util.apply_chrono_recurrence (due_fri, rfri.recurrence);
+        assert_cmpstr (due_fri.recurrency_weeks, CompareOperator.EQ, "5");
+
+        var rwknd = en.parse ("every weekend rest", true);
+        assert_nonnull (rwknd);
+        assert_nonnull (rwknd.recurrence);
+        var due_wknd = new Objects.DueDate ();
+        Util.apply_chrono_recurrence (due_wknd, rwknd.recurrence);
+        assert_cmpstr (due_wknd.recurrency_weeks, CompareOperator.EQ, "6,7");
+
+        // "every week" is date-only (00:00)
+        var rwk = en.parse ("every week review", true);
+        assert_nonnull (rwk);
+        assert_nonnull (rwk.recurrence);
+        assert_cmpint (rwk.date.get_hour (), CompareOperator.EQ, 0);
+        assert_cmpint (rwk.date.get_minute (), CompareOperator.EQ, 0);
+
+        // English plural formatting
+        string? orig_locale_dir = Environment.get_variable ("PLANIFY_LOCALE_DIR");
+        Environment.unset_variable ("PLANIFY_LOCALE_DIR");
+
+        Util.apply_language_setting ("en", "io.github.skyarse.Planlet", "/nonexistent");
+        assert_cmpstr (RecurrencyType.EVERY_WEEK.to_friendly_string (1), CompareOperator.EQ, "Every week");
+        assert_cmpstr (RecurrencyType.EVERY_WEEK.to_friendly_string (2), CompareOperator.EQ, "Every 2 weeks");
+        assert_cmpstr (RecurrencyType.EVERY_WEEK.to_friendly_string (21), CompareOperator.EQ, "Every 21 weeks");
+        assert_cmpstr (RecurrencyType.EVERY_MONTH.to_friendly_string (1), CompareOperator.EQ, "Every month");
+        assert_cmpstr (
+            Utils.Datetime.get_recurrency_weeks (RecurrencyType.EVERY_WEEK, 1, "6,7", ""),
+            CompareOperator.EQ,
+            "Every week (Sa,Su)"
+        );
+        assert_cmpstr (
+            Utils.Datetime.get_recurrency_weeks (RecurrencyType.EVERY_MONTH, 1, "", "", true),
+            CompareOperator.EQ,
+            "Every last day of month"
+        );
+        assert_cmpstr (
+            Utils.Datetime.get_recurrency_weeks (RecurrencyType.EVERY_MONTH, 2, "", "", true),
+            CompareOperator.EQ,
+            "Every 2 months (last day)"
+        );
+
+        // Russian 3-form plurals must survive global textdomain clobbering (e.g. libgxml -> GXml-0.20)
+        string? ru_po = null;
+        string? src_root = Environment.get_variable ("MESON_SOURCE_ROOT");
+        string[] candidates = {
+            src_root != null ? Path.build_filename (src_root, "po", "ru.po") : "",
+            "po/ru.po",
+            "../po/ru.po",
+            "../../po/ru.po"
+        };
+        foreach (string c in candidates) {
+            if (c != "" && FileUtils.test (c, FileTest.IS_REGULAR)) {
+                ru_po = c;
+                break;
+            }
+        }
+
+        string? msgfmt_bin = Environment.find_program_in_path ("msgfmt");
+        if (ru_po != null && msgfmt_bin != null) {
+            try {
+                string tmp_dir = DirUtils.make_tmp ("planlet-i18n-test-XXXXXX");
+                string mo_dir = Path.build_filename (tmp_dir, "ru", "LC_MESSAGES");
+                DirUtils.create_with_parents (mo_dir, 0755);
+                string mo_file = Path.build_filename (mo_dir, "io.github.skyarse.Planlet.mo");
+
+                int exit_status = 0;
+                Process.spawn_sync (
+                    null,
+                    { msgfmt_bin, "-c", "-o", mo_file, ru_po },
+                    null,
+                    SpawnFlags.DEFAULT,
+                    null,
+                    null,
+                    null,
+                    out exit_status
+                );
+                assert_cmpint (exit_status, CompareOperator.EQ, 0);
+
+                Util.apply_language_setting ("ru", "io.github.skyarse.Planlet", tmp_dir);
+
+                // Simulate libgxml hijacking the process-wide textdomain during CalDAV XML parsing
+                Intl.textdomain ("GXml-0.20");
+
+                assert_cmpstr (RecurrencyType.EVERY_WEEK.to_friendly_string (1), CompareOperator.EQ, "Каждую неделю");
+                assert_cmpstr (RecurrencyType.EVERY_WEEK.to_friendly_string (2), CompareOperator.EQ, "Каждые 2 недели");
+                assert_cmpstr (RecurrencyType.EVERY_WEEK.to_friendly_string (5), CompareOperator.EQ, "Каждые 5 недель");
+                assert_cmpstr (RecurrencyType.EVERY_WEEK.to_friendly_string (21), CompareOperator.EQ, "Каждую 21 неделю");
+                assert_cmpstr (RecurrencyType.EVERY_MONTH.to_friendly_string (1), CompareOperator.EQ, "Каждый месяц");
+                assert_cmpstr (RecurrencyType.EVERY_MONTH.to_friendly_string (3), CompareOperator.EQ, "Каждые 3 месяца");
+                assert_cmpstr (RecurrencyType.EVERY_MONTH.to_friendly_string (5), CompareOperator.EQ, "Каждые 5 месяцев");
+                assert_cmpstr (
+                    Utils.Datetime.get_recurrency_weeks (RecurrencyType.EVERY_WEEK, 1, "6,7", ""),
+                    CompareOperator.EQ,
+                    "Каждую неделю (Сб,Вс)"
+                );
+                assert_cmpstr (
+                    Utils.Datetime.get_recurrency_weeks (RecurrencyType.EVERY_MONTH, 2, "", "", true),
+                    CompareOperator.EQ,
+                    "Каждые 2 месяца (последний день)"
+                );
+
+                var today = Utils.Datetime.get_today_format_date ();
+                assert_cmpstr (Utils.Datetime.get_relative_time_from_date (today.add_days (3)), CompareOperator.EQ, "через 3 дня");
+                assert_cmpstr (Utils.Datetime.get_relative_time_from_date (today.add_days (5)), CompareOperator.EQ, "через 5 дней");
+
+                FileUtils.unlink (mo_file);
+                DirUtils.remove (mo_dir);
+                DirUtils.remove (Path.build_filename (tmp_dir, "ru"));
+                DirUtils.remove (tmp_dir);
+            } catch (Error e) {
+                assert_not_reached ();
+            }
+        }
+
+        // Restore neutral English state for any subsequent tests
+        Util.apply_language_setting ("en", "io.github.skyarse.Planlet", "/nonexistent");
+        if (orig_locale_dir != null) {
+            Environment.set_variable ("PLANIFY_LOCALE_DIR", orig_locale_dir, true);
+        }
+    }
+
     public void register_tests () {
         Test.add_func ("/core/date_recognition/russian_month_and_stripping", test_russian_month_and_stripping);
         Test.add_func ("/core/date_recognition/russian_casual_relative_weekday_and_recurrence", test_russian_casual_relative_weekday_and_recurrence);
@@ -403,5 +563,6 @@ namespace Planify.Tests.DateRecognition {
         Test.add_func ("/core/date_recognition/space_commit_and_due_replacement", test_space_commit_and_due_replacement);
         Test.add_func ("/core/date_recognition/russian_relative_words_and_time", test_russian_relative_words_and_time);
         Test.add_func ("/core/date_recognition/russian_recurrence_variants_and_duedate", test_russian_recurrence_variants_and_duedate);
+        Test.add_func ("/core/date_recognition/english_recurrence_and_bilingual_plurals", test_english_recurrence_and_bilingual_plurals);
     }
 }

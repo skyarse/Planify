@@ -279,6 +279,8 @@ public class Util : GLib.Object {
         return (code == "ru") ? "ru" : "en";
     }
 
+    public static string gettext_domain { get; private set; default = "io.github.skyarse.Planlet"; }
+
     public static void apply_language_setting (string saved_lang, string gettext_package, string default_locale_dir) {
         capture_orig_locale_env ();
 
@@ -313,6 +315,7 @@ public class Util : GLib.Object {
 
         string? env_locale_dir = Environment.get_variable ("PLANIFY_LOCALE_DIR");
         string langpack_dir = (env_locale_dir != null && env_locale_dir != "") ? env_locale_dir : default_locale_dir;
+        gettext_domain = gettext_package;
         Intl.bindtextdomain (gettext_package, langpack_dir);
         Intl.bind_textdomain_codeset (gettext_package, "UTF-8");
         Intl.textdomain (gettext_package);

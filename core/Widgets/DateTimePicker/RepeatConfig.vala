@@ -539,13 +539,13 @@ public class Widgets.DateTimePicker.RepeatConfig : Adw.NavigationPage {
 
     private string get_type_label (int type, int interval) {
         switch (type) {
-            case 0: return ngettext ("Minute", "Minutes", interval);
-            case 1: return ngettext ("Hour", "Hours", interval);
-            case 2: return ngettext ("Day", "Days", interval);
-            case 3: return ngettext ("Week", "Weeks", interval);
-            case 4: return ngettext ("Month", "Months", interval);
-            case 5: return ngettext ("Year", "Years", interval);
-            default: return ngettext ("Day", "Days", interval);
+            case 0: return GLib.dngettext (Util.gettext_domain, "Minute", "Minutes", interval);
+            case 1: return GLib.dngettext (Util.gettext_domain, "Hour", "Hours", interval);
+            case 2: return GLib.dngettext (Util.gettext_domain, "Day", "Days", interval);
+            case 3: return GLib.dngettext (Util.gettext_domain, "Week", "Weeks", interval);
+            case 4: return GLib.dngettext (Util.gettext_domain, "Month", "Months", interval);
+            case 5: return GLib.dngettext (Util.gettext_domain, "Year", "Years", interval);
+            default: return GLib.dngettext (Util.gettext_domain, "Day", "Days", interval);
         }
     }
 

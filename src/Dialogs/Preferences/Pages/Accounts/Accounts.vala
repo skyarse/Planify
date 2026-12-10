@@ -308,7 +308,8 @@ public class Dialogs.Preferences.Pages.Accounts : Dialogs.Preferences.Pages.Base
             shown++;
         }
 
-        string text = ngettext (
+        string text = GLib.dngettext (
+            Util.gettext_domain,
             "%d account available to import from GNOME Online Accounts",
             "%d accounts available to import from GNOME Online Accounts",
             shown
