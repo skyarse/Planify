@@ -1123,7 +1123,7 @@ namespace Chrono {
             }
 
             string matched = text.substring (start_pos, end_pos - start_pos);
-            var res = make_result_span (start_pos, end_pos, matched, target, rule);
+            res = make_result_span (start_pos, end_pos, matched, target, rule);
             if (res != null) {
                 res.is_recurrence_without_date = true;
                 res.has_explicit_time = has_time;
