@@ -38,14 +38,14 @@ namespace Chrono {
             try {
                 // 24-hour format: 14:30, 23:45
                 time_24h_regex = new Regex (
-                    "(\\d{1,2}):(\\d{2})",
-                    RegexCompileFlags.CASELESS
+                    "(*UCP)(?<![\\p{L}\\p{N}_:])(\\d{1,2}):(\\d{2})(?![\\p{L}\\p{N}_:])",
+                    RegexCompileFlags.CASELESS | RegexCompileFlags.OPTIMIZE
                 );
                 
                 // 12-hour format: 2:30pm, 3pm, 11:45am
                 time_12h_regex = new Regex (
-                    "(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)",
-                    RegexCompileFlags.CASELESS
+                    "(*UCP)(?<![\\p{L}\\p{N}_:])(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)(?![\\p{L}\\p{N}_:])",
+                    RegexCompileFlags.CASELESS | RegexCompileFlags.OPTIMIZE
                 );
             } catch (Error e) {
                 warning ("Error creating time regex: %s", e.message);
@@ -74,6 +74,10 @@ namespace Chrono {
             if (min_str != null && min_str.length > 0) {
                 minute = int.parse (min_str);
             }
+
+            if (hour < 1 || hour > 12 || minute < 0 || minute > 59) {
+                return null;
+            }
             
             string period = match.fetch (3).down ();
             if (period == "pm" && hour < 12) {
@@ -83,8 +87,7 @@ namespace Chrono {
             }
             
             var now = new DateTime.now_local ();
-            var result = new ParseResult ();
-            result.date = new DateTime.local (
+            var target = new DateTime.local (
                 now.get_year (),
                 now.get_month (),
                 now.get_day_of_month (),
@@ -92,6 +95,16 @@ namespace Chrono {
                 minute,
                 0
             );
+            if (target == null) {
+                return null;
+            }
+            if (target.compare (now) <= 0) {
+                target = target.add_days (1);
+            }
+
+            var result = new ParseResult ();
+            result.date = target;
+            result.is_time_only = true;
             
             int start_pos, end_pos;
             match.fetch_pos (0, out start_pos, out end_pos);
@@ -111,13 +124,12 @@ namespace Chrono {
             int hour = int.parse (match.fetch (1));
             int minute = int.parse (match.fetch (2));
             
-            if (hour > 23 || minute > 59) {
+            if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
                 return null;
             }
             
             var now = new DateTime.now_local ();
-            var result = new ParseResult ();
-            result.date = new DateTime.local (
+            var target = new DateTime.local (
                 now.get_year (),
                 now.get_month (),
                 now.get_day_of_month (),
@@ -125,6 +137,16 @@ namespace Chrono {
                 minute,
                 0
             );
+            if (target == null) {
+                return null;
+            }
+            if (target.compare (now) <= 0) {
+                target = target.add_days (1);
+            }
+
+            var result = new ParseResult ();
+            result.date = target;
+            result.is_time_only = true;
             
             int start_pos, end_pos;
             match.fetch_pos (0, out start_pos, out end_pos);

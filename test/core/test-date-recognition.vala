@@ -101,8 +101,155 @@ namespace Planify.Tests.DateRecognition {
         assert_cmpstr (Util.strip_detected_date_text ("tomorrow call team", en_in_ru.start_index, en_in_ru.end_index), CompareOperator.EQ, "Call team");
     }
 
+    void test_russian_time_year_disambiguation_and_rollforward () {
+        var chrono = new Chrono.Core ("ru");
+        var now = new DateTime.now_local ();
+
+        // Date + HH:MM must never treat the hour as a 2-digit year (e.g. "15:00" -> 2015 + ":00")
+        string dt_input = "17 июля 15:00 ";
+        var dt_res = chrono.parse (dt_input);
+        assert_nonnull (dt_res);
+        assert_nonnull (dt_res.date);
+        assert_false (dt_res.is_time_only);
+        assert_cmpint (dt_res.date.get_month (), CompareOperator.EQ, 7);
+        assert_cmpint (dt_res.date.get_day_of_month (), CompareOperator.EQ, 17);
+        assert_cmpint (dt_res.date.get_hour (), CompareOperator.EQ, 15);
+        assert_cmpint (dt_res.date.get_minute (), CompareOperator.EQ, 0);
+        assert_true (dt_res.date.get_year () >= now.get_year ());
+        assert_cmpstr (dt_res.matched_text, CompareOperator.EQ, "17 июля 15:00");
+        assert_cmpstr (Util.strip_detected_date_text (dt_input, dt_res.start_index, dt_res.end_index), CompareOperator.EQ, "");
+
+        // Future 2-digit year (> 24) and combined year + time
+        var yr_res = chrono.parse ("17 июля 29 ");
+        assert_nonnull (yr_res);
+        assert_cmpint (yr_res.date.get_year (), CompareOperator.EQ, 2029);
+        assert_cmpint (yr_res.date.get_month (), CompareOperator.EQ, 7);
+        assert_cmpint (yr_res.date.get_day_of_month (), CompareOperator.EQ, 17);
+
+        var yr_time_res = chrono.parse ("17 июля 29 15:00 ");
+        assert_nonnull (yr_time_res);
+        assert_cmpint (yr_time_res.date.get_year (), CompareOperator.EQ, 2029);
+        assert_cmpint (yr_time_res.date.get_hour (), CompareOperator.EQ, 15);
+        assert_cmpint (yr_time_res.date.get_minute (), CompareOperator.EQ, 0);
+
+        var yr_v_hour_res = chrono.parse ("17 июля 29 в 12 ");
+        assert_nonnull (yr_v_hour_res);
+        assert_cmpint (yr_v_hour_res.date.get_year (), CompareOperator.EQ, 2029);
+        assert_cmpint (yr_v_hour_res.date.get_hour (), CompareOperator.EQ, 12);
+        assert_cmpint (yr_v_hour_res.date.get_minute (), CompareOperator.EQ, 0);
+
+        // Hour via "в HH" after date, casual date, and weekday
+        var v_hour_res = chrono.parse ("17 июля в 12 встреча");
+        assert_nonnull (v_hour_res);
+        assert_cmpint (v_hour_res.date.get_hour (), CompareOperator.EQ, 12);
+        assert_cmpint (v_hour_res.date.get_minute (), CompareOperator.EQ, 0);
+        assert_cmpstr (Util.strip_detected_date_text ("17 июля в 12 встреча", v_hour_res.start_index, v_hour_res.end_index), CompareOperator.EQ, "Встреча");
+
+        var casual_v_res = chrono.parse ("завтра в 9 звонок");
+        assert_nonnull (casual_v_res);
+        assert_cmpint (casual_v_res.date.get_hour (), CompareOperator.EQ, 9);
+        assert_cmpint (casual_v_res.date.get_minute (), CompareOperator.EQ, 0);
+
+        // Bare numbers <= 24 or 3-digit numbers after a date are NOT treated as years or hours
+        string bare1 = "17 июля 2 билета";
+        var bare1_res = chrono.parse (bare1);
+        assert_nonnull (bare1_res);
+        assert_cmpint (bare1_res.date.get_hour (), CompareOperator.EQ, 0);
+        assert_cmpstr (bare1_res.matched_text, CompareOperator.EQ, "17 июля");
+        assert_cmpstr (Util.strip_detected_date_text (bare1, bare1_res.start_index, bare1_res.end_index), CompareOperator.EQ, "2 билета");
+
+        string bare2 = "17 июля 12 билетов";
+        var bare2_res = chrono.parse (bare2);
+        assert_nonnull (bare2_res);
+        assert_cmpint (bare2_res.date.get_hour (), CompareOperator.EQ, 0);
+        assert_cmpstr (bare2_res.matched_text, CompareOperator.EQ, "17 июля");
+        assert_cmpstr (Util.strip_detected_date_text (bare2, bare2_res.start_index, bare2_res.end_index), CompareOperator.EQ, "12 билетов");
+
+        string bare3 = "17 июля 300 рублей";
+        var bare3_res = chrono.parse (bare3);
+        assert_nonnull (bare3_res);
+        assert_cmpstr (bare3_res.matched_text, CompareOperator.EQ, "17 июля");
+        assert_cmpstr (Util.strip_detected_date_text (bare3, bare3_res.start_index, bare3_res.end_index), CompareOperator.EQ, "300 рублей");
+
+        // Past explicit years are rejected
+        assert_null (chrono.parse ("17 июля 2015 "));
+        assert_null (chrono.parse ("17 июля 25 "));
+        assert_null (chrono.parse ("17.07.2015 "));
+        assert_null (chrono.parse ("2015-07-17 "));
+
+        // Passed time-only expression rolls forward to tomorrow
+        string passed_time = "%02d:%02d ".printf (now.get_hour (), now.get_minute ());
+        var t_res = chrono.parse (passed_time);
+        assert_nonnull (t_res);
+        assert_true (t_res.is_time_only);
+        assert_true (t_res.date.compare (now) > 0);
+        var tomorrow = now.add_days (1);
+        assert_cmpint (t_res.date.get_day_of_month (), CompareOperator.EQ, tomorrow.get_day_of_month ());
+
+        string passed_v_time = "в %02d:%02d ".printf (now.get_hour (), now.get_minute ());
+        var vt_res = chrono.parse (passed_v_time);
+        assert_nonnull (vt_res);
+        assert_true (vt_res.is_time_only);
+        assert_true (vt_res.date.compare (now) > 0);
+        assert_cmpstr (Util.strip_detected_date_text (passed_v_time, vt_res.start_index, vt_res.end_index), CompareOperator.EQ, "");
+    }
+
+    void test_space_commit_and_due_replacement () {
+        var chrono = new Chrono.Core ("ru");
+
+        // Must require trailing whitespace after the matched date/time
+        string no_space = "17 июля 15:00";
+        var r1 = chrono.parse (no_space);
+        assert_nonnull (r1);
+        assert_false (Util.is_date_match_committed_by_space (no_space, r1.end_index));
+
+        string with_space = "17 июля 15:00 ";
+        var r2 = chrono.parse (with_space);
+        assert_nonnull (r2);
+        assert_true (Util.is_date_match_committed_by_space (with_space, r2.end_index));
+
+        string time_no_space = "01:00";
+        var r3 = chrono.parse (time_no_space);
+        assert_nonnull (r3);
+        assert_false (Util.is_date_match_committed_by_space (time_no_space, r3.end_index));
+
+        string time_with_space = "01:00 ";
+        var r4 = chrono.parse (time_with_space);
+        assert_nonnull (r4);
+        assert_true (Util.is_date_match_committed_by_space (time_with_space, r4.end_index));
+
+        // Due date resolution: combine time-only with future date, roll past time on today, replace on new date
+        var ref_now = new DateTime.local (2026, 12, 10, 15, 42, 0);
+        var existing_today = new DateTime.local (2026, 12, 10, 0, 0, 0);
+        var existing_future = new DateTime.local (2027, 7, 17, 0, 0, 0);
+
+        var past_time_rolled = new DateTime.local (2026, 12, 11, 1, 0, 0);
+        var res_today_past = Util.resolve_detected_due_date (existing_today, past_time_rolled, true, ref_now);
+        assert_cmpint (res_today_past.get_day_of_month (), CompareOperator.EQ, 11);
+        assert_cmpint (res_today_past.get_hour (), CompareOperator.EQ, 1);
+
+        var future_time_today = new DateTime.local (2026, 12, 10, 18, 0, 0);
+        var res_today_future = Util.resolve_detected_due_date (existing_today, future_time_today, true, ref_now);
+        assert_cmpint (res_today_future.get_day_of_month (), CompareOperator.EQ, 10);
+        assert_cmpint (res_today_future.get_hour (), CompareOperator.EQ, 18);
+
+        var res_attach_future = Util.resolve_detected_due_date (existing_future, past_time_rolled, true, ref_now);
+        assert_cmpint (res_attach_future.get_year (), CompareOperator.EQ, 2027);
+        assert_cmpint (res_attach_future.get_month (), CompareOperator.EQ, 7);
+        assert_cmpint (res_attach_future.get_day_of_month (), CompareOperator.EQ, 17);
+        assert_cmpint (res_attach_future.get_hour (), CompareOperator.EQ, 1);
+
+        var replacement_date = new DateTime.local (2027, 8, 20, 0, 0, 0);
+        var res_replace = Util.resolve_detected_due_date (existing_future, replacement_date, false, ref_now);
+        assert_cmpint (res_replace.get_year (), CompareOperator.EQ, 2027);
+        assert_cmpint (res_replace.get_month (), CompareOperator.EQ, 8);
+        assert_cmpint (res_replace.get_day_of_month (), CompareOperator.EQ, 20);
+    }
+
     public void register_tests () {
         Test.add_func ("/core/date_recognition/russian_month_and_stripping", test_russian_month_and_stripping);
         Test.add_func ("/core/date_recognition/russian_casual_relative_weekday_and_recurrence", test_russian_casual_relative_weekday_and_recurrence);
+        Test.add_func ("/core/date_recognition/russian_time_year_disambiguation_and_rollforward", test_russian_time_year_disambiguation_and_rollforward);
+        Test.add_func ("/core/date_recognition/space_commit_and_due_replacement", test_space_commit_and_due_replacement);
     }
 }

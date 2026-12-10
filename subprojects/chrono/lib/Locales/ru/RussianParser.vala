@@ -124,6 +124,7 @@ namespace Chrono {
         private Regex casual_date_regex;
         private Regex weekday_regex;
         private Regex relative_regex;
+        private Regex ru_time_regex;
 
         private const string MONTHS_PATTERN =
             "январ[ьяе]|янв|феврал[ьяе]|февр|фев|март[ае]?|мар|апрел[ьяе]|апр|" +
@@ -150,32 +151,39 @@ namespace Chrono {
                 );
 
                 month_date_regex = new Regex (
-                    "(*UCP)(?<![\\p{L}\\p{N}_])(\\d{1,2})\\s+(" + MONTHS_PATTERN + ")(?:\\s+(\\d{2,4}))?" +
-                    "(?:\\s+(?:в\\s+)?(\\d{1,2}):(\\d{2}))?(?![\\p{L}\\p{N}_])",
+                    "(*UCP)(?<![\\p{L}\\p{N}_])(\\d{1,2})\\s+(" + MONTHS_PATTERN + ")" +
+                    "(?:\\s+(\\d{4}|\\d{2})(?![\\p{L}\\p{N}_:]))?" +
+                    "(?:\\s+(?:(?:в\\s+)?(\\d{1,2}):(\\d{2})|в\\s+(\\d{1,2})(?![\\p{L}\\p{N}_:])))?" +
+                    "(?![\\p{L}\\p{N}_:])",
                     flags
                 );
 
                 numeric_date_time_regex = new Regex (
-                    "(*UCP)(?<![\\p{L}\\p{N}_])(\\d{1,2})[/\\.](\\d{1,2})(?:[/\\.](\\d{2,4}))?" +
-                    "\\s+(?:в\\s+)?(\\d{1,2}):(\\d{2})(?![\\p{L}\\p{N}_])",
+                    "(*UCP)(?<![\\p{L}\\p{N}_/\\.])(\\d{1,2})[/\\.](\\d{1,2})(?:[/\\.](\\d{4}|\\d{2}))?" +
+                    "\\s+(?:(?:в\\s+)?(\\d{1,2}):(\\d{2})|в\\s+(\\d{1,2})(?![\\p{L}\\p{N}_:]))(?![\\p{L}\\p{N}_:])",
                     flags
                 );
 
                 casual_date_regex = new Regex (
                     "(*UCP)(?<![\\p{L}\\p{N}_])(сейчас|сегодня|послезавтра|завтра|вчера)" +
-                    "(?:\\s+(?:в\\s+)?(\\d{1,2}):(\\d{2}))?(?![\\p{L}\\p{N}_])",
+                    "(?:\\s+(?:(?:в\\s+)?(\\d{1,2}):(\\d{2})|в\\s+(\\d{1,2})(?![\\p{L}\\p{N}_:])))?(?![\\p{L}\\p{N}_:])",
                     flags
                 );
 
                 weekday_regex = new Regex (
                     "(*UCP)(?<![\\p{L}\\p{N}_])(?:(?:в|во)\\s+)?(" + WEEKDAYS_PATTERN + ")" +
-                    "(?:\\s+(?:в\\s+)?(\\d{1,2}):(\\d{2}))?(?![\\p{L}\\p{N}_])",
+                    "(?:\\s+(?:(?:в\\s+)?(\\d{1,2}):(\\d{2})|в\\s+(\\d{1,2})(?![\\p{L}\\p{N}_:])))?(?![\\p{L}\\p{N}_:])",
                     flags
                 );
 
                 relative_regex = new Regex (
                     "(*UCP)(?<![\\p{L}\\p{N}_])через\\s+(?:(\\d+)\\s+)?" +
                     "(минуту|минуты|минут|час|часа|часов|день|дня|дней|неделю|недели|недель|месяц|месяца|месяцев|год|года|лет)(?![\\p{L}\\p{N}_])",
+                    flags
+                );
+
+                ru_time_regex = new Regex (
+                    "(*UCP)(?<![\\p{L}\\p{N}_:])(?:в\\s+)?(\\d{1,2}):(\\d{2})(?![\\p{L}\\p{N}_:])",
                     flags
                 );
             } catch (Error e) {
@@ -228,6 +236,11 @@ namespace Chrono {
                 return result;
             }
 
+            result = parse_ru_time (text);
+            if (result != null) {
+                return result;
+            }
+
             result = time_parser.parse (text);
             if (result != null) {
                 return result;
@@ -236,7 +249,24 @@ namespace Chrono {
             return null;
         }
 
-        private ParseResult? make_result (MatchInfo match, DateTime? date, RecurrenceRule? rule = null) {
+        private ParseResult? make_result (MatchInfo match, DateTime? date, RecurrenceRule? rule = null, bool is_time_only = false) {
+            if (date == null) {
+                return null;
+            }
+
+            int start_pos, end_pos;
+            match.fetch_pos (0, out start_pos, out end_pos);
+            return make_result_span (start_pos, end_pos, match.fetch (0), date, rule, is_time_only);
+        }
+
+        private ParseResult? make_result_span (
+            int start_pos,
+            int end_pos,
+            string matched_text,
+            DateTime? date,
+            RecurrenceRule? rule = null,
+            bool is_time_only = false
+        ) {
             if (date == null) {
                 return null;
             }
@@ -244,12 +274,10 @@ namespace Chrono {
             var result = new ParseResult ();
             result.date = date;
             result.recurrence = rule;
-
-            int start_pos, end_pos;
-            match.fetch_pos (0, out start_pos, out end_pos);
+            result.is_time_only = is_time_only;
             result.start_index = start_pos;
             result.end_index = end_pos;
-            result.matched_text = match.fetch (0);
+            result.matched_text = matched_text;
             return result;
         }
 
@@ -259,14 +287,20 @@ namespace Chrono {
             }
 
             var now = new DateTime.now_local ();
+            var today_start = new DateTime.local (now.get_year (), now.get_month (), now.get_day_of_month (), 0, 0, 0);
             int year = now.get_year ();
             bool explicit_year = false;
 
             if (year_str != null && year_str.length > 0) {
-                year = int.parse (year_str);
-                if (year < 100) {
-                    year += 2000;
-                } else if (year < 1000) {
+                if (year_str.length == 2) {
+                    int short_year = int.parse (year_str);
+                    if (short_year <= 24) {
+                        return null;
+                    }
+                    year = 2000 + short_year;
+                } else if (year_str.length == 4) {
+                    year = int.parse (year_str);
+                } else {
                     return null;
                 }
                 explicit_year = true;
@@ -277,11 +311,12 @@ namespace Chrono {
                 return null;
             }
 
-            if (!explicit_year) {
-                var today_start = new DateTime.local (now.get_year (), now.get_month (), now.get_day_of_month (), 0, 0, 0);
+            if (explicit_year) {
                 if (date.compare (today_start) < 0) {
-                    date = new DateTime.local (year + 1, month, day, hour, minute, 0);
+                    return null;
                 }
+            } else if (date.compare (today_start) < 0) {
+                date = new DateTime.local (year + 1, month, day, hour, minute, 0);
             }
 
             return date;
@@ -299,18 +334,57 @@ namespace Chrono {
                 return null;
             }
 
+            int start_pos, end_pos;
+            match.fetch_pos (0, out start_pos, out end_pos);
+
+            int month_start_pos, month_end_pos;
+            match.fetch_pos (2, out month_start_pos, out month_end_pos);
+
             string? year_str = match.fetch (3);
             int hour = 0;
             int minute = 0;
-            string? hour_str = match.fetch (4);
-            string? min_str = match.fetch (5);
-            if (hour_str != null && hour_str.length > 0 && min_str != null && min_str.length > 0) {
-                hour = int.parse (hour_str);
-                minute = int.parse (min_str);
+            bool truncated_to_month = false;
+
+            // A 2-digit number <= 24 right after a month (without "в" or ":") is not a year;
+            // keep it untouched in the task title and parse only "<day> <month>".
+            if (year_str != null && year_str.length == 2 && int.parse (year_str) <= 24) {
+                year_str = null;
+                end_pos = month_end_pos;
+                truncated_to_month = true;
+            }
+
+            if (!truncated_to_month) {
+                string? hour_str = match.fetch (4);
+                string? min_str = match.fetch (5);
+                string? v_hour_str = match.fetch (6);
+
+                if (hour_str != null && hour_str.length > 0 && min_str != null && min_str.length > 0) {
+                    hour = int.parse (hour_str);
+                    minute = int.parse (min_str);
+                    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+                        return null;
+                    }
+                } else if (v_hour_str != null && v_hour_str.length > 0) {
+                    int parsed_hour = int.parse (v_hour_str);
+                    if (parsed_hour >= 0 && parsed_hour <= 23) {
+                        hour = parsed_hour;
+                        minute = 0;
+                    } else {
+                        // e.g. "17 июля в 25 кабинете" -> keep "в 25 кабинете" as task text
+                        if (year_str != null && year_str.length > 0) {
+                            int y_start, y_end;
+                            match.fetch_pos (3, out y_start, out y_end);
+                            end_pos = y_end;
+                        } else {
+                            end_pos = month_end_pos;
+                        }
+                    }
+                }
             }
 
             var date = build_date_smart_year (day, month_val, year_str, hour, minute);
-            return make_result (match, date);
+            string matched = text.substring (start_pos, end_pos - start_pos);
+            return make_result_span (start_pos, end_pos, matched, date);
         }
 
         private ParseResult? parse_numeric_date_time (string text) {
@@ -322,8 +396,21 @@ namespace Chrono {
             int day = int.parse (match.fetch (1));
             int month = int.parse (match.fetch (2));
             string? year_str = match.fetch (3);
-            int hour = int.parse (match.fetch (4));
-            int minute = int.parse (match.fetch (5));
+            int hour = 0;
+            int minute = 0;
+
+            string? hour_str = match.fetch (4);
+            string? min_str = match.fetch (5);
+            string? v_hour_str = match.fetch (6);
+            if (hour_str != null && hour_str.length > 0 && min_str != null && min_str.length > 0) {
+                hour = int.parse (hour_str);
+                minute = int.parse (min_str);
+            } else if (v_hour_str != null && v_hour_str.length > 0) {
+                hour = int.parse (v_hour_str);
+                minute = 0;
+            } else {
+                return null;
+            }
 
             var date = build_date_smart_year (day, month, year_str, hour, minute);
             return make_result (match, date);
@@ -353,15 +440,29 @@ namespace Chrono {
                 return null;
             }
 
+            int start_pos, end_pos;
+            match.fetch_pos (0, out start_pos, out end_pos);
+
             int hour = 0;
             int minute = 0;
             string? hour_str = match.fetch (2);
             string? min_str = match.fetch (3);
+            string? v_hour_str = match.fetch (4);
             if (hour_str != null && hour_str.length > 0 && min_str != null && min_str.length > 0) {
                 hour = int.parse (hour_str);
                 minute = int.parse (min_str);
                 if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
                     return null;
+                }
+            } else if (v_hour_str != null && v_hour_str.length > 0) {
+                int parsed_hour = int.parse (v_hour_str);
+                if (parsed_hour >= 0 && parsed_hour <= 23) {
+                    hour = parsed_hour;
+                    minute = 0;
+                } else {
+                    int w_start, w_end;
+                    match.fetch_pos (1, out w_start, out w_end);
+                    end_pos = w_end;
                 }
             }
 
@@ -373,7 +474,8 @@ namespace Chrono {
                 minute,
                 0
             );
-            return make_result (match, date);
+            string matched = text.substring (start_pos, end_pos - start_pos);
+            return make_result_span (start_pos, end_pos, matched, date);
         }
 
         private ParseResult? parse_weekday (string text) {
@@ -394,15 +496,29 @@ namespace Chrono {
             }
             var target = now.add_days (diff);
 
+            int start_pos, end_pos;
+            match.fetch_pos (0, out start_pos, out end_pos);
+
             int hour = 0;
             int minute = 0;
             string? hour_str = match.fetch (2);
             string? min_str = match.fetch (3);
+            string? v_hour_str = match.fetch (4);
             if (hour_str != null && hour_str.length > 0 && min_str != null && min_str.length > 0) {
                 hour = int.parse (hour_str);
                 minute = int.parse (min_str);
                 if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
                     return null;
+                }
+            } else if (v_hour_str != null && v_hour_str.length > 0) {
+                int parsed_hour = int.parse (v_hour_str);
+                if (parsed_hour >= 0 && parsed_hour <= 23) {
+                    hour = parsed_hour;
+                    minute = 0;
+                } else {
+                    int w_start, w_end;
+                    match.fetch_pos (1, out w_start, out w_end);
+                    end_pos = w_end;
                 }
             }
 
@@ -414,7 +530,39 @@ namespace Chrono {
                 minute,
                 0
             );
-            return make_result (match, date);
+            string matched = text.substring (start_pos, end_pos - start_pos);
+            return make_result_span (start_pos, end_pos, matched, date);
+        }
+
+        private ParseResult? parse_ru_time (string text) {
+            MatchInfo match;
+            if (!ru_time_regex.match (text, 0, out match)) {
+                return null;
+            }
+
+            int hour = int.parse (match.fetch (1));
+            int minute = int.parse (match.fetch (2));
+            if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+                return null;
+            }
+
+            var now = new DateTime.now_local ();
+            var target = new DateTime.local (
+                now.get_year (),
+                now.get_month (),
+                now.get_day_of_month (),
+                hour,
+                minute,
+                0
+            );
+            if (target == null) {
+                return null;
+            }
+            if (target.compare (now) <= 0) {
+                target = target.add_days (1);
+            }
+
+            return make_result (match, target, null, true);
         }
 
         private ParseResult? parse_relative_date (string text) {

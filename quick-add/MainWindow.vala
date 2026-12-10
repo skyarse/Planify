@@ -19,6 +19,7 @@ public class MainWindow : Adw.ApplicationWindow {
     }
 
     construct {
+        Utils.DialogBackdrop.attach_to_window (this);
         if (!Services.Database.get_default ().is_opened) {
             Services.Database.get_default ().init_database ();
         }

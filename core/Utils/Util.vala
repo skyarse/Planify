@@ -1235,6 +1235,44 @@ public class Util : GLib.Object {
         return sort_order == SortOrderType.ASC ? result : -result;
     }
 
+    public static bool is_date_match_committed_by_space (string text, int end_index) {
+        if (end_index < 0 || end_index >= text.length) {
+            return false;
+        }
+        char next = text[end_index];
+        return next == ' ' || next == '\t';
+    }
+
+    public static GLib.DateTime resolve_detected_due_date (
+        GLib.DateTime? existing_due,
+        GLib.DateTime detected_date,
+        bool is_time_only,
+        GLib.DateTime? reference_now = null
+    ) {
+        if (!is_time_only || existing_due == null) {
+            return detected_date;
+        }
+
+        var now = reference_now ?? new GLib.DateTime.now_local ();
+        var combined = new GLib.DateTime.local (
+            existing_due.get_year (),
+            existing_due.get_month (),
+            existing_due.get_day_of_month (),
+            detected_date.get_hour (),
+            detected_date.get_minute (),
+            0
+        );
+        if (combined == null) {
+            return detected_date;
+        }
+
+        if (combined.compare (now) <= 0) {
+            return detected_date;
+        }
+
+        return combined;
+    }
+
     public static string strip_detected_date_text (string text, int start_index, int end_index) {
         if (start_index < 0 || end_index <= start_index || end_index > text.length) {
             return text;

@@ -38,11 +38,15 @@ namespace Chrono {
 
         /** The substring that was matched. */
         public string matched_text { get; set; }
-        
+
+        /** True when the matched expression specifies only a time of day without an explicit date. */
+        public bool is_time_only { get; set; default = false; }
+
         public ParseResult () {
             start_index = -1;
             end_index = -1;
             matched_text = "";
+            is_time_only = false;
         }
     }
 }

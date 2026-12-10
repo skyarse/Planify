@@ -109,6 +109,7 @@ public class MainWindow : Adw.ApplicationWindow {
     }
 
     construct {
+        track_signal (this, Utils.DialogBackdrop.attach_to_window (this));
         action_manager = new Services.ActionManager (app, this);
 
         var settings_popover = build_menu_app ();
