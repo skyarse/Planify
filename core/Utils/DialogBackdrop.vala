@@ -28,9 +28,12 @@ namespace Utils {
         private Gee.ArrayList<Hook> hooks = new Gee.ArrayList<Hook> ();
         private uint attach_idle_id = 0;
         private ulong map_handler_id = 0;
+        private ulong breakpoint_handler_id = 0;
         private ulong child_map_handler_id = 0;
+        private ulong sheet_map_handler_id = 0;
         private ulong closed_handler_id = 0;
         private weak Gtk.Widget? hooked_child = null;
+        private weak Gtk.Widget? hooked_sheet_bin = null;
         private bool closing = false;
         private int64 suppress_until_us = 0;
 
@@ -81,6 +84,10 @@ namespace Utils {
                 schedule_attach_hooks ();
             });
 
+            breakpoint_handler_id = dialog.notify["current-breakpoint"].connect (() => {
+                schedule_attach_hooks ();
+            });
+
             if (content_widget != null) {
                 hooked_child = content_widget;
                 child_map_handler_id = content_widget.map.connect (() => {
@@ -113,49 +120,56 @@ namespace Utils {
             }
         }
 
+        private static bool find_floating_sheet_parts (
+            Gtk.Widget root,
+            out Gtk.Widget? floating_sheet,
+            out Gtk.Widget? dimming,
+            out Gtk.Widget? sheet_bin
+        ) {
+            floating_sheet = null;
+            dimming = null;
+            sheet_bin = null;
+
+            string type_name = root.get_type ().name ();
+            if (type_name == "AdwFloatingSheet") {
+                floating_sheet = root;
+                for (Gtk.Widget? c = root.get_first_child (); c != null; c = c.get_next_sibling ()) {
+                    string css = c.get_css_name ();
+                    if (css == "dimming" || (dimming == null && c is Gtk.WindowHandle)) {
+                        dimming = c;
+                    } else if (css == "sheet" || sheet_bin == null) {
+                        sheet_bin = c;
+                    }
+                }
+                return true;
+            }
+
+            for (Gtk.Widget? c = root.get_first_child (); c != null; c = c.get_next_sibling ()) {
+                if (find_floating_sheet_parts (c, out floating_sheet, out dimming, out sheet_bin)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private Gtk.Widget? get_card_widget () {
             if (dialog == null) {
                 return null;
             }
+
+            Gtk.Widget? floating_sheet;
+            Gtk.Widget? dimming;
+            Gtk.Widget? sheet_bin;
+            if (find_floating_sheet_parts (dialog, out floating_sheet, out dimming, out sheet_bin) &&
+                sheet_bin != null && sheet_bin.get_mapped ()) {
+                return sheet_bin;
+            }
+
             if (explicit_content != null && explicit_content.get_mapped ()) {
                 return explicit_content;
             }
-            var sheet_card = find_sheet_card (dialog);
-            if (sheet_card != null && sheet_card.get_mapped ()) {
-                return sheet_card;
-            }
             if (dialog.child != null && dialog.child.get_mapped ()) {
                 return dialog.child;
-            }
-            return dialog.get_mapped () ? dialog : null;
-        }
-
-        private static Gtk.Widget? find_sheet_card (Gtk.Widget root) {
-            string type_name = root.get_type ().name ();
-            if (type_name == "AdwFloatingSheet" || type_name == "AdwBottomSheet") {
-                Gtk.Widget? fallback = null;
-                for (Gtk.Widget? c = root.get_first_child (); c != null; c = c.get_next_sibling ()) {
-                    if (!c.get_visible () || !c.get_mapped ()) {
-                        continue;
-                    }
-                    string css = c.get_css_name ();
-                    if (css == "sheet") {
-                        return c;
-                    }
-                    if (css != "dimming" && c.get_type ().name () != "AdwGizmo") {
-                        fallback = c;
-                    }
-                }
-                if (fallback != null) {
-                    return fallback;
-                }
-            }
-
-            for (Gtk.Widget? c = root.get_first_child (); c != null; c = c.get_next_sibling ()) {
-                var found = find_sheet_card (c);
-                if (found != null) {
-                    return found;
-                }
             }
             return null;
         }
@@ -174,20 +188,55 @@ namespace Utils {
                 return;
             }
 
-            Gtk.Widget? anchor = get_card_widget ();
-            if (anchor == null) {
-                anchor = dialog;
+            Gtk.Widget? floating_sheet = null;
+            Gtk.Widget? dimming = null;
+            Gtk.Widget? sheet_bin = null;
+            find_floating_sheet_parts (dialog, out floating_sheet, out dimming, out sheet_bin);
+
+            if (sheet_bin != null && hooked_sheet_bin != sheet_bin) {
+                if (hooked_sheet_bin != null && sheet_map_handler_id != 0 &&
+                    GLib.SignalHandler.is_connected (hooked_sheet_bin, sheet_map_handler_id)) {
+                    hooked_sheet_bin.disconnect (sheet_map_handler_id);
+                }
+                hooked_sheet_bin = sheet_bin;
+                sheet_map_handler_id = sheet_bin.map.connect (() => {
+                    schedule_attach_hooks ();
+                });
             }
 
-            Gtk.Widget? ancestor = anchor.get_parent ();
+            // Primary hook: directly on AdwFloatingSheet's dimming GtkWindowHandle (CAPTURE phase),
+            // matching how libadwaita's AdwBottomSheet handles backdrop dismissal.
+            if (dimming != null && !has_hook (dimming)) {
+                var gesture = new Gtk.GestureClick () {
+                    propagation_phase = Gtk.PropagationPhase.CAPTURE,
+                    exclusive = true,
+                    button = Gdk.BUTTON_PRIMARY
+                };
+                weak Gtk.GestureClick weak_gesture = gesture;
+                gesture.pressed.connect ((n_press, x, y) => {
+                    if (weak_gesture != null) {
+                        on_dimming_pressed (weak_gesture);
+                    }
+                });
+                dimming.add_controller (gesture);
+                hooks.add (new Hook (dimming, gesture));
+            }
+
+            // Secondary hooks: walk from AdwFloatingSheet (or dialog) up to MainWindow
+            // so outside clicks are also caught even if dimming is bypassed.
+            Gtk.Widget? ancestor = floating_sheet ?? (Gtk.Widget) dialog;
             while (ancestor != null) {
                 if (!has_hook (ancestor)) {
                     weak Gtk.Widget target = ancestor;
                     var gesture = new Gtk.GestureClick () {
-                        propagation_phase = Gtk.PropagationPhase.CAPTURE
+                        propagation_phase = Gtk.PropagationPhase.CAPTURE,
+                        button = Gdk.BUTTON_PRIMARY
                     };
+                    weak Gtk.GestureClick weak_gesture = gesture;
                     gesture.pressed.connect ((n_press, x, y) => {
-                        on_ancestor_pressed (target, x, y);
+                        if (weak_gesture != null) {
+                            on_ancestor_pressed (weak_gesture, target, x, y);
+                        }
                     });
                     ancestor.add_controller (gesture);
                     hooks.add (new Hook (ancestor, gesture));
@@ -196,29 +245,47 @@ namespace Utils {
             }
         }
 
-        private void on_ancestor_pressed (Gtk.Widget? target, double x, double y) {
-            if (closing || dialog == null || target == null || !dialog.can_close) {
-                return;
+        private bool can_dismiss_now () {
+            if (closing || dialog == null || !dialog.can_close) {
+                return false;
             }
 
             // Only dismiss the topmost visible dialog when dialogs are nested.
             var win = dialog.get_root () as Adw.ApplicationWindow;
             if (win != null && win.visible_dialog != dialog) {
-                return;
+                return false;
             }
 
             if (can_dismiss_cb != null && !can_dismiss_cb ()) {
-                return;
+                return false;
             }
 
             int64 now_us = GLib.get_monotonic_time ();
             if (now_us < suppress_until_us) {
-                return;
+                return false;
             }
 
             // Let an open popover (ComboRow, MenuButton, EmojiChooser, pickers) close first.
-            if (has_visible_popover (dialog)) {
+            if (has_mapped_popover (dialog)) {
                 suppress_until_us = now_us + POPOVER_COOLDOWN_US;
+                return false;
+            }
+
+            return true;
+        }
+
+        private void on_dimming_pressed (Gtk.GestureClick gesture) {
+            if (!can_dismiss_now ()) {
+                return;
+            }
+
+            gesture.set_state (Gtk.EventSequenceState.CLAIMED);
+            closing = true;
+            dialog.close ();
+        }
+
+        private void on_ancestor_pressed (Gtk.GestureClick gesture, Gtk.Widget? target, double x, double y) {
+            if (target == null || !can_dismiss_now ()) {
                 return;
             }
 
@@ -234,24 +301,25 @@ namespace Utils {
                 }
                 var pt = Graphene.Point () { x = (float) x, y = (float) y };
                 if (!bounds.contains_point (pt)) {
+                    gesture.set_state (Gtk.EventSequenceState.CLAIMED);
                     closing = true;
                     dialog.close ();
                 }
             }
         }
 
-        private static bool has_visible_popover (Gtk.Widget widget) {
-            if (widget is Gtk.Popover && widget.get_visible ()) {
+        private static bool has_mapped_popover (Gtk.Widget widget) {
+            if (widget is Gtk.Popover && widget.get_visible () && widget.get_mapped ()) {
                 return true;
             }
             if (widget is Gtk.MenuButton) {
                 var pop = ((Gtk.MenuButton) widget).popover;
-                if (pop != null && pop.get_visible ()) {
+                if (pop != null && pop.get_visible () && pop.get_mapped ()) {
                     return true;
                 }
             }
             for (Gtk.Widget? child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
-                if (has_visible_popover (child)) {
+                if (has_mapped_popover (child)) {
                     return true;
                 }
             }
@@ -268,11 +336,15 @@ namespace Utils {
                 if (map_handler_id != 0 && GLib.SignalHandler.is_connected (dialog, map_handler_id)) {
                     dialog.disconnect (map_handler_id);
                 }
+                if (breakpoint_handler_id != 0 && GLib.SignalHandler.is_connected (dialog, breakpoint_handler_id)) {
+                    dialog.disconnect (breakpoint_handler_id);
+                }
                 if (closed_handler_id != 0 && GLib.SignalHandler.is_connected (dialog, closed_handler_id)) {
                     dialog.disconnect (closed_handler_id);
                 }
             }
             map_handler_id = 0;
+            breakpoint_handler_id = 0;
             closed_handler_id = 0;
 
             if (hooked_child != null && child_map_handler_id != 0 &&
@@ -281,6 +353,13 @@ namespace Utils {
             }
             hooked_child = null;
             child_map_handler_id = 0;
+
+            if (hooked_sheet_bin != null && sheet_map_handler_id != 0 &&
+                GLib.SignalHandler.is_connected (hooked_sheet_bin, sheet_map_handler_id)) {
+                hooked_sheet_bin.disconnect (sheet_map_handler_id);
+            }
+            hooked_sheet_bin = null;
+            sheet_map_handler_id = 0;
 
             foreach (var hook in hooks) {
                 if (hook.widget != null) {
