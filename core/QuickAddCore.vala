@@ -1699,8 +1699,8 @@ public class Layouts.QuickAddCore : Adw.Bin {
         double entry_x, entry_y;
         double button_x, button_y;
 
-        Graphene.Point entry_point;
-        Graphene.Point button_point;
+        Graphene.Point entry_point = Graphene.Point ();
+        Graphene.Point button_point = Graphene.Point ();
         if (!content_entry.compute_point (animation_overlay, Graphene.Point (), out entry_point) ||
             !schedule_button.compute_point (animation_overlay, Graphene.Point (), out button_point)) {
             if (gen == date_animation_gen) {
