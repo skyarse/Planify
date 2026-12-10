@@ -21,9 +21,7 @@
 
 public class Layouts.HeaderBar : Adw.Bin {
     private Adw.HeaderBar headerbar;
-    private Gtk.Label title_label;
-    private Gtk.Label subtitle_label;
-    private Gtk.Revealer subtitle_revealer;
+    private Adw.WindowTitle window_title;
     private Gtk.Revealer title_box_revealer;
     private Gtk.Revealer back_button_revealer;
     private Gtk.Button back_button;
@@ -42,7 +40,7 @@ public class Layouts.HeaderBar : Adw.Bin {
     public string title {
         set {
             _title = value;
-            title_label.label = _title;
+            window_title.title = _title ?? "";
         }
 
         get {
@@ -54,10 +52,7 @@ public class Layouts.HeaderBar : Adw.Bin {
     public string subtitle {
         set {
             _subtitle = value;
-            subtitle_label.label = _subtitle;
-            bool has_subtitle = _subtitle != null && _subtitle.length > 0;
-            subtitle_revealer.visible = has_subtitle;
-            subtitle_revealer.reveal_child = has_subtitle;
+            window_title.subtitle = _subtitle ?? "";
         }
 
         get {
@@ -107,38 +102,12 @@ public class Layouts.HeaderBar : Adw.Bin {
         };
 
         // Title
-        title_label = new Gtk.Label (null) {
-            css_classes = { "font-bold" },
-            valign = CENTER,
-            ellipsize = END
-        };
-
-        subtitle_label = new Gtk.Label (null) {
-            css_classes = { "caption", "dimmed" },
-            valign = CENTER,
-            ellipsize = END
-        };
-
-        subtitle_revealer = new Gtk.Revealer () {
-            transition_type = CROSSFADE,
-            valign = CENTER,
-            visible = false,
-            reveal_child = false,
-            child = subtitle_label
-        };
-
-        var title_box = new Gtk.Box (HORIZONTAL, 6) {
-            valign = CENTER,
-            halign = CENTER
-        };
-
-        title_box.append (title_label);
-        title_box.append (subtitle_revealer);
+        window_title = new Adw.WindowTitle ("", "");
 
         title_box_revealer = new Gtk.Revealer () {
             transition_type = CROSSFADE,
             valign = CENTER,
-            child = title_box
+            child = window_title
         };
 
         // Offline indicator pill (shown only when offline or pending CalDAV queue > 0)
