@@ -505,7 +505,7 @@ namespace Planify.Tests.DateRecognition {
                     null,
                     { msgfmt_bin, "-c", "-o", mo_file, ru_po },
                     null,
-                    SpawnFlags.DEFAULT,
+                    SpawnFlags.SEARCH_PATH,
                     null,
                     null,
                     null,
