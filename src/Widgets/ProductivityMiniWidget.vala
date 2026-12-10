@@ -75,7 +75,7 @@ public class Widgets.ProductivityMiniWidget : Gtk.Button {
                 ? _("No tasks scheduled")
                 : "%d / %d %s".printf (svc.completed_today, svc.daily_goal, _("(scheduled)"));
         } else {
-            subtitle_label.label = "%d / %d tasks".printf (svc.completed_today, svc.daily_goal);
+            subtitle_label.label = _("%d / %d tasks").printf (svc.completed_today, svc.daily_goal);
         }
 
         progress_circle.percentage = double.min (1.0, svc.daily_progress);

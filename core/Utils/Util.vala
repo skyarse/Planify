@@ -904,7 +904,7 @@ public class Util : GLib.Object {
 
         if (notify) {
             Services.EventBus.get_default ().send_toast (
-                create_toast (_("Moved to %s".printf (new_item.project.name)))
+                create_toast (_("Moved to %s").printf (new_item.project.name))
             );
         }
 

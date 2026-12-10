@@ -2954,8 +2954,8 @@ msgstr "Последние 8 недель"
 #, c-format
 msgid "%d task"
 msgid_plural "%d tasks"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d задача"
+msgstr[1] "%d задач"
 
 #: src/Dialogs/ProductivityReport/ProductivityReport.vala:30
 #: src/Dialogs/ProductivityReport/ProductivityReport.vala:199
@@ -3163,8 +3163,8 @@ msgstr "Быстрый поиск"
 #, c-format
 msgid "%u result"
 msgid_plural "%u results"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%u результат"
+msgstr[1] "%u результатов"
 
 #: src/Dialogs/QuickFind/QuickFind.vala:352
 msgid "Quickly switch projects and views, find tasks, search by labels"
@@ -3590,8 +3590,8 @@ msgstr "Нет задач, подходящих под выбранные фил
 #, c-format
 msgid "%d Project"
 msgid_plural "%d Projects"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d проект"
+msgstr[1] "%d проектов"
 
 #: src/Views/Filter.vala:888
 msgid "Delete Completed Task"
@@ -4005,8 +4005,8 @@ msgstr "Отметить как выполненные"
 #, c-format
 msgid "%d task copied to clipboard"
 msgid_plural "%d tasks copied to clipboard"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d задача скопирована в буфер обмена"
+msgstr[1] "%d задач скопировано в буфер обмена"
 
 #: src/Widgets/MultiSelectToolbar.vala:325
 msgid "Delete To-Do"
@@ -4031,13 +4031,15 @@ msgid_plural "Are you sure you want to delete these %d to-dos?"
 msgstr[0] "Вы уверены, что хотите удалить это задание %d?"
 msgstr[1] "Вы уверены, что хотите удалить эти задания %d?"
 
-# c-format
-#: src/Widgets/MultiSelectToolbar.vala:427
-#, fuzzy, c-format
+#: src/Widgets/MultiSelectToolbar.vala:418
+#, c-format
 msgid "Task moved to %s"
-msgid_plural "%d tasks moved to %s"
-msgstr[0] "Задача перемещена в %s"
-msgstr[1] "%d задач перемещены в %s"
+msgstr "Задача перемещена в %s"
+
+#: src/Widgets/MultiSelectToolbar.vala:419
+#, c-format
+msgid "%d tasks moved to %s"
+msgstr "%d задач перемещено в %s"
 
 #: src/Widgets/NewVersionPopup.vala:42
 msgid "New version available!"
@@ -4138,7 +4140,7 @@ msgstr "Глобальные комбинации"
 #: data/resources/ui/shortcuts.ui:16
 msgctxt "shortcut window"
 msgid "Create a New Task"
-msgstr "Создать Новую Задачу"
+msgstr "Создать новую задачу"
 
 #: data/resources/ui/shortcuts.ui:23
 msgctxt "shortcut window"
@@ -4239,6 +4241,28 @@ msgstr "Открыть следующий проект"
 msgctxt "shortcut window"
 msgid "Open Previous Project"
 msgstr "Открыть предыдущий проект"
+
+#: src/Layouts/HeaderBar.vala:277
+msgid "Deleted"
+msgstr "Удалено"
+
+#: src/Widgets/AttachmentRow.vala:119
+#, c-format
+msgid "Error opening file: %s"
+msgstr "Ошибка открытия файла: %s"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:136
+msgid "Manage automatic and manual backups"
+msgstr "Управление автоматическими и ручными резервными копиями"
+
+#: src/Widgets/ProductivityMiniWidget.vala:78
+#, c-format
+msgid "%d / %d tasks"
+msgstr "%d / %d задач"
+
+#: src/Dialogs/Shortcuts.vala:142
+msgid "No results found"
+msgstr "Ничего не найдено"
 
 #~ msgid "%a, %b %-e, %Y"
 #~ msgstr "%a, %b %-e, %Y"
