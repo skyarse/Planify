@@ -28,6 +28,11 @@
   <url type="vcs-browser">https://github.com/skyarse/Planlet</url>
   <launchable type="desktop-id">@appid@.desktop</launchable>
   <releases>
+    <release version="4.20.22" date="2026-12-10" urgency="medium">
+      <description translate="no">
+        <p>Improved bilingual English and Russian smart date, time, and recurrence parsing (space-committed 1500 ms detection, future-only year and time roll-forward, Russian spoken numerals, monthly/weekday/yearly recurrence, step-by-step and single-phrase start-date composition, and live due-date replacement), added universal click-outside dismissal across all Adw.Dialog and AlertDialog sheets, converted Keyboard Shortcuts to a native translated Adw.Dialog, fixed Russian plural translations breaking after CalDAV sync via explicit dngettext domain and 3-form Russian plurals, and fixed English recurrence parser bugs.</p>
+      </description>
+    </release>
     <release version="4.20.21" date="2026-12-10" urgency="medium">
       <description translate="no">
         <p>Replaced the custom horizontal HeaderBar title box with native Adw.WindowTitle so view titles and date subtitles render centered on two stacked lines.</p>

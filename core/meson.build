@@ -10,6 +10,7 @@ core_files = files(
     'Utils/markdown-spans.vapi',
     'Utils/JsonUtils.vala',
     'Utils/ZipArchive.vala',
+    'Utils/DialogBackdrop.vala',
 
     'Services/Settings.vala',
     'Services/EventBus.vala',

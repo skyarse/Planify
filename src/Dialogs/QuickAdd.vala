@@ -34,21 +34,8 @@ public class Dialogs.QuickAdd : Adw.Dialog {
         }
     }
 
-    private class BackdropHook {
-        public weak Gtk.Widget? widget;
-        public Gtk.GestureClick gesture;
-
-        public BackdropHook (Gtk.Widget w, Gtk.GestureClick g) {
-            widget = w;
-            gesture = g;
-        }
-    }
-
     private Gee.HashMap<ulong, GLib.Object> signal_map = new Gee.HashMap<ulong, GLib.Object> ();
     private uint can_close_timeout_id = 0;
-    private uint backdrop_attach_idle_id = 0;
-    private bool backdrop_closing = false;
-    private Gee.ArrayList<BackdropHook> backdrop_hooks = new Gee.ArrayList<BackdropHook> ();
 
     public QuickAdd () {
         Object (
@@ -93,75 +80,14 @@ public class Dialogs.QuickAdd : Adw.Dialog {
             close ();
         })] = quick_add_widget;
 
-        signal_map[quick_add_widget.map.connect (() => {
-            attach_backdrop_dismiss ();
-            if (backdrop_attach_idle_id == 0) {
-                backdrop_attach_idle_id = Idle.add (() => {
-                    backdrop_attach_idle_id = 0;
-                    attach_backdrop_dismiss ();
-                    return GLib.Source.REMOVE;
-                });
-            }
-        })] = quick_add_widget;
+        Utils.DialogBackdrop.attach (this, quick_add_widget, () => {
+            return quick_add_widget == null || !quick_add_widget.is_loading;
+        });
 
         closed.connect (() => {
             clean_up ();
             Services.EventBus.get_default ().connect_all_accels ();
         });
-    }
-
-    private bool has_backdrop_hook (Gtk.Widget widget) {
-        foreach (var hook in backdrop_hooks) {
-            if (hook.widget == widget) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private void attach_backdrop_dismiss () {
-        if (quick_add_widget == null) {
-            return;
-        }
-
-        Gtk.Widget? ancestor = quick_add_widget.get_parent ();
-        while (ancestor != null) {
-            if (!has_backdrop_hook (ancestor)) {
-                weak Gtk.Widget target = ancestor;
-                var gesture = new Gtk.GestureClick () {
-                    propagation_phase = Gtk.PropagationPhase.CAPTURE
-                };
-                gesture.pressed.connect ((n_press, x, y) => {
-                    if (backdrop_closing || !can_close || quick_add_widget == null || quick_add_widget.is_loading || target == null) {
-                        return;
-                    }
-                    Graphene.Rect bounds;
-                    if (quick_add_widget.compute_bounds (target, out bounds)) {
-                        var pt = Graphene.Point () { x = (float) x, y = (float) y };
-                        if (!bounds.contains_point (pt)) {
-                            backdrop_closing = true;
-                            close ();
-                        }
-                    }
-                });
-                ancestor.add_controller (gesture);
-                backdrop_hooks.add (new BackdropHook (ancestor, gesture));
-            }
-            ancestor = ancestor.get_parent ();
-        }
-    }
-
-    private void detach_backdrop_dismiss () {
-        if (backdrop_attach_idle_id != 0) {
-            GLib.Source.remove (backdrop_attach_idle_id);
-            backdrop_attach_idle_id = 0;
-        }
-        foreach (var hook in backdrop_hooks) {
-            if (hook.widget != null) {
-                hook.widget.remove_controller (hook.gesture);
-            }
-        }
-        backdrop_hooks.clear ();
     }
 
     private void add_item_db (Objects.Item item, Gee.ArrayList<Objects.Reminder> reminders) {
@@ -229,8 +155,6 @@ public class Dialogs.QuickAdd : Adw.Dialog {
             GLib.Source.remove (can_close_timeout_id);
             can_close_timeout_id = 0;
         }
-
-        detach_backdrop_dismiss ();
 
         foreach (var entry in signal_map.entries) {
             entry.value.disconnect (entry.key);

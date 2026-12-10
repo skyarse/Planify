@@ -34,10 +34,10 @@ namespace Chrono {
         public ISOParser () {
             try {
                 iso_regex = new Regex (
-                    "(\\d{4})-(\\d{2})-(\\d{2})" +
+                    "(*UCP)(?<![\\p{L}\\p{N}_-])(\\d{4})-(\\d{2})-(\\d{2})" +
                     "(?:T(\\d{2}):(\\d{2})(?::(\\d{2})(?:\\.(\\d+))?)?" +
-                    "(Z|[+-]\\d{2}:\\d{2})?)?",
-                    RegexCompileFlags.CASELESS
+                    "(Z|[+-]\\d{2}:\\d{2})?)?(?![\\p{L}\\p{N}_-])",
+                    RegexCompileFlags.CASELESS | RegexCompileFlags.OPTIMIZE
                 );
             } catch (Error e) {
                 warning ("Error creating ISO regex: %s", e.message);
@@ -53,6 +53,10 @@ namespace Chrono {
             int year = int.parse (match.fetch (1));
             int month = int.parse (match.fetch (2));
             int day = int.parse (match.fetch (3));
+
+            if (month < 1 || month > 12 || day < 1 || day > 31) {
+                return null;
+            }
             
             int hour = 0, minute = 0, second = 0;
             string? time_part = match.fetch (4);
@@ -65,10 +69,25 @@ namespace Chrono {
                 if (sec != null && sec.length > 0) {
                     second = int.parse (sec);
                 }
+
+                if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59) {
+                    return null;
+                }
+            }
+
+            DateTime? parsed_date = new DateTime.local (year, month, day, hour, minute, second);
+            if (parsed_date == null) {
+                return null;
+            }
+
+            var now = new DateTime.now_local ();
+            var today_start = new DateTime.local (now.get_year (), now.get_month (), now.get_day_of_month (), 0, 0, 0);
+            if (parsed_date.compare (today_start) < 0) {
+                return null;
             }
             
             var result = new ParseResult ();
-            result.date = new DateTime.local (year, month, day, hour, minute, second);
+            result.date = parsed_date;
             
             int start_pos, end_pos;
             match.fetch_pos (0, out start_pos, out end_pos);

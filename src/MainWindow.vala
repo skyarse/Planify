@@ -109,6 +109,7 @@ public class MainWindow : Adw.ApplicationWindow {
     }
 
     construct {
+        track_signal (this, Utils.DialogBackdrop.attach_to_window (this));
         action_manager = new Services.ActionManager (app, this);
 
         var settings_popover = build_menu_app ();
@@ -1024,16 +1025,8 @@ public class MainWindow : Adw.ApplicationWindow {
     }
 
     public void open_shortcuts_window () {
-        try {
-            var shortcuts_builder = new Gtk.Builder ();
-            shortcuts_builder.add_from_resource ("/io/github/skyarse/Planlet/shortcuts.ui");
-            
-            var shortcuts_window = (Gtk.ShortcutsWindow) shortcuts_builder.get_object ("shortcuts-planify"); // vala-lint=deprecated
-            shortcuts_window.set_transient_for (this);
-            shortcuts_window.show ();
-        } catch (Error e) {
-            warning ("Failed to open shortcuts window: %s\n", e.message);
-        }
+        var dialog = new Dialogs.Shortcuts ();
+        dialog.present (this);
     }
 
     public void open_preferences_window () {

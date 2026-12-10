@@ -106,6 +106,7 @@ sources = files(
   'Dialogs/ItemChangeHistory.vala',
   'Dialogs/ErrorDialog.vala',
   'Dialogs/CompletedTasks.vala',
+  'Dialogs/Shortcuts.vala',
   'Dialogs/ProductivityReport/ProductivityReport.vala',
   'Dialogs/ProductivityReport/SummarySection.vala',
   'Dialogs/ProductivityReport/ProductivitySection.vala',

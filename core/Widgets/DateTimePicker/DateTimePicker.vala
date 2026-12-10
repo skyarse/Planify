@@ -308,38 +308,10 @@ public class Widgets.DateTimePicker.DateTimePicker : Gtk.Popover {
                     return GLib.Source.REMOVE;
                 }
 
-                var result = chrono.parse (text);
+                var result = chrono.parse (text, true);
                 if (result != null && result.date != null) {
-                    var parsed_duedate = new Objects.DueDate ();
-                    parsed_duedate.datetime = result.date;
-
-                    if (result.recurrence != null) {
-                        parsed_duedate.is_recurring = true;
-                        parsed_duedate.recurrency_interval = result.recurrence.interval;
-
-                        switch (result.recurrence.recurrence_type) {
-                                case Chrono.RecurrenceType.DAILY :
-                                    parsed_duedate.recurrency_type = RecurrencyType.EVERY_DAY;
-                                    break;
-                                case Chrono.RecurrenceType.WEEKLY:
-                                    parsed_duedate.recurrency_type = RecurrencyType.EVERY_WEEK;
-                                    break;
-                                case Chrono.RecurrenceType.MONTHLY:
-                                    parsed_duedate.recurrency_type = RecurrencyType.EVERY_MONTH;
-                                    break;
-                                case Chrono.RecurrenceType.YEARLY:
-                                    parsed_duedate.recurrency_type = RecurrencyType.EVERY_YEAR;
-                                    break;
-                        }
-
-                        if (result.recurrence.days_of_week != null && result.recurrence.days_of_week.size > 0) {
-                            string weeks = "";
-                            foreach (var day in result.recurrence.days_of_week) {
-                                weeks += day.to_string () + ",";
-                            }
-                            parsed_duedate.recurrency_weeks = weeks.substring (0, weeks.length - 1);
-                        }
-                    }
+                    Objects.DueDate? base_due = (duedate != null && duedate.date != "") ? duedate : null;
+                    var parsed_duedate = Util.merge_detected_duedate (base_due, result);
 
                     last_parsed_duedate = parsed_duedate;
                     var suggested_date = new SuggestedDate (parsed_duedate);

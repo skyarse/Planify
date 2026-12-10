@@ -33,8 +33,8 @@ namespace Chrono {
             try {
                 // Matches: d/m, d/m/y, d.m, d.m.y
                 slash_regex = new Regex (
-                    "(\\d{1,2})[/\\.](\\d{1,2})(?:[/\\.](\\d{2,4}))?",
-                    RegexCompileFlags.CASELESS
+                    "(*UCP)(?<![\\p{L}\\p{N}_/\\.])(\\d{1,2})[/\\.](\\d{1,2})(?:[/\\.](\\d{2,4}))?(?![\\p{L}\\p{N}_/\\.])",
+                    RegexCompileFlags.CASELESS | RegexCompileFlags.OPTIMIZE
                 );
             } catch (Error e) {
                 warning ("Error creating slash regex: %s", e.message);
@@ -49,20 +49,49 @@ namespace Chrono {
             
             int day = int.parse (match.fetch (1));
             int month = int.parse (match.fetch (2));
+            if (month < 1 || month > 12 || day < 1 || day > 31) {
+                return null;
+            }
             
             var now = new DateTime.now_local ();
+            var today_start = new DateTime.local (now.get_year (), now.get_month (), now.get_day_of_month (), 0, 0, 0);
             int year = now.get_year ();
+            bool explicit_year = false;
             
             string? year_str = match.fetch (3);
             if (year_str != null && year_str.length > 0) {
-                year = int.parse (year_str);
-                if (year < 100) {
-                    year += 2000;
+                if (year_str.length == 2) {
+                    int short_year = int.parse (year_str);
+                    if (short_year <= 24) {
+                        return null;
+                    }
+                    year = 2000 + short_year;
+                } else if (year_str.length == 4) {
+                    year = int.parse (year_str);
+                } else {
+                    return null;
                 }
+                explicit_year = true;
             }
             
+            DateTime? parsed_date = new DateTime.local (year, month, day, 0, 0, 0);
+            if (parsed_date == null) {
+                return null;
+            }
+
+            if (explicit_year) {
+                if (parsed_date.compare (today_start) < 0) {
+                    return null;
+                }
+            } else if (parsed_date.compare (today_start) < 0) {
+                parsed_date = new DateTime.local (year + 1, month, day, 0, 0, 0);
+                if (parsed_date == null) {
+                    return null;
+                }
+            }
+
             var result = new ParseResult ();
-            result.date = new DateTime.local (year, month, day, 0, 0, 0);
+            result.date = parsed_date;
             
             int start_pos, end_pos;
             match.fetch_pos (0, out start_pos, out end_pos);

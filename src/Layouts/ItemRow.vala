@@ -1263,7 +1263,7 @@ public class Layouts.ItemRow : Layouts.ItemBase {
                     end_label = _("until") + " " + date_label;
                 } else if (item.due.end_type == RecurrencyEndType.AFTER) {
                     int count = item.due.recurrency_count;
-                    end_label = _("for") + " " + "%d %s".printf (count, count > 1 ? _("times") : _("time"));
+                    end_label = GLib.dngettext (Util.gettext_domain, "for %d time", "for %d times", count).printf (count);
                 }
 
                 due_box.tooltip_text = Utils.Datetime.get_recurrency_weeks (
@@ -1735,7 +1735,7 @@ public class Layouts.ItemRow : Layouts.ItemBase {
     private void delete_undo () {
         Services.Store.instance ().set_item_trash (item, true);
 
-        var toast = new Adw.Toast (_("%s was deleted".printf (Util.get_default ().get_short_name (item.content))));
+        var toast = new Adw.Toast (_("%s was deleted").printf (Util.get_default ().get_short_name (item.content)));
         toast.button_label = _("Undo");
         toast.priority = HIGH;
         toast.timeout = 3;

@@ -87,8 +87,8 @@ public class Layouts.QuickAddCore : Adw.Bin {
     private Gtk.EventControllerKey event_controller_key;
     private Gtk.ShortcutController shortcut_controller;
     private uint date_detection_timeout_id = 0;
-    private string last_detected_date_text = "";
-    private bool date_auto_detection_enabled = true;
+    private uint date_animation_gen = 0;
+    private Objects.DueDate? pending_detected_due = null;
     private bool suppress_date_detection = false;
     private Chrono.Core chrono;
 
@@ -121,7 +121,6 @@ public class Layouts.QuickAddCore : Adw.Bin {
 
     construct {
         chrono = new Chrono.Core (Util.get_user_language ());
-        date_auto_detection_enabled = Services.Settings.get_default ().settings.get_boolean ("smart-date-recognition");
         
         item = new Objects.Item ();
         item.project_id = Services.Settings.get_default ().settings.get_string ("local-inbox-project-id");
@@ -502,11 +501,6 @@ public class Layouts.QuickAddCore : Adw.Bin {
 
         signal_map[schedule_button.duedate_changed.connect (() => {
             set_duedate (schedule_button.duedate);
-            
-            if (schedule_button.duedate.date == "" && Services.Settings.get_default ().settings.get_boolean ("smart-date-recognition")) {
-                date_auto_detection_enabled = true;
-                last_detected_date_text = "";
-            }
         })] = schedule_button;
 
         signal_map[schedule_button.picker_opened.connect ((active) => {
@@ -811,6 +805,13 @@ public class Layouts.QuickAddCore : Adw.Bin {
             return;
         }
 
+        if (pending_detected_due != null) {
+            var due_to_apply = pending_detected_due;
+            pending_detected_due = null;
+            date_animation_gen++;
+            set_duedate (due_to_apply);
+        }
+
         item.content = content_entry.get_text ();
         item.description = description_textview.get_text ();
         item.child_order = generate_child_order ();
@@ -1028,6 +1029,8 @@ public class Layouts.QuickAddCore : Adw.Bin {
     }
 
     private void reset_item () {
+        pending_detected_due = null;
+        date_animation_gen++;
         string old_project_id = item.project_id;
         string old_section_id = item.section_id;
         string old_parent_id = item.parent_id;
@@ -1064,12 +1067,12 @@ public class Layouts.QuickAddCore : Adw.Bin {
     }
 
     public void set_duedate (Objects.DueDate duedate) {
+        pending_detected_due = null;
+        date_animation_gen++;
         item.due = duedate;
 
         if (!item.has_due) {
             item.due.reset ();
-            date_auto_detection_enabled = true;
-            last_detected_date_text = "";
         } else {
             preserved_duedate = item.due.duplicate ();
         }
@@ -1637,30 +1640,44 @@ public class Layouts.QuickAddCore : Adw.Bin {
     }
 
     private void handle_natural_date_detection (string text) {
-        if (text.length < 3) {
-            return;
-        }
-        
         if (date_detection_timeout_id > 0) {
             Source.remove (date_detection_timeout_id);
             date_detection_timeout_id = 0;
         }
+
+        if (text.length < 3) {
+            return;
+        }
         
-        date_detection_timeout_id = Timeout.add (800, () => {
+        date_detection_timeout_id = Timeout.add (1500, () => {
             date_detection_timeout_id = 0;
 
-            if (!date_auto_detection_enabled) {
+            if (!Services.Settings.get_default ().settings.get_boolean ("smart-date-recognition")) {
                 return Source.REMOVE;
             }
 
-            var result = chrono.parse (text);
-            if (result != null && result.date != null && result.matched_text.length > 0) {
-                last_detected_date_text = result.matched_text;
-                date_auto_detection_enabled = false;
+            string current_text = content_entry.get_text ();
+            var result = chrono.parse (current_text, true);
+            if (result != null &&
+                result.date != null &&
+                result.matched_text.length > 0 &&
+                Util.is_date_match_committed_by_space (current_text, result.end_index)) {
 
-                animate_date_to_schedule_button (result.matched_text, result.date);
+                Objects.DueDate? existing_duedate = null;
+                if (pending_detected_due != null && pending_detected_due.date != "") {
+                    existing_duedate = pending_detected_due;
+                } else if (item.has_due) {
+                    existing_duedate = item.due;
+                }
 
-                string cleaned = Util.strip_detected_date_text (text, result.start_index, result.end_index);
+                Objects.DueDate duedate = Util.merge_detected_duedate (existing_duedate, result);
+                pending_detected_due = duedate;
+                date_animation_gen++;
+                uint gen = date_animation_gen;
+
+                animate_date_to_schedule_button (result.matched_text, duedate, gen);
+
+                string cleaned = Util.strip_detected_date_text (current_text, result.start_index, result.end_index);
                 suppress_date_detection = true;
                 content_entry.text = cleaned;
                 content_entry.set_position (-1);
@@ -1671,21 +1688,21 @@ public class Layouts.QuickAddCore : Adw.Bin {
         });
     }
 
-    private void animate_date_to_schedule_button (string date_text, DateTime date) {
+    private void animate_date_to_schedule_button (string date_text, Objects.DueDate duedate, uint gen) {
         double entry_x, entry_y;
         double button_x, button_y;
 
-        Graphene.Point entry_point;
-        if (!content_entry.compute_point (animation_overlay, Graphene.Point (), out entry_point)) {
+        Graphene.Point entry_point = Graphene.Point ();
+        Graphene.Point button_point = Graphene.Point ();
+        if (!content_entry.compute_point (animation_overlay, Graphene.Point (), out entry_point) ||
+            !schedule_button.compute_point (animation_overlay, Graphene.Point (), out button_point)) {
+            if (gen == date_animation_gen) {
+                set_duedate (duedate);
+            }
             return;
         }
         entry_x = entry_point.x;
         entry_y = entry_point.y;
-
-        Graphene.Point button_point;
-        if (!schedule_button.compute_point (animation_overlay, Graphene.Point (), out button_point)) {
-            return;
-        }
         button_x = button_point.x;
         button_y = button_point.y;
 
@@ -1723,12 +1740,10 @@ public class Layouts.QuickAddCore : Adw.Bin {
 
         animation.done.connect (() => {
             animation_container.remove (flying_label);
-            
-            var duedate = new Objects.DueDate ();
-            duedate.date = Utils.Datetime.get_todoist_datetime_format (date);
-            set_duedate (duedate);
-            
-            date_auto_detection_enabled = false;
+
+            if (gen == date_animation_gen) {
+                set_duedate (duedate);
+            }
         });
 
         animation.play ();

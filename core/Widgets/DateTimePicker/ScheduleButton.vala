@@ -268,7 +268,7 @@ public class Widgets.ScheduleButton : Gtk.Grid {
                 end_label = _("until") + " " + date_label;
             } else if (item.due.end_type == RecurrencyEndType.AFTER) {
                 int count = item.due.recurrency_count;
-                end_label = _("for") + " " + "%d %s".printf (count, count > 1 ? _("times") : _("time"));
+                end_label = GLib.dngettext (Util.gettext_domain, "for %d time", "for %d times", count).printf (count);
             }
 
             due_image.icon_name = "playlist-repeat-symbolic";

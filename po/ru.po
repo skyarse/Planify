@@ -11,7 +11,8 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 "X-Generator: Weblate 2026.9.dev0\n"
 
 #: core/Enum.vala:168 core/Widgets/ProjectPicker/ProjectPickerCore.vala:264
@@ -48,47 +49,77 @@ msgstr "Списки"
 msgid "Don't Repeat"
 msgstr "Не повторять"
 
-#: core/Enum.vala:216
-#, c-format
+#: core/Enum.vala:217
 msgid "Every minute"
-msgid_plural "Every %d minutes"
-msgstr[0] "Каждую минуту"
-msgstr[1] "Каждую %d минуту"
+msgstr "Каждую минуту"
 
 #: core/Enum.vala:218
 #, c-format
-msgid "Every hour"
-msgid_plural "Every %d hours"
-msgstr[0] "Каждый час"
-msgstr[1] "Каждые %d часа (-ов)"
+msgid "Every %d minute"
+msgid_plural "Every %d minutes"
+msgstr[0] "Каждую %d минуту"
+msgstr[1] "Каждые %d минуты"
+msgstr[2] "Каждые %d минут"
 
-#: core/Enum.vala:220
-#, c-format
-msgid "Every day"
-msgid_plural "Every %d days"
-msgstr[0] "Каждый день"
-msgstr[1] "Каждый %d дня (дней)"
+#: core/Enum.vala:221
+msgid "Every hour"
+msgstr "Каждый час"
 
 #: core/Enum.vala:222
 #, c-format
-msgid "Every week"
-msgid_plural "Every %d weeks"
-msgstr[0] "Каждую неделю"
-msgstr[1] "Каждую (-ые) %d неделю (-ль)"
+msgid "Every %d hour"
+msgid_plural "Every %d hours"
+msgstr[0] "Каждый %d час"
+msgstr[1] "Каждые %d часа"
+msgstr[2] "Каждые %d часов"
 
-#: core/Enum.vala:224
-#, c-format
-msgid "Every month"
-msgid_plural "Every %d months"
-msgstr[0] "Каждый месяц"
-msgstr[1] "Каждый (-е) %d месяца (-ев)"
+#: core/Enum.vala:225
+msgid "Every day"
+msgstr "Каждый день"
 
 #: core/Enum.vala:226
 #, c-format
+msgid "Every %d day"
+msgid_plural "Every %d days"
+msgstr[0] "Каждый %d день"
+msgstr[1] "Каждые %d дня"
+msgstr[2] "Каждые %d дней"
+
+#: core/Enum.vala:229
+msgid "Every week"
+msgstr "Каждую неделю"
+
+#: core/Enum.vala:230
+#, c-format
+msgid "Every %d week"
+msgid_plural "Every %d weeks"
+msgstr[0] "Каждую %d неделю"
+msgstr[1] "Каждые %d недели"
+msgstr[2] "Каждые %d недель"
+
+#: core/Enum.vala:233
+msgid "Every month"
+msgstr "Каждый месяц"
+
+#: core/Enum.vala:234
+#, c-format
+msgid "Every %d month"
+msgid_plural "Every %d months"
+msgstr[0] "Каждый %d месяц"
+msgstr[1] "Каждые %d месяца"
+msgstr[2] "Каждые %d месяцев"
+
+#: core/Enum.vala:237
 msgid "Every year"
+msgstr "Каждый год"
+
+#: core/Enum.vala:238
+#, c-format
+msgid "Every %d year"
 msgid_plural "Every %d years"
-msgstr[0] "Каждый год"
-msgstr[1] "Каждые %d года (лет)"
+msgstr[0] "Каждый %d год"
+msgstr[1] "Каждые %d года"
+msgstr[2] "Каждые %d лет"
 
 #: core/Enum.vala:276 src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:45
 #: src/Dialogs/Preferences/Pages/Accounts/NextcloudSetup.vala:38
@@ -744,8 +775,11 @@ msgstr "Каждый последний день месяца"
 
 #: core/Utils/Datetime.vala:468
 #, c-format
-msgid "Every %d months (last day)"
-msgstr "Каждые %d месяцев (последний день)"
+msgid "Every %d month (last day)"
+msgid_plural "Every %d months (last day)"
+msgstr[0] "Каждый %d месяц (последний день)"
+msgstr[1] "Каждые %d месяца (последний день)"
+msgstr[2] "Каждые %d месяцев (последний день)"
 
 #: core/Utils/Datetime.vala:473
 msgid "Mo,"
@@ -779,15 +813,17 @@ msgstr "Вс,"
 #, c-format
 msgid "in %d day"
 msgid_plural "in %d days"
-msgstr[0] "в %d день"
-msgstr[1] "в %d дней"
+msgstr[0] "через %d день"
+msgstr[1] "через %d дня"
+msgstr[2] "через %d дней"
 
 #: core/Utils/Datetime.vala:784
 #, c-format
 msgid "%d day ago"
 msgid_plural "%d days ago"
 msgstr[0] "%d день назад"
-msgstr[1] "%d дней назад"
+msgstr[1] "%d дня назад"
+msgstr[2] "%d дней назад"
 
 #: core/Utils/Datetime.vala:853 core/Widgets/Calendar/CalendarHeader.vala:36
 #: core/Widgets/Calendar/CalendarHeader.vala:57
@@ -1427,39 +1463,45 @@ msgstr "В конце"
 #: core/Widgets/DateTimePicker/RepeatConfig.vala:541
 msgid "Minute"
 msgid_plural "Minutes"
-msgstr[0] "Минут"
-msgstr[1] "Минуты(ут)"
+msgstr[0] "Минута"
+msgstr[1] "Минуты"
+msgstr[2] "Минут"
 
 #: core/Widgets/DateTimePicker/RepeatConfig.vala:542
 msgid "Hour"
 msgid_plural "Hours"
 msgstr[0] "Час"
-msgstr[1] "Часов"
+msgstr[1] "Часа"
+msgstr[2] "Часов"
 
 #: core/Widgets/DateTimePicker/RepeatConfig.vala:543
 #: core/Widgets/DateTimePicker/RepeatConfig.vala:547
 msgid "Day"
 msgid_plural "Days"
 msgstr[0] "День"
-msgstr[1] "Дней"
+msgstr[1] "Дня"
+msgstr[2] "Дней"
 
 #: core/Widgets/DateTimePicker/RepeatConfig.vala:544
 msgid "Week"
 msgid_plural "Weeks"
 msgstr[0] "Неделя"
 msgstr[1] "Недели"
+msgstr[2] "Недель"
 
 #: core/Widgets/DateTimePicker/RepeatConfig.vala:545
 msgid "Month"
 msgid_plural "Months"
 msgstr[0] "Месяц"
-msgstr[1] "Месяцы"
+msgstr[1] "Месяца"
+msgstr[2] "Месяцев"
 
 #: core/Widgets/DateTimePicker/RepeatConfig.vala:546
 msgid "Year"
 msgid_plural "Years"
 msgstr[0] "Год"
-msgstr[1] "Лет"
+msgstr[1] "Года"
+msgstr[2] "Лет"
 
 #: core/Widgets/DateTimePicker/ScheduleButton.vala:69
 #: core/Widgets/DateTimePicker/ScheduleButton.vala:78
@@ -1482,6 +1524,15 @@ msgstr "Удалить дату"
 msgid "When do you plan to work on this?"
 msgstr "Когда вы планируете над этим работать?"
 
+#: core/Widgets/DateTimePicker/ScheduleButton.vala:271
+#: src/Layouts/ItemBoard.vala:733 src/Layouts/ItemRow.vala:1266
+#, c-format
+msgid "for %d time"
+msgid_plural "for %d times"
+msgstr[0] "%d раз"
+msgstr[1] "%d раза"
+msgstr[2] "%d раз"
+
 #: core/Widgets/DeadlineButton.vala:54 core/Widgets/DeadlineButton.vala:135
 msgid "Set Deadline"
 msgstr "Установить крайний срок"
@@ -1498,15 +1549,15 @@ msgstr "Последний срок когда это нужно заверши�
 
 #: core/Widgets/DeadlineButton.vala:218
 msgid "In 3 days"
-msgstr "За 3 дня"
+msgstr "Через 3 дня"
 
 #: core/Widgets/DeadlineButton.vala:220
 msgid "In 2 weeks"
-msgstr "За 2 недели"
+msgstr "Через 2 недели"
 
 #: core/Widgets/DeadlineButton.vala:221
 msgid "In a month"
-msgstr "За месяц"
+msgstr "Через месяц"
 
 #: core/Widgets/LabelPicker/LabelButton.vala:81
 #: core/Widgets/LabelPicker/LabelButton.vala:135
@@ -1516,7 +1567,7 @@ msgstr "Выбрать метки"
 #: core/Widgets/LabelPicker/LabelQuickPicker.vala:191
 #, c-format
 msgid "Label not found: Create '%s'"
-msgstr "Матка не найдена: Создать \"%s\""
+msgstr "Метка не найдена: создать «%s»"
 
 #: core/Widgets/LabelPicker/LabelsPickerCore.vala:74
 msgid ""
@@ -1816,8 +1867,10 @@ msgid "This will delete %d completed task and its subtasks from project %s"
 msgid_plural ""
 "This will delete %d completed tasks and their subtasks from project %s"
 msgstr[0] ""
-"Это приведёт к удалению %d выполненной задачи и их подзадач из проекта %s"
+"Это приведёт к удалению %d выполненной задачи и её подзадач из проекта %s"
 msgstr[1] ""
+"Это приведёт к удалению %d выполненных задач и их подзадач из проекта %s"
+msgstr[2] ""
 "Это приведёт к удалению %d выполненных задач и их подзадач из проекта %s"
 
 #: src/Dialogs/CompletedTasks.vala:322 src/Views/Filter.vala:985
@@ -1957,7 +2010,11 @@ msgstr "Учётные записи из GNOME Online Accounts"
 msgid "%d account available to import from GNOME Online Accounts"
 msgid_plural "%d accounts available to import from GNOME Online Accounts"
 msgstr[0] ""
+"Доступна %d учётная запись для импорта из сетевых учётных записей GNOME"
 msgstr[1] ""
+"Доступно %d учётные записи для импорта из сетевых учётных записей GNOME"
+msgstr[2] ""
+"Доступно %d учётных записей для импорта из сетевых учётных записей GNOME"
 
 #: src/Dialogs/Preferences/Pages/Accounts/Accounts.vala:326
 msgid "Import"
@@ -2954,8 +3011,9 @@ msgstr "Последние 8 недель"
 #, c-format
 msgid "%d task"
 msgid_plural "%d tasks"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d задача"
+msgstr[1] "%d задачи"
+msgstr[2] "%d задач"
 
 #: src/Dialogs/ProductivityReport/ProductivityReport.vala:30
 #: src/Dialogs/ProductivityReport/ProductivityReport.vala:199
@@ -3163,8 +3221,9 @@ msgstr "Быстрый поиск"
 #, c-format
 msgid "%u result"
 msgid_plural "%u results"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%u результат"
+msgstr[1] "%u результата"
+msgstr[2] "%u результатов"
 
 #: src/Dialogs/QuickFind/QuickFind.vala:352
 msgid "Quickly switch projects and views, find tasks, search by labels"
@@ -3590,14 +3649,16 @@ msgstr "Нет задач, подходящих под выбранные фил
 #, c-format
 msgid "%d Project"
 msgid_plural "%d Projects"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d проект"
+msgstr[1] "%d проекта"
+msgstr[2] "%d проектов"
 
 #: src/Views/Filter.vala:888
 msgid "Delete Completed Task"
 msgid_plural "Delete Completed Tasks"
-msgstr[0] "Удалять выполненную задачу"
-msgstr[1] "Удалять выполненные задачи"
+msgstr[0] "Удалить выполненную задачу"
+msgstr[1] "Удалить выполненные задачи"
+msgstr[2] "Удалить выполненные задачи"
 
 # # c-format
 #: src/Views/Filter.vala:893
@@ -3606,6 +3667,7 @@ msgid "This will delete %d completed task and its subtasks"
 msgid_plural "This will delete %d completed tasks and their subtasks"
 msgstr[0] "Это приведёт к удалению %d выполненной задачи и её подзадач"
 msgstr[1] "Это приведёт к удалению %d выполненных задач и их подзадач"
+msgstr[2] "Это приведёт к удалению %d выполненных задач и их подзадач"
 
 #: src/Views/Filter.vala:918 src/Views/Project/Project.vala:553
 #: src/Views/Scheduled/Scheduled.vala:229 src/Views/Today.vala:839
@@ -3865,15 +3927,17 @@ msgstr "Требуется перенос учетной записи."
 #, c-format
 msgid "In %d minute"
 msgid_plural "In %d minutes"
-msgstr[0] "В %d минуту"
-msgstr[1] "В %d минут"
+msgstr[0] "Через %d минуту"
+msgstr[1] "Через %d минуты"
+msgstr[2] "Через %d минут"
 
 #: src/Widgets/EventRow.vala:247
 #, c-format
 msgid "In %d hour"
 msgid_plural "In %d hours"
-msgstr[0] "В %d час"
-msgstr[1] "В %d часов"
+msgstr[0] "Через %d час"
+msgstr[1] "Через %d часа"
+msgstr[2] "Через %d часов"
 
 #: src/Widgets/EventRow.vala:252
 msgid "Happening now"
@@ -4005,39 +4069,44 @@ msgstr "Отметить как выполненные"
 #, c-format
 msgid "%d task copied to clipboard"
 msgid_plural "%d tasks copied to clipboard"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d задача скопирована в буфер обмена"
+msgstr[1] "%d задачи скопированы в буфер обмена"
+msgstr[2] "%d задач скопировано в буфер обмена"
 
 #: src/Widgets/MultiSelectToolbar.vala:325
 msgid "Delete To-Do"
-msgstr "Удалить задание"
+msgstr "Удалить задачу"
 
 #: src/Widgets/MultiSelectToolbar.vala:326
 msgid "Are you sure you want to delete this to-do?"
-msgstr "Вы уверены, что хотите удалить это задание?"
+msgstr "Вы уверены, что хотите удалить эту задачу?"
 
 # # c-format
 #: src/Widgets/MultiSelectToolbar.vala:329
 #, c-format
 msgid "Delete %d To-Do"
 msgid_plural "Delete %d To-Dos"
-msgstr[0] "Удалить %d задание"
-msgstr[1] "Удалить %d заданий"
+msgstr[0] "Удалить %d задачу"
+msgstr[1] "Удалить %d задачи"
+msgstr[2] "Удалить %d задач"
 
 #: src/Widgets/MultiSelectToolbar.vala:335
 #, c-format
-msgid "Are you sure you want to delete this %d to-do?"
-msgid_plural "Are you sure you want to delete these %d to-dos?"
-msgstr[0] "Вы уверены, что хотите удалить это задание %d?"
-msgstr[1] "Вы уверены, что хотите удалить эти задания %d?"
+msgid "Are you sure you want to delete %d to-do?"
+msgid_plural "Are you sure you want to delete %d to-dos?"
+msgstr[0] "Вы уверены, что хотите удалить %d задачу?"
+msgstr[1] "Вы уверены, что хотите удалить %d задачи?"
+msgstr[2] "Вы уверены, что хотите удалить %d задач?"
 
-# c-format
-#: src/Widgets/MultiSelectToolbar.vala:427
-#, fuzzy, c-format
+#: src/Widgets/MultiSelectToolbar.vala:418
+#, c-format
 msgid "Task moved to %s"
-msgid_plural "%d tasks moved to %s"
-msgstr[0] "Задача перемещена в %s"
-msgstr[1] "%d задач перемещены в %s"
+msgstr "Задача перемещена в %s"
+
+#: src/Widgets/MultiSelectToolbar.vala:419
+#, c-format
+msgid "%d tasks moved to %s"
+msgstr "%d задач перемещено в %s"
 
 #: src/Widgets/NewVersionPopup.vala:42
 msgid "New version available!"
@@ -4138,7 +4207,7 @@ msgstr "Глобальные комбинации"
 #: data/resources/ui/shortcuts.ui:16
 msgctxt "shortcut window"
 msgid "Create a New Task"
-msgstr "Создать Новую Задачу"
+msgstr "Создать новую задачу"
 
 #: data/resources/ui/shortcuts.ui:23
 msgctxt "shortcut window"
@@ -4240,6 +4309,28 @@ msgctxt "shortcut window"
 msgid "Open Previous Project"
 msgstr "Открыть предыдущий проект"
 
+#: src/Layouts/HeaderBar.vala:277
+msgid "Deleted"
+msgstr "Удалено"
+
+#: src/Widgets/AttachmentRow.vala:119
+#, c-format
+msgid "Error opening file: %s"
+msgstr "Ошибка открытия файла: %s"
+
+#: src/Dialogs/Preferences/PreferencesWindow.vala:136
+msgid "Manage automatic and manual backups"
+msgstr "Управление автоматическими и ручными резервными копиями"
+
+#: src/Widgets/ProductivityMiniWidget.vala:78
+#, c-format
+msgid "%d / %d tasks"
+msgstr "%d / %d задач"
+
+#: src/Dialogs/Shortcuts.vala:142
+msgid "No results found"
+msgstr "Ничего не найдено"
+
 #~ msgid "%a, %b %-e, %Y"
 #~ msgstr "%a, %b %-e, %Y"
 
@@ -4273,8 +4364,9 @@ msgstr "Открыть предыдущий проект"
 #, c-format
 #~ msgid "Load more history from %d week ago…"
 #~ msgid_plural "Load more history from %d weeks ago…"
-#~ msgstr[0] "Загрузить журнал за %d-неделю назад…"
-#~ msgstr[1] "Загрузить журнал за %d-недели (-ль) назад…"
+#~ msgstr[0] "Загрузить журнал за %d неделю назад…"
+#~ msgstr[1] "Загрузить журнал за %d недели назад…"
+#~ msgstr[2] "Загрузить журнал за %d недель назад…"
 
 #~ msgid "View Backup"
 #~ msgstr "Показать резервную копию"

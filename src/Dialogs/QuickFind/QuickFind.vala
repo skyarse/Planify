@@ -259,7 +259,7 @@ public class Dialogs.QuickFind.QuickFind : Adw.Dialog {
         stack.set_visible_child_name (has_results ? "list" : "placeholder");
 
         var count = filter_model.get_n_items ();
-        results_count_label.label = ngettext ("%u result", "%u results", count).printf (count);
+        results_count_label.label = GLib.dngettext (Util.gettext_domain, "%u result", "%u results", count).printf (count);
         results_count_revealer.reveal_child = search_entry.text.strip () != "" && has_results;
         toolbar_view.reveal_bottom_bars = search_entry.text.strip () != "" && has_results;
 

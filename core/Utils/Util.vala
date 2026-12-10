@@ -279,6 +279,8 @@ public class Util : GLib.Object {
         return (code == "ru") ? "ru" : "en";
     }
 
+    public static string gettext_domain { get; private set; default = "io.github.skyarse.Planlet"; }
+
     public static void apply_language_setting (string saved_lang, string gettext_package, string default_locale_dir) {
         capture_orig_locale_env ();
 
@@ -313,6 +315,7 @@ public class Util : GLib.Object {
 
         string? env_locale_dir = Environment.get_variable ("PLANIFY_LOCALE_DIR");
         string langpack_dir = (env_locale_dir != null && env_locale_dir != "") ? env_locale_dir : default_locale_dir;
+        gettext_domain = gettext_package;
         Intl.bindtextdomain (gettext_package, langpack_dir);
         Intl.bind_textdomain_codeset (gettext_package, "UTF-8");
         Intl.textdomain (gettext_package);
@@ -904,7 +907,7 @@ public class Util : GLib.Object {
 
         if (notify) {
             Services.EventBus.get_default ().send_toast (
-                create_toast (_("Moved to %s".printf (new_item.project.name)))
+                create_toast (_("Moved to %s").printf (new_item.project.name))
             );
         }
 
@@ -1233,6 +1236,172 @@ public class Util : GLib.Object {
         }
 
         return sort_order == SortOrderType.ASC ? result : -result;
+    }
+
+    public static bool is_date_match_committed_by_space (string text, int end_index) {
+        if (end_index < 0 || end_index >= text.length) {
+            return false;
+        }
+        char next = text[end_index];
+        return next == ' ' || next == '\t';
+    }
+
+    public static GLib.DateTime resolve_detected_due_date (
+        GLib.DateTime? existing_due,
+        GLib.DateTime detected_date,
+        bool is_time_only,
+        GLib.DateTime? reference_now = null
+    ) {
+        if (!is_time_only || existing_due == null) {
+            return detected_date;
+        }
+
+        var now = reference_now ?? new GLib.DateTime.now_local ();
+        var combined = new GLib.DateTime.local (
+            existing_due.get_year (),
+            existing_due.get_month (),
+            existing_due.get_day_of_month (),
+            detected_date.get_hour (),
+            detected_date.get_minute (),
+            0
+        );
+        if (combined == null) {
+            return detected_date;
+        }
+
+        if (combined.compare (now) <= 0) {
+            return detected_date;
+        }
+
+        return combined;
+    }
+
+    public static void apply_chrono_recurrence (Objects.DueDate duedate, Chrono.RecurrenceRule? rule) {
+        if (rule == null) {
+            return;
+        }
+
+        duedate.is_recurring = true;
+        duedate.recurrency_interval = rule.interval > 0 ? rule.interval : 1;
+        duedate.recurrency_last_day_of_month = rule.last_day;
+
+        switch (rule.recurrence_type) {
+            case Chrono.RecurrenceType.DAILY:
+                duedate.recurrency_type = RecurrencyType.EVERY_DAY;
+                break;
+            case Chrono.RecurrenceType.WEEKLY:
+                duedate.recurrency_type = RecurrencyType.EVERY_WEEK;
+                break;
+            case Chrono.RecurrenceType.MONTHLY:
+                duedate.recurrency_type = RecurrencyType.EVERY_MONTH;
+                break;
+            case Chrono.RecurrenceType.YEARLY:
+                duedate.recurrency_type = RecurrencyType.EVERY_YEAR;
+                break;
+        }
+
+        if (rule.days_of_week != null && rule.days_of_week.size > 0) {
+            var parts = new Gee.ArrayList<string> ();
+            foreach (var day in rule.days_of_week) {
+                int iso_day = (day == 0) ? 7 : day;
+                parts.add (iso_day.to_string ());
+            }
+            duedate.recurrency_weeks = string.joinv (",", parts.to_array ());
+        }
+    }
+
+    public static Objects.DueDate merge_detected_duedate (
+        Objects.DueDate? existing_duedate,
+        Chrono.ParseResult result,
+        GLib.DateTime? reference_now = null
+    ) {
+        var now = reference_now ?? new GLib.DateTime.now_local ();
+        GLib.DateTime? existing_due = (existing_duedate != null && existing_duedate.date != "")
+            ? existing_duedate.datetime
+            : null;
+        bool existing_has_time = existing_due != null && (existing_due.get_hour () != 0 || existing_due.get_minute () != 0);
+
+        if (result.is_time_only) {
+            var resolved = resolve_detected_due_date (existing_due, result.date, true, now);
+            if (existing_duedate != null && existing_duedate.is_recurring) {
+                var duedate = existing_duedate.duplicate ();
+                duedate.date = Utils.Datetime.get_todoist_datetime_format (resolved);
+                return duedate;
+            }
+            var duedate = new Objects.DueDate ();
+            duedate.date = Utils.Datetime.get_todoist_datetime_format (resolved);
+            return duedate;
+        }
+
+        if (result.recurrence != null) {
+            var duedate = new Objects.DueDate ();
+            GLib.DateTime final_date = result.date;
+
+            if (result.is_recurrence_without_date && existing_due != null) {
+                int hour = result.has_explicit_time
+                    ? result.date.get_hour ()
+                    : (existing_has_time ? existing_due.get_hour () : 0);
+                int minute = result.has_explicit_time
+                    ? result.date.get_minute ()
+                    : (existing_has_time ? existing_due.get_minute () : 0);
+
+                var combined = new GLib.DateTime.local (
+                    existing_due.get_year (),
+                    existing_due.get_month (),
+                    existing_due.get_day_of_month (),
+                    hour,
+                    minute,
+                    0
+                );
+                if (combined != null) {
+                    if (result.has_explicit_time && combined.compare (now) <= 0) {
+                        final_date = result.date;
+                    } else {
+                        final_date = combined;
+                    }
+                }
+            }
+
+            duedate.date = Utils.Datetime.get_todoist_datetime_format (final_date);
+            apply_chrono_recurrence (duedate, result.recurrence);
+            return duedate;
+        }
+
+        if (result.is_start_date_update && existing_duedate != null && existing_duedate.is_recurring) {
+            var duedate = existing_duedate.duplicate ();
+            int hour = result.has_explicit_time
+                ? result.date.get_hour ()
+                : (existing_has_time ? existing_due.get_hour () : 0);
+            int minute = result.has_explicit_time
+                ? result.date.get_minute ()
+                : (existing_has_time ? existing_due.get_minute () : 0);
+
+            var updated = new GLib.DateTime.local (
+                result.date.get_year (),
+                result.date.get_month (),
+                result.date.get_day_of_month (),
+                hour,
+                minute,
+                0
+            );
+            var final_date = updated ?? result.date;
+            duedate.date = Utils.Datetime.get_todoist_datetime_format (final_date);
+
+            // If a single-weekday weekly rule is moved to a different weekday, clear the stale weekday pin.
+            if (duedate.recurrency_type == RecurrencyType.EVERY_WEEK &&
+                duedate.recurrency_weeks != null && duedate.recurrency_weeks != "") {
+                string[] days = duedate.recurrency_weeks.split (",");
+                if (days.length == 1 && days[0].strip () != final_date.get_day_of_week ().to_string ()) {
+                    duedate.recurrency_weeks = "";
+                }
+            }
+
+            return duedate;
+        }
+
+        var duedate = new Objects.DueDate ();
+        duedate.date = Utils.Datetime.get_todoist_datetime_format (result.date);
+        return duedate;
     }
 
     public static string strip_detected_date_text (string text, int start_index, int end_index) {

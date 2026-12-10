@@ -107,7 +107,7 @@ public class Dialogs.ProductivityReport.HeatMap : Adw.Bin {
                     valign = CENTER,
                     tooltip_text = "%s — %s".printf (
                         cell_date.format (Utils.Datetime.get_default_date_format (true, true, false)),
-                        ngettext ("%d task", "%d tasks", count).printf (count)
+                        GLib.dngettext (Util.gettext_domain, "%d task", "%d tasks", count).printf (count)
                     )
                 };
 

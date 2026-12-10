@@ -80,9 +80,9 @@ public class Utils.Datetime {
         if (is_today (datetime)) {
             return_value = show_today ? _("Today") : "";
         } else if (is_overdue (datetime)) {
-            return_value = _("%s %s ago".printf ((days * -1).to_string (), days > 1 ? _("days") : _("day")));
+            return_value = _("%s %s ago").printf ((days * -1).to_string (), days > 1 ? _("days") : _("day"));
         } else {
-            return_value = _("%s %s left".printf ((days + 1).to_string (), days > 1 ? _("days") : _("day")));
+            return_value = _("%s %s left").printf ((days + 1).to_string (), days > 1 ? _("days") : _("day"));
         }
 
         return return_value;
@@ -465,7 +465,12 @@ public class Utils.Datetime {
         if (recurrency_type == RecurrencyType.EVERY_MONTH && recurrency_last_day_of_month) {
             returned = recurrency_interval == 1
                 ? _("Every last day of month")
-                : _("Every %d months (last day)").printf (recurrency_interval);
+                : GLib.dngettext (
+                    Util.gettext_domain,
+                    "Every %d month (last day)",
+                    "Every %d months (last day)",
+                    recurrency_interval
+                ).printf (recurrency_interval);
         } else if (recurrency_type == RecurrencyType.EVERY_WEEK &&
             recurrency_weeks != null && recurrency_weeks.split (",").length > 0) {
             string weeks = "";
@@ -497,11 +502,13 @@ public class Utils.Datetime {
                 weeks += _("Su,");
             }
 
-            weeks = weeks.slice (0, -weeks.reverse ().index_of_nth_char (1));
-            returned = "%s (%s)".printf (returned, weeks);
+            if (weeks.length > 0) {
+                weeks = weeks.slice (0, -weeks.reverse ().index_of_nth_char (1));
+                returned = "%s (%s)".printf (returned, weeks);
+            }
         }
 
-        return returned + " " + end;
+        return end != "" ? returned + " " + end : returned;
     }
 
     public static GLib.DateTime get_today_format_date () {
@@ -791,9 +798,9 @@ public class Utils.Datetime {
         } else {
             int days_diff = (int) ((date_only.difference (today)) / GLib.TimeSpan.DAY);
             if (days_diff > 0) {
-                relative_time = GLib.ngettext ("in %d day", "in %d days", days_diff).printf (days_diff);
+                relative_time = GLib.dngettext (Util.gettext_domain, "in %d day", "in %d days", days_diff).printf (days_diff);
             } else {
-                relative_time = GLib.ngettext ("%d day ago", "%d days ago", -days_diff).printf (-days_diff);
+                relative_time = GLib.dngettext (Util.gettext_domain, "%d day ago", "%d days ago", -days_diff).printf (-days_diff);
             }
         }
         
