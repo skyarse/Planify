@@ -180,6 +180,9 @@ namespace Chrono {
         private TimeParser time_parser;
 
         private Regex recurrence_regex;
+        private Regex recurrence_day_of_month_regex;
+        private Regex recurrence_month_day_regex;
+        private Regex recurrence_weekday_regex;
         private Regex month_date_regex;
         private Regex numeric_date_time_regex;
         private Regex casual_date_regex;
@@ -208,11 +211,32 @@ namespace Chrono {
             try {
                 var flags = RegexCompileFlags.CASELESS | RegexCompileFlags.OPTIMIZE;
 
+                recurrence_day_of_month_regex = new Regex (
+                    "(*UCP)(?<![\\p{L}\\p{N}_])(" +
+                    "кажд(?:ое|ого)\\s+(\\d{1,2})(?:-?(?:го|е))?\\s+(?:числ[оа]|день\\s+месяца)|" +
+                    "(\\d{1,2})(?:-?(?:го|е))?\\s+числа\\s+каждого\\s+месяца|" +
+                    "каждый\\s+месяц\\s+(\\d{1,2})(?:-?(?:го|е))?(?:\\s+числ[оа])?" +
+                    ")(?:\\s+(?:(?:в\\s+)?(\\d{1,2}):(\\d{2})|в\\s+(\\d{1,2})(?![\\p{L}\\p{N}_:])))?(?![\\p{L}\\p{N}_:])",
+                    flags
+                );
+
+                recurrence_month_day_regex = new Regex (
+                    "(*UCP)(?<![\\p{L}\\p{N}_])кажд(?:ое|ого|ый\\s+год)\\s+(\\d{1,2})\\s+(" + MONTHS_PATTERN + ")" +
+                    "(?:\\s+(?:(?:в\\s+)?(\\d{1,2}):(\\d{2})|в\\s+(\\d{1,2})(?![\\p{L}\\p{N}_:])))?(?![\\p{L}\\p{N}_:])",
+                    flags
+                );
+
+                recurrence_weekday_regex = new Regex (
+                    "(*UCP)(?<![\\p{L}\\p{N}_])кажд(?:ый|ую|ое|ые)\\s+(" + WEEKDAYS_PATTERN + ")" +
+                    "(?:\\s+(?:(?:в\\s+)?(\\d{1,2}):(\\d{2})|в\\s+(\\d{1,2})(?![\\p{L}\\p{N}_:])))?(?![\\p{L}\\p{N}_:])",
+                    flags
+                );
+
                 recurrence_regex = new Regex (
                     "(*UCP)(?<![\\p{L}\\p{N}_])(?:" +
                     "(ежедневно|еженедельно|ежемесячно|ежегодно)|" +
                     "(?:кажд(?:ый|ую|ое|ые))\\s+(?:(\\d+|" + NUMBER_WORDS_PATTERN + ")\\s+)?(день|дня|дней|неделю|недели|недель|месяц|месяца|месяцев|год|года|лет)" +
-                    ")(?![\\p{L}\\p{N}_])",
+                    ")(?:\\s+(?:(?:в\\s+)?(\\d{1,2}):(\\d{2})|в\\s+(\\d{1,2})(?![\\p{L}\\p{N}_:])))?(?![\\p{L}\\p{N}_:])",
                     flags
                 );
 
@@ -739,17 +763,79 @@ namespace Chrono {
             return make_result_span (start_pos, end_pos, matched, date);
         }
 
+        private bool extract_optional_time (
+            MatchInfo match,
+            int hh_group,
+            int mm_group,
+            int vh_group,
+            int fallback_end_pos,
+            ref int end_pos,
+            out int hour,
+            out int minute,
+            out bool has_time
+        ) {
+            hour = 0;
+            minute = 0;
+            has_time = false;
+
+            string? hour_str = match.fetch (hh_group);
+            string? min_str = match.fetch (mm_group);
+            string? v_hour_str = match.fetch (vh_group);
+
+            if (hour_str != null && hour_str.length > 0 && min_str != null && min_str.length > 0) {
+                hour = int.parse (hour_str);
+                minute = int.parse (min_str);
+                if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+                    return false;
+                }
+                has_time = true;
+            } else if (v_hour_str != null && v_hour_str.length > 0) {
+                int parsed_hour = int.parse (v_hour_str);
+                if (parsed_hour >= 0 && parsed_hour <= 23) {
+                    hour = parsed_hour;
+                    minute = 0;
+                    has_time = true;
+                } else {
+                    end_pos = fallback_end_pos;
+                }
+            }
+            return true;
+        }
+
         private ParseResult? parse_ru_recurrence (string text) {
+            var res = parse_ru_recurrence_day_of_month (text);
+            if (res != null) {
+                return res;
+            }
+
+            res = parse_ru_recurrence_month_day (text);
+            if (res != null) {
+                return res;
+            }
+
+            res = parse_ru_recurrence_weekday (text);
+            if (res != null) {
+                return res;
+            }
+
             MatchInfo match;
             if (!recurrence_regex.match (text, 0, out match)) {
                 return null;
             }
 
-            var now = new DateTime.now_local ();
-            var today = new DateTime.local (now.get_year (), now.get_month (), now.get_day_of_month (), 0, 0, 0);
+            int start_pos, end_pos;
+            match.fetch_pos (0, out start_pos, out end_pos);
 
+            var now = new DateTime.now_local ();
             string? adverb = match.fetch (1);
+            int fallback_end = end_pos;
+            RecurrenceRule rule;
+
             if (adverb != null && adverb.length > 0) {
+                int a_start, a_end;
+                match.fetch_pos (1, out a_start, out a_end);
+                fallback_end = a_end;
+
                 string key = adverb.down ();
                 RecurrenceType rtype;
                 if (key == "ежедневно") {
@@ -761,33 +847,210 @@ namespace Chrono {
                 } else {
                     rtype = RecurrenceType.YEARLY;
                 }
-                return make_result (match, today, new RecurrenceRule (rtype));
+                rule = new RecurrenceRule (rtype);
+            } else {
+                int u_start, u_end;
+                match.fetch_pos (3, out u_start, out u_end);
+                fallback_end = u_end;
+
+                int interval = 1;
+                string? num_str = match.fetch (2);
+                if (num_str != null && num_str.length > 0) {
+                    interval = RUConstants.parse_number (num_str);
+                }
+                if (interval <= 0) {
+                    return null;
+                }
+
+                string unit = match.fetch (3).down ();
+                RecurrenceType rtype;
+                if (unit == "день" || unit == "дня" || unit == "дней") {
+                    rtype = RecurrenceType.DAILY;
+                } else if (unit.has_prefix ("недел")) {
+                    rtype = RecurrenceType.WEEKLY;
+                } else if (unit.has_prefix ("месяц")) {
+                    rtype = RecurrenceType.MONTHLY;
+                } else {
+                    rtype = RecurrenceType.YEARLY;
+                }
+
+                rule = new RecurrenceRule (rtype);
+                rule.interval = interval;
             }
 
-            int interval = 1;
-            string? num_str = match.fetch (2);
-            if (num_str != null && num_str.length > 0) {
-                interval = RUConstants.parse_number (num_str);
-            }
-            if (interval <= 0) {
+            int hour, minute;
+            bool has_time;
+            if (!extract_optional_time (match, 4, 5, 6, fallback_end, ref end_pos, out hour, out minute, out has_time)) {
                 return null;
             }
 
-            string unit = match.fetch (3).down ();
-            RecurrenceType rtype;
-            if (unit == "день" || unit == "дня" || unit == "дней") {
-                rtype = RecurrenceType.DAILY;
-            } else if (unit.has_prefix ("недел")) {
-                rtype = RecurrenceType.WEEKLY;
-            } else if (unit.has_prefix ("месяц")) {
-                rtype = RecurrenceType.MONTHLY;
-            } else {
-                rtype = RecurrenceType.YEARLY;
+            var target = new DateTime.local (now.get_year (), now.get_month (), now.get_day_of_month (), hour, minute, 0);
+            if (target == null) {
+                return null;
+            }
+            if (has_time && target.compare (now) <= 0) {
+                target = target.add_days (1);
             }
 
-            var rule = new RecurrenceRule (rtype);
-            rule.interval = interval;
-            return make_result (match, today, rule);
+            string matched = text.substring (start_pos, end_pos - start_pos);
+            return make_result_span (start_pos, end_pos, matched, target, rule);
+        }
+
+        private ParseResult? parse_ru_recurrence_day_of_month (string text) {
+            MatchInfo match;
+            if (!recurrence_day_of_month_regex.match (text, 0, out match)) {
+                return null;
+            }
+
+            int start_pos, end_pos;
+            match.fetch_pos (0, out start_pos, out end_pos);
+
+            int d_start, fallback_end;
+            match.fetch_pos (1, out d_start, out fallback_end);
+
+            string? day_str = match.fetch (2);
+            if (day_str == null || day_str.length == 0) {
+                day_str = match.fetch (3);
+            }
+            if (day_str == null || day_str.length == 0) {
+                day_str = match.fetch (4);
+            }
+            if (day_str == null || day_str.length == 0) {
+                return null;
+            }
+
+            int day = int.parse (day_str);
+            if (day < 1 || day > 31) {
+                return null;
+            }
+
+            int hour, minute;
+            bool has_time;
+            if (!extract_optional_time (match, 5, 6, 7, fallback_end, ref end_pos, out hour, out minute, out has_time)) {
+                return null;
+            }
+
+            var now = new DateTime.now_local ();
+            var today_start = new DateTime.local (now.get_year (), now.get_month (), now.get_day_of_month (), 0, 0, 0);
+            int year = now.get_year ();
+            int month = now.get_month ();
+
+            DateTime? target = null;
+            for (int offset = 0; offset < 12; offset++) {
+                int y = year + (month - 1 + offset) / 12;
+                int m = (month - 1 + offset) % 12 + 1;
+                uint8 max_days = Date.get_days_in_month ((DateMonth) m, (DateYear) y);
+                int clamped_day = day <= max_days ? day : (int) max_days;
+                var candidate = new DateTime.local (y, m, clamped_day, hour, minute, 0);
+                if (candidate == null) {
+                    continue;
+                }
+                if (has_time ? candidate.compare (now) > 0 : candidate.compare (today_start) >= 0) {
+                    target = candidate;
+                    break;
+                }
+            }
+            if (target == null) {
+                return null;
+            }
+
+            var rule = new RecurrenceRule (RecurrenceType.MONTHLY);
+            rule.interval = 1;
+            rule.day_of_month = day;
+
+            string matched = text.substring (start_pos, end_pos - start_pos);
+            return make_result_span (start_pos, end_pos, matched, target, rule);
+        }
+
+        private ParseResult? parse_ru_recurrence_month_day (string text) {
+            MatchInfo match;
+            if (!recurrence_month_day_regex.match (text, 0, out match)) {
+                return null;
+            }
+
+            int start_pos, end_pos;
+            match.fetch_pos (0, out start_pos, out end_pos);
+
+            int m_start, m_end;
+            match.fetch_pos (2, out m_start, out m_end);
+
+            int day = int.parse (match.fetch (1));
+            int? month_val = RUConstants.get_month (match.fetch (2));
+            if (month_val == null) {
+                return null;
+            }
+
+            int hour, minute;
+            bool has_time;
+            if (!extract_optional_time (match, 3, 4, 5, m_end, ref end_pos, out hour, out minute, out has_time)) {
+                return null;
+            }
+
+            var target = build_date_smart_year (day, month_val, null, hour, minute);
+            if (target == null) {
+                return null;
+            }
+
+            var rule = new RecurrenceRule (RecurrenceType.YEARLY);
+            rule.interval = 1;
+            rule.day_of_month = day;
+            rule.month_of_year = month_val;
+
+            string matched = text.substring (start_pos, end_pos - start_pos);
+            return make_result_span (start_pos, end_pos, matched, target, rule);
+        }
+
+        private ParseResult? parse_ru_recurrence_weekday (string text) {
+            MatchInfo match;
+            if (!recurrence_weekday_regex.match (text, 0, out match)) {
+                return null;
+            }
+
+            int start_pos, end_pos;
+            match.fetch_pos (0, out start_pos, out end_pos);
+
+            int w_start, w_end;
+            match.fetch_pos (1, out w_start, out w_end);
+
+            int? target_dow = RUConstants.get_weekday (match.fetch (1));
+            if (target_dow == null) {
+                return null;
+            }
+
+            int hour, minute;
+            bool has_time;
+            if (!extract_optional_time (match, 2, 3, 4, w_end, ref end_pos, out hour, out minute, out has_time)) {
+                return null;
+            }
+
+            var now = new DateTime.now_local ();
+            int diff = target_dow - now.get_day_of_week ();
+            if (diff < 0) {
+                diff += 7;
+            }
+            var candidate = now.add_days (diff);
+            var target = new DateTime.local (
+                candidate.get_year (),
+                candidate.get_month (),
+                candidate.get_day_of_month (),
+                hour,
+                minute,
+                0
+            );
+            if (target == null) {
+                return null;
+            }
+            if (diff == 0 && has_time && target.compare (now) <= 0) {
+                target = target.add_days (7);
+            }
+
+            var rule = new RecurrenceRule (RecurrenceType.WEEKLY);
+            rule.interval = 1;
+            rule.days_of_week = new Gee.ArrayList<int> ();
+            rule.days_of_week.add (target_dow == 7 ? 0 : target_dow);
+
+            string matched = text.substring (start_pos, end_pos - start_pos);
+            return make_result_span (start_pos, end_pos, matched, target, rule);
         }
     }
 }

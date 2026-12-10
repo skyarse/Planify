@@ -315,11 +315,93 @@ namespace Planify.Tests.DateRecognition {
         assert_cmpstr (Util.strip_detected_date_text (invalid_h, inv_res.start_index, inv_res.end_index), CompareOperator.EQ, "В 25 кабинете");
     }
 
+    void test_russian_recurrence_variants_and_duedate () {
+        var chrono = new Chrono.Core ("ru");
+
+        // "каждое 23 число" + time + stripping
+        string dom1 = "каждое 23 число в 15 оплатить интернет";
+        var r1 = chrono.parse (dom1, true);
+        assert_nonnull (r1);
+        assert_nonnull (r1.date);
+        assert_nonnull (r1.recurrence);
+        assert_true (r1.recurrence.recurrence_type == Chrono.RecurrenceType.MONTHLY);
+        assert_cmpint (r1.recurrence.interval, CompareOperator.EQ, 1);
+        assert_cmpint (r1.recurrence.day_of_month, CompareOperator.EQ, 23);
+        assert_cmpint (r1.date.get_day_of_month (), CompareOperator.EQ, 23);
+        assert_cmpint (r1.date.get_hour (), CompareOperator.EQ, 15);
+        assert_cmpstr (Util.strip_detected_date_text (dom1, r1.start_index, r1.end_index), CompareOperator.EQ, "Оплатить интернет");
+
+        var due1 = new Objects.DueDate ();
+        due1.date = Utils.Datetime.get_todoist_datetime_format (r1.date);
+        Util.apply_chrono_recurrence (due1, r1.recurrence);
+        assert_true (due1.is_recurring);
+        assert_true (due1.recurrency_type == RecurrencyType.EVERY_MONTH);
+        assert_cmpint (due1.recurrency_interval, CompareOperator.EQ, 1);
+
+        // Alternative monthly phrasings
+        var r2 = chrono.parse ("23 числа каждого месяца 10:30 квартплата", true);
+        assert_nonnull (r2);
+        assert_nonnull (r2.recurrence);
+        assert_true (r2.recurrence.recurrence_type == Chrono.RecurrenceType.MONTHLY);
+        assert_cmpint (r2.date.get_day_of_month (), CompareOperator.EQ, 23);
+        assert_cmpint (r2.date.get_hour (), CompareOperator.EQ, 10);
+        assert_cmpint (r2.date.get_minute (), CompareOperator.EQ, 30);
+
+        var r3 = chrono.parse ("каждый месяц 23 числа передача показаний", true);
+        assert_nonnull (r3);
+        assert_nonnull (r3.recurrence);
+        assert_true (r3.recurrence.recurrence_type == Chrono.RecurrenceType.MONTHLY);
+        assert_cmpint (r3.date.get_day_of_month (), CompareOperator.EQ, 23);
+
+        // Weekly by weekday: "каждую пятницу в 18"
+        var rw = chrono.parse ("каждую пятницу в 18 отчёт", true);
+        assert_nonnull (rw);
+        assert_nonnull (rw.recurrence);
+        assert_true (rw.recurrence.recurrence_type == Chrono.RecurrenceType.WEEKLY);
+        assert_cmpint (rw.date.get_day_of_week (), CompareOperator.EQ, 5);
+        assert_cmpint (rw.date.get_hour (), CompareOperator.EQ, 18);
+        var due_w = new Objects.DueDate ();
+        Util.apply_chrono_recurrence (due_w, rw.recurrence);
+        assert_cmpstr (due_w.recurrency_weeks, CompareOperator.EQ, "5");
+
+        // Sunday maps to ISO weekday 7 in DueDate.recurrency_weeks
+        var rsun = chrono.parse ("каждое воскресенье планирование", true);
+        assert_nonnull (rsun);
+        assert_nonnull (rsun.recurrence);
+        var due_sun = new Objects.DueDate ();
+        Util.apply_chrono_recurrence (due_sun, rsun.recurrence);
+        assert_cmpstr (due_sun.recurrency_weeks, CompareOperator.EQ, "7");
+
+        // Yearly specific date: "каждое 17 июля в 12"
+        var ry = chrono.parse ("каждое 17 июля в 12 поздравить", true);
+        assert_nonnull (ry);
+        assert_nonnull (ry.recurrence);
+        assert_true (ry.recurrence.recurrence_type == Chrono.RecurrenceType.YEARLY);
+        assert_cmpint (ry.date.get_month (), CompareOperator.EQ, 7);
+        assert_cmpint (ry.date.get_day_of_month (), CompareOperator.EQ, 17);
+        assert_cmpint (ry.date.get_hour (), CompareOperator.EQ, 12);
+
+        // Adverb / interval with time: "ежедневно в 9", "каждые три дня 14:00"
+        var rd = chrono.parse ("ежедневно в 9 зарядка", true);
+        assert_nonnull (rd);
+        assert_nonnull (rd.recurrence);
+        assert_true (rd.recurrence.recurrence_type == Chrono.RecurrenceType.DAILY);
+        assert_cmpint (rd.date.get_hour (), CompareOperator.EQ, 9);
+
+        var r3d = chrono.parse ("каждые три дня 14:00 полив", true);
+        assert_nonnull (r3d);
+        assert_nonnull (r3d.recurrence);
+        assert_true (r3d.recurrence.recurrence_type == Chrono.RecurrenceType.DAILY);
+        assert_cmpint (r3d.recurrence.interval, CompareOperator.EQ, 3);
+        assert_cmpint (r3d.date.get_hour (), CompareOperator.EQ, 14);
+    }
+
     public void register_tests () {
         Test.add_func ("/core/date_recognition/russian_month_and_stripping", test_russian_month_and_stripping);
         Test.add_func ("/core/date_recognition/russian_casual_relative_weekday_and_recurrence", test_russian_casual_relative_weekday_and_recurrence);
         Test.add_func ("/core/date_recognition/russian_time_year_disambiguation_and_rollforward", test_russian_time_year_disambiguation_and_rollforward);
         Test.add_func ("/core/date_recognition/space_commit_and_due_replacement", test_space_commit_and_due_replacement);
         Test.add_func ("/core/date_recognition/russian_relative_words_and_time", test_russian_relative_words_and_time);
+        Test.add_func ("/core/date_recognition/russian_recurrence_variants_and_duedate", test_russian_recurrence_variants_and_duedate);
     }
 }

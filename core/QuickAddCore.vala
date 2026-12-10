@@ -1657,27 +1657,35 @@ public class Layouts.QuickAddCore : Adw.Bin {
             }
 
             string current_text = content_entry.get_text ();
-            var result = chrono.parse (current_text);
+            var result = chrono.parse (current_text, true);
             if (result != null &&
                 result.date != null &&
                 result.matched_text.length > 0 &&
                 Util.is_date_match_committed_by_space (current_text, result.end_index)) {
 
-                GLib.DateTime? existing_due = null;
+                Objects.DueDate? existing_duedate = null;
                 if (pending_detected_due != null && pending_detected_due.date != "") {
-                    existing_due = pending_detected_due.datetime;
+                    existing_duedate = pending_detected_due;
                 } else if (item.has_due) {
-                    existing_due = item.due.datetime;
+                    existing_duedate = item.due;
                 }
 
+                GLib.DateTime? existing_due = existing_duedate != null ? existing_duedate.datetime : null;
                 var resolved_date = Util.resolve_detected_due_date (
                     existing_due,
                     result.date,
                     result.is_time_only
                 );
 
-                var duedate = new Objects.DueDate ();
-                duedate.date = Utils.Datetime.get_todoist_datetime_format (resolved_date);
+                Objects.DueDate duedate;
+                if (result.is_time_only && existing_duedate != null && existing_duedate.is_recurring) {
+                    duedate = existing_duedate.duplicate ();
+                    duedate.date = Utils.Datetime.get_todoist_datetime_format (resolved_date);
+                } else {
+                    duedate = new Objects.DueDate ();
+                    duedate.date = Utils.Datetime.get_todoist_datetime_format (resolved_date);
+                    Util.apply_chrono_recurrence (duedate, result.recurrence);
+                }
                 pending_detected_due = duedate;
                 date_animation_gen++;
                 uint gen = date_animation_gen;

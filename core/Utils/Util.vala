@@ -1273,6 +1273,40 @@ public class Util : GLib.Object {
         return combined;
     }
 
+    public static void apply_chrono_recurrence (Objects.DueDate duedate, Chrono.RecurrenceRule? rule) {
+        if (rule == null) {
+            return;
+        }
+
+        duedate.is_recurring = true;
+        duedate.recurrency_interval = rule.interval > 0 ? rule.interval : 1;
+        duedate.recurrency_last_day_of_month = rule.last_day;
+
+        switch (rule.recurrence_type) {
+            case Chrono.RecurrenceType.DAILY:
+                duedate.recurrency_type = RecurrencyType.EVERY_DAY;
+                break;
+            case Chrono.RecurrenceType.WEEKLY:
+                duedate.recurrency_type = RecurrencyType.EVERY_WEEK;
+                break;
+            case Chrono.RecurrenceType.MONTHLY:
+                duedate.recurrency_type = RecurrencyType.EVERY_MONTH;
+                break;
+            case Chrono.RecurrenceType.YEARLY:
+                duedate.recurrency_type = RecurrencyType.EVERY_YEAR;
+                break;
+        }
+
+        if (rule.days_of_week != null && rule.days_of_week.size > 0) {
+            var parts = new Gee.ArrayList<string> ();
+            foreach (var day in rule.days_of_week) {
+                int iso_day = (day == 0) ? 7 : day;
+                parts.add (iso_day.to_string ());
+            }
+            duedate.recurrency_weeks = string.joinv (",", parts.to_array ());
+        }
+    }
+
     public static string strip_detected_date_text (string text, int start_index, int end_index) {
         if (start_index < 0 || end_index <= start_index || end_index > text.length) {
             return text;
