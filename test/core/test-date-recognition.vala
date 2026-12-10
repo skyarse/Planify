@@ -246,10 +246,80 @@ namespace Planify.Tests.DateRecognition {
         assert_cmpint (res_replace.get_day_of_month (), CompareOperator.EQ, 20);
     }
 
+    void test_russian_relative_words_and_time () {
+        var chrono = new Chrono.Core ("ru");
+        var now = new DateTime.now_local ();
+
+        // "через неделю в 15"
+        string w_input = "через неделю в 15 созвон";
+        var w_res = chrono.parse (w_input);
+        assert_nonnull (w_res);
+        assert_nonnull (w_res.date);
+        var exp_week = now.add_weeks (1);
+        assert_cmpint (w_res.date.get_year (), CompareOperator.EQ, exp_week.get_year ());
+        assert_cmpint (w_res.date.get_month (), CompareOperator.EQ, exp_week.get_month ());
+        assert_cmpint (w_res.date.get_day_of_month (), CompareOperator.EQ, exp_week.get_day_of_month ());
+        assert_cmpint (w_res.date.get_hour (), CompareOperator.EQ, 15);
+        assert_cmpint (w_res.date.get_minute (), CompareOperator.EQ, 0);
+        assert_cmpstr (Util.strip_detected_date_text (w_input, w_res.start_index, w_res.end_index), CompareOperator.EQ, "Созвон");
+
+        // Spoken numerals + time: "через четыре месяца в 15"
+        string m_input = "через четыре месяца в 15 техосмотр";
+        var m_res = chrono.parse (m_input);
+        assert_nonnull (m_res);
+        var exp_4m = now.add_months (4);
+        assert_cmpint (m_res.date.get_year (), CompareOperator.EQ, exp_4m.get_year ());
+        assert_cmpint (m_res.date.get_month (), CompareOperator.EQ, exp_4m.get_month ());
+        assert_cmpint (m_res.date.get_day_of_month (), CompareOperator.EQ, exp_4m.get_day_of_month ());
+        assert_cmpint (m_res.date.get_hour (), CompareOperator.EQ, 15);
+        assert_cmpstr (Util.strip_detected_date_text (m_input, m_res.start_index, m_res.end_index), CompareOperator.EQ, "Техосмотр");
+
+        // "через три дня 14:30" and "через пару дней в 9" and "через полгода в 12"
+        string d_input = "через три дня 14:30 врач";
+        var d_res = chrono.parse (d_input);
+        assert_nonnull (d_res);
+        var exp_3d = now.add_days (3);
+        assert_cmpint (d_res.date.get_day_of_month (), CompareOperator.EQ, exp_3d.get_day_of_month ());
+        assert_cmpint (d_res.date.get_hour (), CompareOperator.EQ, 14);
+        assert_cmpint (d_res.date.get_minute (), CompareOperator.EQ, 30);
+        assert_cmpstr (Util.strip_detected_date_text (d_input, d_res.start_index, d_res.end_index), CompareOperator.EQ, "Врач");
+
+        var pair_res = chrono.parse ("через пару дней в 9 оплата");
+        assert_nonnull (pair_res);
+        assert_cmpint (pair_res.date.get_day_of_month (), CompareOperator.EQ, now.add_days (2).get_day_of_month ());
+        assert_cmpint (pair_res.date.get_hour (), CompareOperator.EQ, 9);
+
+        var half_yr_res = chrono.parse ("через полгода в 12 проверка");
+        assert_nonnull (half_yr_res);
+        assert_cmpint (half_yr_res.date.get_month (), CompareOperator.EQ, now.add_months (6).get_month ());
+        assert_cmpint (half_yr_res.date.get_hour (), CompareOperator.EQ, 12);
+
+        // Compound number word: "через двадцать пять минут"
+        var cmp_res = chrono.parse ("через двадцать пять минут чай");
+        assert_nonnull (cmp_res);
+        assert_true (cmp_res.date.compare (now.add_minutes (20)) > 0);
+        assert_cmpstr (Util.strip_detected_date_text ("через двадцать пять минут чай", cmp_res.start_index, cmp_res.end_index), CompareOperator.EQ, "Чай");
+
+        // Spoken numeral in recurrence: "каждые три недели"
+        var rec_words = chrono.parse ("каждые три недели уборка", true);
+        assert_nonnull (rec_words);
+        assert_nonnull (rec_words.recurrence);
+        assert_true (rec_words.recurrence.recurrence_type == Chrono.RecurrenceType.WEEKLY);
+        assert_cmpint (rec_words.recurrence.interval, CompareOperator.EQ, 3);
+
+        // Invalid hour > 23 after relative date stays in task text
+        string invalid_h = "через два дня в 25 кабинете";
+        var inv_res = chrono.parse (invalid_h);
+        assert_nonnull (inv_res);
+        assert_cmpint (inv_res.date.get_hour (), CompareOperator.EQ, 0);
+        assert_cmpstr (Util.strip_detected_date_text (invalid_h, inv_res.start_index, inv_res.end_index), CompareOperator.EQ, "В 25 кабинете");
+    }
+
     public void register_tests () {
         Test.add_func ("/core/date_recognition/russian_month_and_stripping", test_russian_month_and_stripping);
         Test.add_func ("/core/date_recognition/russian_casual_relative_weekday_and_recurrence", test_russian_casual_relative_weekday_and_recurrence);
         Test.add_func ("/core/date_recognition/russian_time_year_disambiguation_and_rollforward", test_russian_time_year_disambiguation_and_rollforward);
         Test.add_func ("/core/date_recognition/space_commit_and_due_replacement", test_space_commit_and_due_replacement);
+        Test.add_func ("/core/date_recognition/russian_relative_words_and_time", test_russian_relative_words_and_time);
     }
 }

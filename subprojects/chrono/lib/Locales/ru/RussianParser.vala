@@ -8,6 +8,67 @@ namespace Chrono {
     public class RUConstants : Object {
         private static Gee.HashMap<string, int>? _month_names = null;
         private static Gee.HashMap<string, int>? _weekdays = null;
+        private static Gee.HashMap<string, int>? _number_words = null;
+
+        public static int parse_number (string raw) {
+            string trimmed = raw.strip ().down ();
+            if (trimmed.length == 0) {
+                return 0;
+            }
+            if (trimmed[0].isdigit ()) {
+                return int.parse (trimmed);
+            }
+
+            if (_number_words == null) {
+                _number_words = new Gee.HashMap<string, int> ();
+                _number_words["один"] = 1;
+                _number_words["одну"] = 1;
+                _number_words["одно"] = 1;
+                _number_words["два"] = 2;
+                _number_words["две"] = 2;
+                _number_words["пару"] = 2;
+                _number_words["пара"] = 2;
+                _number_words["три"] = 3;
+                _number_words["четыре"] = 4;
+                _number_words["пять"] = 5;
+                _number_words["шесть"] = 6;
+                _number_words["семь"] = 7;
+                _number_words["восемь"] = 8;
+                _number_words["девять"] = 9;
+                _number_words["десять"] = 10;
+                _number_words["одиннадцать"] = 11;
+                _number_words["двенадцать"] = 12;
+                _number_words["тринадцать"] = 13;
+                _number_words["четырнадцать"] = 14;
+                _number_words["пятнадцать"] = 15;
+                _number_words["шестнадцать"] = 16;
+                _number_words["семнадцать"] = 17;
+                _number_words["восемнадцать"] = 18;
+                _number_words["девятнадцать"] = 19;
+                _number_words["двадцать"] = 20;
+                _number_words["тридцать"] = 30;
+                _number_words["сорок"] = 40;
+                _number_words["пятьдесят"] = 50;
+                _number_words["шестьдесят"] = 60;
+            }
+
+            if (_number_words.has_key (trimmed)) {
+                return _number_words[trimmed];
+            }
+
+            int total = 0;
+            foreach (string part in trimmed.split (" ")) {
+                string token = part.strip ();
+                if (token.length == 0) {
+                    continue;
+                }
+                if (!_number_words.has_key (token)) {
+                    return 0;
+                }
+                total += _number_words[token];
+            }
+            return total;
+        }
 
         public static int? get_month (string name) {
             if (_month_names == null) {
@@ -134,6 +195,11 @@ namespace Chrono {
         private const string WEEKDAYS_PATTERN =
             "понедельник|вторник|среду|среда|четверг|пятницу|пятница|субботу|суббота|воскресенье|пн|вт|ср|чт|пт|сб|вс";
 
+        private const string NUMBER_WORDS_PATTERN =
+            "одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|" +
+            "(?:двадцать|тридцать|сорок|пятьдесят|шестьдесят)(?:\\s+(?:один|одну|одно|два|две|три|четыре|пять|шесть|семь|восемь|девять))?|" +
+            "один|одну|одно|два|две|пару|пара|три|четыре|пять|шесть|семь|восемь|девять|десять";
+
         public RussianParser () {
             iso_parser = new ISOParser ();
             slash_parser = new SlashParser ();
@@ -145,7 +211,7 @@ namespace Chrono {
                 recurrence_regex = new Regex (
                     "(*UCP)(?<![\\p{L}\\p{N}_])(?:" +
                     "(ежедневно|еженедельно|ежемесячно|ежегодно)|" +
-                    "(?:кажд(?:ый|ую|ое|ые))\\s+(?:(\\d+)\\s+)?(день|дня|дней|неделю|недели|недель|месяц|месяца|месяцев|год|года|лет)" +
+                    "(?:кажд(?:ый|ую|ое|ые))\\s+(?:(\\d+|" + NUMBER_WORDS_PATTERN + ")\\s+)?(день|дня|дней|неделю|недели|недель|месяц|месяца|месяцев|год|года|лет)" +
                     ")(?![\\p{L}\\p{N}_])",
                     flags
                 );
@@ -177,8 +243,11 @@ namespace Chrono {
                 );
 
                 relative_regex = new Regex (
-                    "(*UCP)(?<![\\p{L}\\p{N}_])через\\s+(?:(\\d+)\\s+)?" +
-                    "(минуту|минуты|минут|час|часа|часов|день|дня|дней|неделю|недели|недель|месяц|месяца|месяцев|год|года|лет)(?![\\p{L}\\p{N}_])",
+                    "(*UCP)(?<![\\p{L}\\p{N}_])через\\s+(?:" +
+                    "(полчаса|полгода)|" +
+                    "(?:(\\d+|" + NUMBER_WORDS_PATTERN + ")\\s+)?" +
+                    "(минуту|минуты|минут|час|часа|часов|день|дня|дней|неделю|недели|недель|месяц|месяца|месяцев|год|года|лет)" +
+                    ")(?:\\s+(?:(?:в\\s+)?(\\d{1,2}):(\\d{2})|в\\s+(\\d{1,2})(?![\\p{L}\\p{N}_:])))?(?![\\p{L}\\p{N}_:])",
                     flags
                 );
 
@@ -571,40 +640,103 @@ namespace Chrono {
                 return null;
             }
 
-            int amount = 1;
-            string? num_str = match.fetch (1);
-            if (num_str != null && num_str.length > 0) {
-                amount = int.parse (num_str);
-            }
-            if (amount <= 0) {
-                return null;
-            }
+            int start_pos, end_pos;
+            match.fetch_pos (0, out start_pos, out end_pos);
 
-            string unit = match.fetch (2).down ();
             var now = new DateTime.now_local ();
-            DateTime date;
+            string? half_unit = match.fetch (1);
+            DateTime target;
+            bool is_date_unit = false;
+            int unit_end_pos = end_pos;
 
-            if (unit.has_prefix ("мин")) {
-                date = now.add_minutes (amount);
-            } else if (unit.has_prefix ("час")) {
-                date = now.add_hours (amount);
-            } else if (unit == "день" || unit == "дня" || unit == "дней") {
-                var target = now.add_days (amount);
-                date = new DateTime.local (target.get_year (), target.get_month (), target.get_day_of_month (), 0, 0, 0);
-            } else if (unit.has_prefix ("недел")) {
-                var target = now.add_weeks (amount);
-                date = new DateTime.local (target.get_year (), target.get_month (), target.get_day_of_month (), 0, 0, 0);
-            } else if (unit.has_prefix ("месяц")) {
-                var target = now.add_months (amount);
-                date = new DateTime.local (target.get_year (), target.get_month (), target.get_day_of_month (), 0, 0, 0);
-            } else if (unit == "год" || unit == "года" || unit == "лет") {
-                var target = now.add_years (amount);
-                date = new DateTime.local (target.get_year (), target.get_month (), target.get_day_of_month (), 0, 0, 0);
+            if (half_unit != null && half_unit.length > 0) {
+                int h_start, h_end;
+                match.fetch_pos (1, out h_start, out h_end);
+                unit_end_pos = h_end;
+
+                if (half_unit.down () == "полчаса") {
+                    var date = now.add_minutes (30);
+                    string matched = text.substring (start_pos, unit_end_pos - start_pos);
+                    return make_result_span (start_pos, unit_end_pos, matched, date);
+                } else {
+                    target = now.add_months (6);
+                    is_date_unit = true;
+                }
             } else {
+                int amount = 1;
+                string? num_str = match.fetch (2);
+                if (num_str != null && num_str.length > 0) {
+                    amount = RUConstants.parse_number (num_str);
+                }
+                if (amount <= 0) {
+                    return null;
+                }
+
+                int u_start, u_end;
+                match.fetch_pos (3, out u_start, out u_end);
+                unit_end_pos = u_end;
+
+                string unit = match.fetch (3).down ();
+                if (unit.has_prefix ("мин")) {
+                    var date = now.add_minutes (amount);
+                    string matched = text.substring (start_pos, unit_end_pos - start_pos);
+                    return make_result_span (start_pos, unit_end_pos, matched, date);
+                } else if (unit.has_prefix ("час")) {
+                    var date = now.add_hours (amount);
+                    string matched = text.substring (start_pos, unit_end_pos - start_pos);
+                    return make_result_span (start_pos, unit_end_pos, matched, date);
+                } else if (unit == "день" || unit == "дня" || unit == "дней") {
+                    target = now.add_days (amount);
+                    is_date_unit = true;
+                } else if (unit.has_prefix ("недел")) {
+                    target = now.add_weeks (amount);
+                    is_date_unit = true;
+                } else if (unit.has_prefix ("месяц")) {
+                    target = now.add_months (amount);
+                    is_date_unit = true;
+                } else if (unit == "год" || unit == "года" || unit == "лет") {
+                    target = now.add_years (amount);
+                    is_date_unit = true;
+                } else {
+                    return null;
+                }
+            }
+
+            if (!is_date_unit) {
                 return null;
             }
 
-            return make_result (match, date);
+            int hour = 0;
+            int minute = 0;
+            string? hour_str = match.fetch (4);
+            string? min_str = match.fetch (5);
+            string? v_hour_str = match.fetch (6);
+            if (hour_str != null && hour_str.length > 0 && min_str != null && min_str.length > 0) {
+                hour = int.parse (hour_str);
+                minute = int.parse (min_str);
+                if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+                    return null;
+                }
+            } else if (v_hour_str != null && v_hour_str.length > 0) {
+                int parsed_hour = int.parse (v_hour_str);
+                if (parsed_hour >= 0 && parsed_hour <= 23) {
+                    hour = parsed_hour;
+                    minute = 0;
+                } else {
+                    end_pos = unit_end_pos;
+                }
+            }
+
+            var date = new DateTime.local (
+                target.get_year (),
+                target.get_month (),
+                target.get_day_of_month (),
+                hour,
+                minute,
+                0
+            );
+            string matched = text.substring (start_pos, end_pos - start_pos);
+            return make_result_span (start_pos, end_pos, matched, date);
         }
 
         private ParseResult? parse_ru_recurrence (string text) {
@@ -635,7 +767,7 @@ namespace Chrono {
             int interval = 1;
             string? num_str = match.fetch (2);
             if (num_str != null && num_str.length > 0) {
-                interval = int.parse (num_str);
+                interval = RUConstants.parse_number (num_str);
             }
             if (interval <= 0) {
                 return null;

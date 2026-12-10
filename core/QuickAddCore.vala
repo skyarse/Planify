@@ -1649,7 +1649,7 @@ public class Layouts.QuickAddCore : Adw.Bin {
             return;
         }
         
-        date_detection_timeout_id = Timeout.add (700, () => {
+        date_detection_timeout_id = Timeout.add (1500, () => {
             date_detection_timeout_id = 0;
 
             if (!Services.Settings.get_default ().settings.get_boolean ("smart-date-recognition")) {
