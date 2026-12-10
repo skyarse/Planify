@@ -310,9 +310,8 @@ public class Widgets.DateTimePicker.DateTimePicker : Gtk.Popover {
 
                 var result = chrono.parse (text, true);
                 if (result != null && result.date != null) {
-                    var parsed_duedate = new Objects.DueDate ();
-                    parsed_duedate.datetime = result.date;
-                    Util.apply_chrono_recurrence (parsed_duedate, result.recurrence);
+                    Objects.DueDate? base_due = (duedate != null && duedate.date != "") ? duedate : null;
+                    var parsed_duedate = Util.merge_detected_duedate (base_due, result);
 
                     last_parsed_duedate = parsed_duedate;
                     var suggested_date = new SuggestedDate (parsed_duedate);

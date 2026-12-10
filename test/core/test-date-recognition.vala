@@ -556,6 +556,181 @@ namespace Planify.Tests.DateRecognition {
         }
     }
 
+    void test_step_by_step_and_start_date_recurrence () {
+        var ru = new Chrono.Core ("ru");
+        var en = new Chrono.Core ("en");
+
+        // 1. RU step-by-step: date+time -> recurrence preserves date & time; new recurrence time overrides time
+        var r_date = ru.parse ("17 июля в 15 оплата", true);
+        assert_nonnull (r_date);
+        assert_true (r_date.has_explicit_time);
+        var due1 = Util.merge_detected_duedate (null, r_date);
+        assert_false (due1.is_recurring);
+        assert_cmpint (due1.datetime.get_month (), CompareOperator.EQ, 7);
+        assert_cmpint (due1.datetime.get_day_of_month (), CompareOperator.EQ, 17);
+        assert_cmpint (due1.datetime.get_hour (), CompareOperator.EQ, 15);
+
+        var r_rec = ru.parse ("каждые две недели оплата", true);
+        assert_nonnull (r_rec);
+        assert_true (r_rec.is_recurrence_without_date);
+        assert_false (r_rec.has_explicit_time);
+        var due2 = Util.merge_detected_duedate (due1, r_rec);
+        assert_true (due2.is_recurring);
+        assert_true (due2.recurrency_type == RecurrencyType.EVERY_WEEK);
+        assert_cmpint (due2.recurrency_interval, CompareOperator.EQ, 2);
+        assert_cmpint (due2.datetime.get_month (), CompareOperator.EQ, 7);
+        assert_cmpint (due2.datetime.get_day_of_month (), CompareOperator.EQ, 17);
+        assert_cmpint (due2.datetime.get_hour (), CompareOperator.EQ, 15);
+
+        var r_rec_time = ru.parse ("каждые четыре месяца в 10 оплата", true);
+        assert_nonnull (r_rec_time);
+        assert_true (r_rec_time.is_recurrence_without_date);
+        assert_true (r_rec_time.has_explicit_time);
+        var due3 = Util.merge_detected_duedate (due2, r_rec_time);
+        assert_true (due3.is_recurring);
+        assert_true (due3.recurrency_type == RecurrencyType.EVERY_MONTH);
+        assert_cmpint (due3.recurrency_interval, CompareOperator.EQ, 4);
+        assert_cmpint (due3.datetime.get_month (), CompareOperator.EQ, 7);
+        assert_cmpint (due3.datetime.get_day_of_month (), CompareOperator.EQ, 17);
+        assert_cmpint (due3.datetime.get_hour (), CompareOperator.EQ, 10);
+
+        // 2. RU Option 2: "с <date>" moves start date keeping recurrence; plain "<date>" clears recurrence
+        var due_base = Util.merge_detected_duedate (null, ru.parse ("каждые две недели задача", true));
+        assert_true (due_base.is_recurring);
+
+        var r_from_jul17 = ru.parse ("с 17 июля задача", true);
+        assert_nonnull (r_from_jul17);
+        assert_true (r_from_jul17.is_start_date_update);
+        assert_cmpstr (Util.strip_detected_date_text ("с 17 июля задача", r_from_jul17.start_index, r_from_jul17.end_index), CompareOperator.EQ, "Задача");
+        var due_moved = Util.merge_detected_duedate (due_base, r_from_jul17);
+        assert_true (due_moved.is_recurring);
+        assert_true (due_moved.recurrency_type == RecurrencyType.EVERY_WEEK);
+        assert_cmpint (due_moved.recurrency_interval, CompareOperator.EQ, 2);
+        assert_cmpint (due_moved.datetime.get_month (), CompareOperator.EQ, 7);
+        assert_cmpint (due_moved.datetime.get_day_of_month (), CompareOperator.EQ, 17);
+
+        var r_from_mon = ru.parse ("с понедельника задача", true);
+        assert_nonnull (r_from_mon);
+        assert_true (r_from_mon.is_start_date_update);
+        var due_mon = Util.merge_detected_duedate (due_moved, r_from_mon);
+        assert_true (due_mon.is_recurring);
+        assert_cmpint (due_mon.datetime.get_day_of_week (), CompareOperator.EQ, 1);
+
+        var r_plain = ru.parse ("20 июля задача", true);
+        assert_nonnull (r_plain);
+        assert_false (r_plain.is_start_date_update);
+        var due_oneoff = Util.merge_detected_duedate (due_moved, r_plain);
+        assert_false (due_oneoff.is_recurring);
+        assert_cmpint (due_oneoff.datetime.get_month (), CompareOperator.EQ, 7);
+        assert_cmpint (due_oneoff.datetime.get_day_of_month (), CompareOperator.EQ, 20);
+
+        // 3. Stale recurrency_weeks cleanup on rule change or moving start weekday
+        var due_fri = Util.merge_detected_duedate (null, ru.parse ("каждую пятницу отчёт", true));
+        assert_cmpstr (due_fri.recurrency_weeks, CompareOperator.EQ, "5");
+        var due_monthly = Util.merge_detected_duedate (due_fri, ru.parse ("каждый месяц отчёт", true));
+        assert_true (due_monthly.recurrency_type == RecurrencyType.EVERY_MONTH);
+        assert_cmpstr (due_monthly.recurrency_weeks, CompareOperator.EQ, "");
+        var due_fri_to_mon = Util.merge_detected_duedate (due_fri, r_from_mon);
+        assert_true (due_fri_to_mon.is_recurring);
+        assert_cmpint (due_fri_to_mon.datetime.get_day_of_week (), CompareOperator.EQ, 1);
+        assert_cmpstr (due_fri_to_mon.recurrency_weeks, CompareOperator.EQ, "");
+
+        // 4. Preposition "с" inside normal title text must NOT be stripped
+        string mom_text = "поговорить с мамой завтра";
+        var r_mom = ru.parse (mom_text, true);
+        assert_nonnull (r_mom);
+        assert_false (r_mom.is_start_date_update);
+        assert_cmpstr (Util.strip_detected_date_text (mom_text, r_mom.start_index, r_mom.end_index), CompareOperator.EQ, "Поговорить с мамой");
+
+        // 5. Rule with built-in date anchor overrides existing date
+        var due_23 = Util.merge_detected_duedate (due1, ru.parse ("каждое 23 число оплата", true));
+        assert_true (due_23.is_recurring);
+        assert_true (due_23.recurrency_type == RecurrencyType.EVERY_MONTH);
+        assert_cmpint (due_23.datetime.get_day_of_month (), CompareOperator.EQ, 23);
+
+        // 6. RU single-phrase fast input (all orders)
+        string p1 = "17 июля каждые две недели оплата";
+        var rp1 = ru.parse (p1, true);
+        assert_nonnull (rp1);
+        assert_nonnull (rp1.recurrence);
+        assert_false (rp1.is_recurrence_without_date);
+        assert_cmpint (rp1.date.get_month (), CompareOperator.EQ, 7);
+        assert_cmpint (rp1.date.get_day_of_month (), CompareOperator.EQ, 17);
+        assert_cmpint (rp1.recurrence.interval, CompareOperator.EQ, 2);
+        assert_cmpstr (Util.strip_detected_date_text (p1, rp1.start_index, rp1.end_index), CompareOperator.EQ, "Оплата");
+
+        string p2 = "каждые две недели с 17 июля оплата";
+        var rp2 = ru.parse (p2, true);
+        assert_nonnull (rp2);
+        assert_nonnull (rp2.recurrence);
+        assert_cmpint (rp2.date.get_month (), CompareOperator.EQ, 7);
+        assert_cmpint (rp2.date.get_day_of_month (), CompareOperator.EQ, 17);
+        assert_cmpint (rp2.recurrence.interval, CompareOperator.EQ, 2);
+        assert_cmpstr (Util.strip_detected_date_text (p2, rp2.start_index, rp2.end_index), CompareOperator.EQ, "Оплата");
+
+        string p3 = "с завтрашнего дня ежедневно в 9 зарядка";
+        var rp3 = ru.parse (p3, true);
+        assert_nonnull (rp3);
+        assert_nonnull (rp3.recurrence);
+        assert_true (rp3.recurrence.recurrence_type == Chrono.RecurrenceType.DAILY);
+        assert_cmpint (rp3.date.get_day_of_month (), CompareOperator.EQ, new DateTime.now_local ().add_days (1).get_day_of_month ());
+        assert_cmpint (rp3.date.get_hour (), CompareOperator.EQ, 9);
+        assert_cmpstr (Util.strip_detected_date_text (p3, rp3.start_index, rp3.end_index), CompareOperator.EQ, "Зарядка");
+
+        string p4 = "еженедельно со вторника 10:30 планёрка";
+        var rp4 = ru.parse (p4, true);
+        assert_nonnull (rp4);
+        assert_nonnull (rp4.recurrence);
+        assert_true (rp4.recurrence.recurrence_type == Chrono.RecurrenceType.WEEKLY);
+        assert_cmpint (rp4.date.get_day_of_week (), CompareOperator.EQ, 2);
+        assert_cmpint (rp4.date.get_hour (), CompareOperator.EQ, 10);
+        assert_cmpint (rp4.date.get_minute (), CompareOperator.EQ, 30);
+        assert_cmpstr (Util.strip_detected_date_text (p4, rp4.start_index, rp4.end_index), CompareOperator.EQ, "Планёрка");
+
+        // 7. EN parity: step-by-step, Option 2, single-phrase, and "from" in title
+        var en_d1 = Util.merge_detected_duedate (null, en.parse ("July 17 pay rent", true));
+        var en_d2 = Util.merge_detected_duedate (en_d1, en.parse ("every 2 weeks pay rent", true));
+        assert_true (en_d2.is_recurring);
+        assert_true (en_d2.recurrency_type == RecurrencyType.EVERY_WEEK);
+        assert_cmpint (en_d2.recurrency_interval, CompareOperator.EQ, 2);
+        assert_cmpint (en_d2.datetime.get_month (), CompareOperator.EQ, 7);
+        assert_cmpint (en_d2.datetime.get_day_of_month (), CompareOperator.EQ, 17);
+
+        var en_from = en.parse ("starting July 20 pay rent", true);
+        assert_nonnull (en_from);
+        assert_true (en_from.is_start_date_update);
+        var en_moved = Util.merge_detected_duedate (en_d2, en_from);
+        assert_true (en_moved.is_recurring);
+        assert_cmpint (en_moved.datetime.get_day_of_month (), CompareOperator.EQ, 20);
+
+        var en_plain = Util.merge_detected_duedate (en_moved, en.parse ("July 25 pay rent", true));
+        assert_false (en_plain.is_recurring);
+        assert_cmpint (en_plain.datetime.get_day_of_month (), CompareOperator.EQ, 25);
+
+        string en_p1 = "every 2 weeks starting July 17 pay rent";
+        var en_rp1 = en.parse (en_p1, true);
+        assert_nonnull (en_rp1);
+        assert_nonnull (en_rp1.recurrence);
+        assert_cmpint (en_rp1.date.get_month (), CompareOperator.EQ, 7);
+        assert_cmpint (en_rp1.date.get_day_of_month (), CompareOperator.EQ, 17);
+        assert_cmpint (en_rp1.recurrence.interval, CompareOperator.EQ, 2);
+        assert_cmpstr (Util.strip_detected_date_text (en_p1, en_rp1.start_index, en_rp1.end_index), CompareOperator.EQ, "Pay rent");
+
+        string en_p2 = "July 17 every 2 weeks pay rent";
+        var en_rp2 = en.parse (en_p2, true);
+        assert_nonnull (en_rp2);
+        assert_nonnull (en_rp2.recurrence);
+        assert_cmpint (en_rp2.date.get_month (), CompareOperator.EQ, 7);
+        assert_cmpint (en_rp2.date.get_day_of_month (), CompareOperator.EQ, 17);
+        assert_cmpstr (Util.strip_detected_date_text (en_p2, en_rp2.start_index, en_rp2.end_index), CompareOperator.EQ, "Pay rent");
+
+        string en_mom = "call from mom tomorrow";
+        var r_en_mom = en.parse (en_mom, true);
+        assert_nonnull (r_en_mom);
+        assert_false (r_en_mom.is_start_date_update);
+        assert_cmpstr (Util.strip_detected_date_text (en_mom, r_en_mom.start_index, r_en_mom.end_index), CompareOperator.EQ, "Call from mom");
+    }
+
     public void register_tests () {
         Test.add_func ("/core/date_recognition/russian_month_and_stripping", test_russian_month_and_stripping);
         Test.add_func ("/core/date_recognition/russian_casual_relative_weekday_and_recurrence", test_russian_casual_relative_weekday_and_recurrence);
@@ -564,5 +739,6 @@ namespace Planify.Tests.DateRecognition {
         Test.add_func ("/core/date_recognition/russian_relative_words_and_time", test_russian_relative_words_and_time);
         Test.add_func ("/core/date_recognition/russian_recurrence_variants_and_duedate", test_russian_recurrence_variants_and_duedate);
         Test.add_func ("/core/date_recognition/english_recurrence_and_bilingual_plurals", test_english_recurrence_and_bilingual_plurals);
+        Test.add_func ("/core/date_recognition/step_by_step_and_start_date_recurrence", test_step_by_step_and_start_date_recurrence);
     }
 }

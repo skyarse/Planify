@@ -87,7 +87,9 @@ namespace Chrono {
                 case "year": type = RecurrenceType.YEARLY; break;
             }
             
-            return create_result (match_info, reference_date, type, interval);
+            var result = create_result (match_info, reference_date, type, interval);
+            result.is_recurrence_without_date = true;
+            return result;
         }
         
         private ParseResult? parse_alias (string text, GLib.DateTime reference_date) {
@@ -103,7 +105,9 @@ namespace Chrono {
                 case "yearly": type = RecurrenceType.YEARLY; break;
             }
             
-            return create_result (match_info, reference_date, type, 1);
+            var result = create_result (match_info, reference_date, type, 1);
+            result.is_recurrence_without_date = true;
+            return result;
         }
         
         private ParseResult? parse_time_of_day (string text, GLib.DateTime reference_date) {
@@ -122,6 +126,8 @@ namespace Chrono {
             var result = create_result (match_info, reference_date, RecurrenceType.DAILY, 1);
             result.recurrence.hour = hour;
             result.date = new DateTime.local (reference_date.get_year (), reference_date.get_month (), reference_date.get_day_of_month (), hour, 0, 0);
+            result.is_recurrence_without_date = true;
+            result.has_explicit_time = true;
             return result;
         }
         
@@ -295,7 +301,9 @@ namespace Chrono {
         private ParseResult? parse_hour (string text, GLib.DateTime reference_date) {
             MatchInfo match_info;
             if (!hour_regex.match (text, 0, out match_info)) return null;
-            return create_result (match_info, reference_date, RecurrenceType.DAILY, 1);
+            var result = create_result (match_info, reference_date, RecurrenceType.DAILY, 1);
+            result.is_recurrence_without_date = true;
+            return result;
         }
         
         private ParseResult create_result (MatchInfo match_info, GLib.DateTime reference_date, RecurrenceType type, int interval) {

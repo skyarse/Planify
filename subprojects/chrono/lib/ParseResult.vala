@@ -42,11 +42,23 @@ namespace Chrono {
         /** True when the matched expression specifies only a time of day without an explicit date. */
         public bool is_time_only { get; set; default = false; }
 
+        /** True when the matched expression explicitly sets a clock time. */
+        public bool has_explicit_time { get; set; default = false; }
+
+        /** True when the matched recurrence has no built-in date anchor (e.g. "every 2 weeks", "daily"). */
+        public bool is_recurrence_without_date { get; set; default = false; }
+
+        /** True when the matched date includes an explicit start-date preposition (e.g. "с 17 июля", "from July 17"). */
+        public bool is_start_date_update { get; set; default = false; }
+
         public ParseResult () {
             start_index = -1;
             end_index = -1;
             matched_text = "";
             is_time_only = false;
+            has_explicit_time = false;
+            is_recurrence_without_date = false;
+            is_start_date_update = false;
         }
     }
 }

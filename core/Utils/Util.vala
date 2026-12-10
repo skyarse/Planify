@@ -1310,6 +1310,100 @@ public class Util : GLib.Object {
         }
     }
 
+    public static Objects.DueDate merge_detected_duedate (
+        Objects.DueDate? existing_duedate,
+        Chrono.ParseResult result,
+        GLib.DateTime? reference_now = null
+    ) {
+        var now = reference_now ?? new GLib.DateTime.now_local ();
+        GLib.DateTime? existing_due = (existing_duedate != null && existing_duedate.date != "")
+            ? existing_duedate.datetime
+            : null;
+        bool existing_has_time = existing_due != null && (existing_due.get_hour () != 0 || existing_due.get_minute () != 0);
+
+        if (result.is_time_only) {
+            var resolved = resolve_detected_due_date (existing_due, result.date, true, now);
+            if (existing_duedate != null && existing_duedate.is_recurring) {
+                var duedate = existing_duedate.duplicate ();
+                duedate.date = Utils.Datetime.get_todoist_datetime_format (resolved);
+                return duedate;
+            }
+            var duedate = new Objects.DueDate ();
+            duedate.date = Utils.Datetime.get_todoist_datetime_format (resolved);
+            return duedate;
+        }
+
+        if (result.recurrence != null) {
+            var duedate = new Objects.DueDate ();
+            GLib.DateTime final_date = result.date;
+
+            if (result.is_recurrence_without_date && existing_due != null) {
+                int hour = result.has_explicit_time
+                    ? result.date.get_hour ()
+                    : (existing_has_time ? existing_due.get_hour () : 0);
+                int minute = result.has_explicit_time
+                    ? result.date.get_minute ()
+                    : (existing_has_time ? existing_due.get_minute () : 0);
+
+                var combined = new GLib.DateTime.local (
+                    existing_due.get_year (),
+                    existing_due.get_month (),
+                    existing_due.get_day_of_month (),
+                    hour,
+                    minute,
+                    0
+                );
+                if (combined != null) {
+                    if (result.has_explicit_time && combined.compare (now) <= 0) {
+                        final_date = result.date;
+                    } else {
+                        final_date = combined;
+                    }
+                }
+            }
+
+            duedate.date = Utils.Datetime.get_todoist_datetime_format (final_date);
+            apply_chrono_recurrence (duedate, result.recurrence);
+            return duedate;
+        }
+
+        if (result.is_start_date_update && existing_duedate != null && existing_duedate.is_recurring) {
+            var duedate = existing_duedate.duplicate ();
+            int hour = result.has_explicit_time
+                ? result.date.get_hour ()
+                : (existing_has_time ? existing_due.get_hour () : 0);
+            int minute = result.has_explicit_time
+                ? result.date.get_minute ()
+                : (existing_has_time ? existing_due.get_minute () : 0);
+
+            var updated = new GLib.DateTime.local (
+                result.date.get_year (),
+                result.date.get_month (),
+                result.date.get_day_of_month (),
+                hour,
+                minute,
+                0
+            );
+            var final_date = updated ?? result.date;
+            duedate.date = Utils.Datetime.get_todoist_datetime_format (final_date);
+
+            // If a single-weekday weekly rule is moved to a different weekday, clear the stale weekday pin.
+            if (duedate.recurrency_type == RecurrencyType.EVERY_WEEK &&
+                duedate.recurrency_weeks != null && duedate.recurrency_weeks != "") {
+                string[] days = duedate.recurrency_weeks.split (",");
+                if (days.length == 1 && days[0].strip () != final_date.get_day_of_week ().to_string ()) {
+                    duedate.recurrency_weeks = "";
+                }
+            }
+
+            return duedate;
+        }
+
+        var duedate = new Objects.DueDate ();
+        duedate.date = Utils.Datetime.get_todoist_datetime_format (result.date);
+        return duedate;
+    }
+
     public static string strip_detected_date_text (string text, int start_index, int end_index) {
         if (start_index < 0 || end_index <= start_index || end_index > text.length) {
             return text;

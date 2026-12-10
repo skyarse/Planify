@@ -1670,22 +1670,7 @@ public class Layouts.QuickAddCore : Adw.Bin {
                     existing_duedate = item.due;
                 }
 
-                GLib.DateTime? existing_due = existing_duedate != null ? existing_duedate.datetime : null;
-                var resolved_date = Util.resolve_detected_due_date (
-                    existing_due,
-                    result.date,
-                    result.is_time_only
-                );
-
-                Objects.DueDate duedate;
-                if (result.is_time_only && existing_duedate != null && existing_duedate.is_recurring) {
-                    duedate = existing_duedate.duplicate ();
-                    duedate.date = Utils.Datetime.get_todoist_datetime_format (resolved_date);
-                } else {
-                    duedate = new Objects.DueDate ();
-                    duedate.date = Utils.Datetime.get_todoist_datetime_format (resolved_date);
-                    Util.apply_chrono_recurrence (duedate, result.recurrence);
-                }
+                Objects.DueDate duedate = Util.merge_detected_duedate (existing_duedate, result);
                 pending_detected_due = duedate;
                 date_animation_gen++;
                 uint gen = date_animation_gen;
