@@ -2,6 +2,8 @@
 set -eu
 
 appdir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+export PLANLET_HOST_LD_LIBRARY_PATH="${LD_LIBRARY_PATH-}"
+export PLANLET_HOST_XDG_CONFIG_HOME="${XDG_CONFIG_HOME-}"
 export LD_LIBRARY_PATH="$appdir/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export PLANIFY_LOCALE_DIR="$appdir/share/locale"
 export PLANLET_LOCALE_DIR="$appdir/share/locale"

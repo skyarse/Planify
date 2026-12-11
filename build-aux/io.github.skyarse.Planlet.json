@@ -12,6 +12,7 @@
         "--share=network",
         "--socket=wayland",
         "--socket=fallback-x11",
+        "--socket=pulseaudio",
         "--talk-name=org.freedesktop.ScreenSaver",
         "--talk-name=io.github.skyarse.Planlet",
         "--talk-name=io.github.skyarse.Planlet.quick-add",

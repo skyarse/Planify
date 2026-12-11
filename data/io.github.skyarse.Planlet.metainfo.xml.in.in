@@ -28,6 +28,11 @@
   <url type="vcs-browser">https://github.com/skyarse/Planlet</url>
   <launchable type="desktop-id">@appid@.desktop</launchable>
   <releases>
+    <release version="4.20.23" date="2026-12-11" urgency="medium">
+      <description translate="no">
+        <p>Fixed duplicated tasks appearing at the top instead of directly below the source task (including subtasks and CalDAV ordering), darkened toast notifications in Dark and Dark Blue themes to match floating surfaces, removed the link-edit popover on click so description links open directly in the browser on left click, and restored task completion sound in both Flatpak (adding pulseaudio socket access) and AppImage (restoring host library environment for pw-play/paplay).</p>
+      </description>
+    </release>
     <release version="4.20.22" date="2026-12-10" urgency="medium">
       <description translate="no">
         <p>Improved bilingual English and Russian smart date, time, and recurrence parsing (space-committed 1500 ms detection, future-only year and time roll-forward, Russian spoken numerals, monthly/weekday/yearly recurrence, step-by-step and single-phrase start-date composition, and live due-date replacement), added universal click-outside dismissal across all Adw.Dialog and AlertDialog sheets, converted Keyboard Shortcuts to a native translated Adw.Dialog, fixed Russian plural translations breaking after CalDAV sync via explicit dngettext domain and 3-form Russian plurals, and fixed English recurrence parser bugs.</p>

@@ -425,6 +425,26 @@ public class Util : GLib.Object {
             Adw.StyleManager.get_default ().color_scheme = Adw.ColorScheme.FORCE_LIGHT;
         }
 
+        string toast_css = "";
+        if (dark_mode) {
+            toast_css = """
+                toast,
+                toastoverlay toast {
+                    background-color: @popover_bg_color;
+                    color: @upcoming_fg_color;
+                    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55), inset 0 0 0 1px @item_border_color;
+                }
+                toast button,
+                toastoverlay toast button {
+                    color: @upcoming_fg_color;
+                }
+                toast button:hover,
+                toastoverlay toast button:hover {
+                    background-color: alpha(#ffffff, 0.10);
+                }
+            """;
+        }
+
         string css = """
             @define-color window_bg_color %s;
             @define-color popover_bg_color %s;
@@ -436,6 +456,7 @@ public class Util : GLib.Object {
             @define-color card_bg_color %s;
             @define-color accent_color %s;
             @define-color accent_bg_color %s;
+            %s
         """.printf (
             window_bg_color,
             popover_bg_color,
@@ -446,7 +467,8 @@ public class Util : GLib.Object {
             selected_color,
             card_bg_color,
             accent_color,
-            accent_color
+            accent_color,
+            toast_css
         );
 
         var display = Gdk.Display.get_default ();
@@ -530,12 +552,19 @@ public class Util : GLib.Object {
 
     public void play_audio () {
         if (is_flatpak ()) {
-            _audio_media = Gtk.MediaFile.for_resource ("/io/github/skyarse/Planlet/success.ogg");
-            _audio_media.loop = false;
-            _audio_media.notify["ended"].connect (() => {
+            if (_audio_media != null) {
+                _audio_media.pause ();
                 _audio_media = null;
+            }
+            var media = Gtk.MediaFile.for_resource ("/io/github/skyarse/Planlet/success.ogg");
+            media.loop = false;
+            media.notify["ended"].connect (() => {
+                if (_audio_media == media) {
+                    _audio_media = null;
+                }
             });
-            _audio_media.play ();
+            _audio_media = media;
+            media.play ();
             return;
         }
 
@@ -553,7 +582,7 @@ public class Util : GLib.Object {
                 var bytes = GLib.resources_lookup_data ("/io/github/skyarse/Planlet/success.ogg", GLib.ResourceLookupFlags.NONE);
                 var cache_dir = Environment.get_user_cache_dir ();
                 DirUtils.create_with_parents (cache_dir, 0755);
-                var path = Path.build_filename (cache_dir, "planify-success.ogg");
+                var path = Path.build_filename (cache_dir, "planlet-success.ogg");
                 FileUtils.set_data (path, bytes.get_data ());
                 _audio_cache_path = path;
             } catch (Error e) {
@@ -567,10 +596,29 @@ public class Util : GLib.Object {
         }
 
         try {
-            new GLib.Subprocess.newv (
-                { player, _audio_cache_path },
+            var launcher = new GLib.SubprocessLauncher (
                 GLib.SubprocessFlags.STDOUT_SILENCE | GLib.SubprocessFlags.STDERR_SILENCE
             );
+            // Restore host library/config env so AppImage's bundled runtime libs do not break host pw-play/paplay.
+            string? host_ld = Environment.get_variable ("PLANLET_HOST_LD_LIBRARY_PATH");
+            if (host_ld != null) {
+                if (host_ld == "") {
+                    launcher.unsetenv ("LD_LIBRARY_PATH");
+                } else {
+                    launcher.setenv ("LD_LIBRARY_PATH", host_ld, true);
+                }
+            } else if (Environment.get_variable ("APPIMAGE") != null) {
+                launcher.unsetenv ("LD_LIBRARY_PATH");
+            }
+            string? host_cfg = Environment.get_variable ("PLANLET_HOST_XDG_CONFIG_HOME");
+            if (host_cfg != null) {
+                if (host_cfg == "") {
+                    launcher.unsetenv ("XDG_CONFIG_HOME");
+                } else {
+                    launcher.setenv ("XDG_CONFIG_HOME", host_cfg, true);
+                }
+            }
+            launcher.spawnv ({ player, _audio_cache_path });
         } catch (Error e) {
             debug ("Could not play audio via %s: %s", player, e.message);
         }
@@ -914,11 +962,120 @@ public class Util : GLib.Object {
         item.delete_item ();
     }
 
+    public static Gee.ArrayList<Objects.Item> assign_duplicate_child_order (
+        Objects.Item source_item,
+        Objects.Item new_item,
+        Gee.ArrayList<Objects.Item> siblings,
+        SortOrderType sort_order = SortOrderType.ASC
+    ) {
+        var modified = new Gee.ArrayList<Objects.Item> ();
+        var active = new Gee.ArrayList<Objects.Item> ();
+
+        foreach (var sib in siblings) {
+            if (!sib.checked && !sib.is_deleted && sib != new_item && (new_item.id == "" || sib.id != new_item.id)) {
+                active.add (sib);
+            }
+        }
+
+        active.sort ((a, b) => {
+            if (a.child_order != b.child_order) {
+                return a.child_order < b.child_order ? -1 : 1;
+            }
+            return strcmp (a.id ?? "", b.id ?? "");
+        });
+
+        int idx = -1;
+        for (int i = 0; i < active.size; i++) {
+            if (active[i] == source_item || (source_item.id != "" && active[i].id == source_item.id)) {
+                idx = i;
+                break;
+            }
+        }
+
+        if (idx == -1) {
+            int64 fallback = (int64) source_item.child_order + (sort_order == SortOrderType.DESC ? -1000 : 1000);
+            new_item.child_order = (int) fallback.clamp (int.MIN + 1000, int.MAX - 1000);
+            return modified;
+        }
+
+        if (sort_order == SortOrderType.DESC) {
+            if (idx == 0) {
+                int64 val = (int64) source_item.child_order - 1000;
+                new_item.child_order = val >= int.MIN ? (int) val : int.MIN;
+                return modified;
+            }
+
+            var prev_item = active[idx - 1];
+            int64 mid = ((int64) prev_item.child_order + (int64) source_item.child_order) / 2;
+            if (mid > prev_item.child_order && mid < source_item.child_order) {
+                new_item.child_order = (int) mid;
+                return modified;
+            }
+
+            int spacing = 1000;
+            for (int i = 0; i < active.size; i++) {
+                int target = (i < idx ? (i + 1) : (i + 2)) * spacing;
+                if (active[i].child_order != target) {
+                    active[i].child_order = target;
+                    modified.add (active[i]);
+                }
+            }
+            new_item.child_order = (idx + 1) * spacing;
+            return modified;
+        }
+
+        if (idx == active.size - 1) {
+            int64 val = (int64) source_item.child_order + 1000;
+            new_item.child_order = val <= int.MAX ? (int) val : int.MAX;
+            return modified;
+        }
+
+        var next_item = active[idx + 1];
+        int64 mid = ((int64) source_item.child_order + (int64) next_item.child_order) / 2;
+        if (mid > source_item.child_order && mid < next_item.child_order) {
+            new_item.child_order = (int) mid;
+            return modified;
+        }
+
+        int spacing = 1000;
+        for (int i = 0; i < active.size; i++) {
+            int target = (i <= idx ? (i + 1) : (i + 2)) * spacing;
+            if (active[i].child_order != target) {
+                active[i].child_order = target;
+                modified.add (active[i]);
+            }
+        }
+        new_item.child_order = (idx + 2) * spacing;
+        return modified;
+    }
+
     public async void duplicate_item (Objects.Item item, string project_id, string section_id = "", string parent_id = "", bool notify = true) {
         var new_item = item.duplicate ();
         new_item.project_id = project_id;
         new_item.section_id = section_id;
         new_item.parent_id = parent_id;
+
+        bool same_container = (
+            project_id == item.project_id &&
+            section_id == item.section_id &&
+            parent_id == item.parent_id
+        );
+        Gee.ArrayList<Objects.Item>? reordered_siblings = null;
+        if (same_container) {
+            Gee.ArrayList<Objects.Item>? siblings = null;
+            if (parent_id != "" && item.parent != null) {
+                siblings = item.parent.items;
+            } else if (section_id != "" && item.section != null) {
+                siblings = item.section.items;
+            } else if (item.project != null) {
+                siblings = item.project.items;
+            }
+
+            if (siblings != null) {
+                SortOrderType sort_order = (item.project != null) ? item.project.sort_order : SortOrderType.ASC;
+                reordered_siblings = assign_duplicate_child_order (item, new_item, siblings, sort_order);
+            }
+        }
 
         item.loading = true;
         item.sensitive = false;
@@ -928,6 +1085,12 @@ public class Util : GLib.Object {
 
             item.loading = false;
             item.sensitive = true;
+
+            if (reordered_siblings != null) {
+                foreach (var sib in reordered_siblings) {
+                    sib.update_async ();
+                }
+            }
 
             yield insert_duplicate_item (new_item, item, notify);
         } else if (new_item.project.source_type == SourceType.CALDAV) {
@@ -939,6 +1102,11 @@ public class Util : GLib.Object {
             item.sensitive = true;
 
             if (response.status) {
+                if (reordered_siblings != null) {
+                    foreach (var sib in reordered_siblings) {
+                        sib.update_async ();
+                    }
+                }
                 yield insert_duplicate_item (new_item, item, notify);
             }
         }
@@ -972,7 +1140,7 @@ public class Util : GLib.Object {
         }
 
         foreach (Objects.Item subitem in item.items) {
-            yield duplicate_item (subitem, new_item.project_id, new_item.section_id, new_item.id, notify);
+            yield duplicate_item (subitem, new_item.project_id, new_item.section_id, new_item.id, false);
         }
 
         if (notify) {
@@ -1216,6 +1384,9 @@ public class Util : GLib.Object {
                 result = date1.compare (date2);
                 if (result == 0) {
                     result = item2.priority - item1.priority;
+                }
+                if (result == 0) {
+                    result = item1.child_order - item2.child_order;
                 }
             } else if (!item1.has_due && item2.has_due) {
                 result = 1;

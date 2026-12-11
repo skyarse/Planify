@@ -37,7 +37,6 @@ public class Widgets.MarkdownEditor : Adw.Bin {
     private Gtk.Popover link_popover;
     private Gtk.Entry link_entry;
     private Gtk.Button link_apply_button;
-    private Gtk.Button link_remove_button;
     private Gtk.TextTag bold_tag;
     private Gtk.TextTag italic_tag;
     private Gtk.TextTag strikethrough_tag;
@@ -54,7 +53,6 @@ public class Widgets.MarkdownEditor : Adw.Bin {
     private bool mouse_pressed = false;
     private bool showing_placeholder = false;
     private Gtk.GestureClick gesture_click;
-    private bool editing_existing_link = false;
     private bool updating_programmatically = false;
     private Gee.HashMap<ulong, GLib.Object> signal_map = new Gee.HashMap<ulong, GLib.Object> ();
 #if WITH_LIBSPELLING
@@ -137,9 +135,18 @@ public class Widgets.MarkdownEditor : Adw.Bin {
         click_controller.event.connect (on_event);
         text_view.add_controller (click_controller);
         
-        gesture_click = new Gtk.GestureClick ();
-        gesture_click.pressed.connect (on_text_clicked);
+        gesture_click = new Gtk.GestureClick () {
+            button = Gdk.BUTTON_PRIMARY
+        };
+        gesture_click.released.connect (on_text_clicked);
         text_view.add_controller (gesture_click);
+
+        var motion_controller = new Gtk.EventControllerMotion ();
+        motion_controller.motion.connect (on_pointer_motion);
+        motion_controller.leave.connect (() => {
+            text_view.set_cursor (null);
+        });
+        text_view.add_controller (motion_controller);
         
         var key_controller = new Gtk.EventControllerKey ();
         key_controller.key_pressed.connect (on_key_pressed);
@@ -375,7 +382,7 @@ public class Widgets.MarkdownEditor : Adw.Bin {
             selected_link_text = buffer.get_text (start, end, false);
             
             if (is_already_link (start, end)) {
-                show_edit_link_popover (start);
+                remove_link_format ();
             } else {
                 show_add_link_popover (start);
             }
@@ -1456,11 +1463,6 @@ public class Widgets.MarkdownEditor : Adw.Bin {
         };
         link_apply_button.add_css_class ("suggested-action");
         
-        link_remove_button = new Gtk.Button.from_icon_name ("user-trash-symbolic") {
-            tooltip_text = _("Remove link")
-        };
-        link_remove_button.add_css_class ("destructive-action");
-        
         var link_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6) {
             margin_start = 6,
             margin_end = 6,
@@ -1478,9 +1480,7 @@ public class Widgets.MarkdownEditor : Adw.Bin {
         };
         
         link_apply_button.clicked.connect (on_link_apply_clicked);
-        link_remove_button.clicked.connect (on_link_remove_clicked);
         link_entry.activate.connect (on_link_apply_clicked);
-        link_entry.changed.connect (on_link_entry_changed);
     }
     
     private bool is_already_link (Gtk.TextIter start, Gtk.TextIter end) {
@@ -1488,34 +1488,7 @@ public class Widgets.MarkdownEditor : Adw.Bin {
     }
     
     private void show_add_link_popover (Gtk.TextIter iter) {
-        editing_existing_link = false;
         link_entry.text = "";
-        
-        var link_box = (Gtk.Box) link_popover.child;
-        if (link_box.get_last_child () == link_remove_button) {
-            link_box.remove (link_remove_button);
-        }
-        if (link_box.get_last_child () != link_apply_button) {
-            link_box.append (link_apply_button);
-        }
-        
-        show_link_popover_at_iter (iter);
-    }
-    
-    private void show_edit_link_popover (Gtk.TextIter iter) {
-        editing_existing_link = true;
-        var url = extract_url_from_link (iter);
-        link_entry.text = url;
-        
-        var link_box = (Gtk.Box) link_popover.child;
-        if (link_box.get_last_child () == link_apply_button) {
-            link_box.remove (link_apply_button);
-        }
-        
-        if (link_box.get_last_child () != link_remove_button) {
-            link_box.append (link_remove_button);
-        }
-        
         show_link_popover_at_iter (iter);
     }
     
@@ -1545,26 +1518,6 @@ public class Widgets.MarkdownEditor : Adw.Bin {
         link_popover.popdown ();
     }
     
-    private void on_link_remove_clicked () {
-        remove_link_format ();
-        link_popover.popdown ();
-    }
-    
-    private void on_link_entry_changed () {
-        if (editing_existing_link) {
-            var url = link_entry.text.strip ();
-            if (url != "") {
-                var cursor = buffer.get_insert ();
-                Gtk.TextIter iter;
-                buffer.get_iter_at_mark (out iter, cursor);
-                
-                if (iter.has_tag (link_tag)) {
-                    replace_link_url_at_cursor (iter, url);
-                }
-            }
-        }
-    }
-    
     private void apply_link_format (string url) {
         Gtk.TextIter start, end;
         if (buffer.get_selection_bounds (out start, out end)) {
@@ -1575,14 +1528,6 @@ public class Widgets.MarkdownEditor : Adw.Bin {
             buffer.insert (ref expanded.start, "[" + clean_text + "](" + url + ")", -1);
             
             apply_markdown_formatting ();
-        } else {
-            var cursor = buffer.get_insert ();
-            Gtk.TextIter iter;
-            buffer.get_iter_at_mark (out iter, cursor);
-            
-            if (iter.has_tag (link_tag)) {
-                replace_link_url_at_cursor (iter, url);
-            }
         }
     }
     
@@ -1654,51 +1599,6 @@ public class Widgets.MarkdownEditor : Adw.Bin {
         return "";
     }
     
-    private void replace_link_url_at_cursor (Gtk.TextIter iter, string new_url) {
-        Gtk.TextIter start, end;
-        buffer.get_bounds (out start, out end);
-        var text = buffer.get_text (start, end, true);
-        
-        var cursor_offset = iter.get_offset ();
-        
-        try {
-            var regex = new GLib.Regex ("\\[([^\\]]+)\\]\\(([^\\)]+)\\)");
-            GLib.MatchInfo match_info;
-            
-            if (regex.match (text, 0, out match_info)) {
-                do {
-                    int text_start_pos, text_end_pos;
-                    match_info.fetch_pos (1, out text_start_pos, out text_end_pos);
-                    
-                    var text_start_chars = text.substring (0, text_start_pos).char_count ();
-                    var text_end_chars = text.substring (0, text_end_pos).char_count ();
-                    
-                    if (cursor_offset >= text_start_chars && cursor_offset <= text_end_chars) {
-                        int full_start_pos, full_end_pos;
-                        match_info.fetch_pos (0, out full_start_pos, out full_end_pos);
-                        
-                        var full_start_chars = text.substring (0, full_start_pos).char_count ();
-                        var full_end_chars = text.substring (0, full_end_pos).char_count ();
-                        
-                        Gtk.TextIter link_start, link_end;
-                        buffer.get_iter_at_offset (out link_start, full_start_chars);
-                        buffer.get_iter_at_offset (out link_end, full_end_chars);
-                        
-                        var link_text = match_info.fetch (1);
-                        
-                        buffer.delete (ref link_start, ref link_end);
-                        buffer.insert (ref link_start, "[" + link_text + "](" + new_url + ")", -1);
-                        
-                        apply_markdown_formatting ();
-                        return;
-                    }
-                } while (match_info.next ());
-            }
-        } catch (GLib.RegexError e) {
-            warning ("Error in regex: %s", e.message);
-        }
-    }
-    
     private void remove_link_at_cursor (Gtk.TextIter iter) {
         Gtk.TextIter start, end;
         buffer.get_bounds (out start, out end);
@@ -1744,28 +1644,47 @@ public class Widgets.MarkdownEditor : Adw.Bin {
         }
     }
     
-    private void on_text_clicked (int n_press, double x, double y) {
-        if (text_mode) return;
-        
-        int buffer_x, buffer_y;
-        text_view.window_to_buffer_coords (Gtk.TextWindowType.TEXT,
-                                          (int)x, (int)y,
-                                          out buffer_x, out buffer_y);
-        
-        Gtk.TextIter iter;
-        text_view.get_iter_at_location (out iter, buffer_x, buffer_y);
-        
-        if (iter.has_tag (link_tag)) {
-            var current_state = gesture_click.get_current_event_state ();
-            
-            if ((current_state & Gdk.ModifierType.CONTROL_MASK) != 0) {
-                open_link_at_iter (iter);
-            } else {
-                buffer.place_cursor (iter);
-                show_edit_link_popover (iter);
-            }
+    private void on_pointer_motion (double x, double y) {
+        if (text_mode) {
+            text_view.set_cursor (null);
+            return;
         }
 
+        int buffer_x, buffer_y;
+        text_view.window_to_buffer_coords (
+            Gtk.TextWindowType.TEXT,
+            (int) x, (int) y,
+            out buffer_x, out buffer_y
+        );
+
+        Gtk.TextIter iter;
+        if (text_view.get_iter_at_location (out iter, buffer_x, buffer_y) && iter.has_tag (link_tag)) {
+            text_view.set_cursor_from_name ("pointer");
+        } else {
+            text_view.set_cursor (null);
+        }
+    }
+
+    private void on_text_clicked (int n_press, double x, double y) {
+        if (text_mode || n_press != 1 || buffer.get_has_selection ()) {
+            return;
+        }
+
+        int buffer_x, buffer_y;
+        text_view.window_to_buffer_coords (
+            Gtk.TextWindowType.TEXT,
+            (int) x, (int) y,
+            out buffer_x, out buffer_y
+        );
+
+        Gtk.TextIter iter;
+        if (!text_view.get_iter_at_location (out iter, buffer_x, buffer_y)) {
+            return;
+        }
+
+        if (iter.has_tag (link_tag)) {
+            open_link_at_iter (iter);
+        }
     }
     
     private string normalize_url (string url) {
@@ -1787,13 +1706,22 @@ public class Widgets.MarkdownEditor : Adw.Bin {
         
         if (url != "") {
             var normalized_url = normalize_url (url);
-            try {
-                AppInfo.launch_default_for_uri (normalized_url, null);
-            } catch (Error e) {
-                Services.EventBus.get_default ().send_toast (
-                    Util.get_default ().create_toast (e.message)
-                );
-            }
+            var launcher = new Gtk.UriLauncher (normalized_url);
+            launcher.launch.begin (text_view.get_root () as Gtk.Window, null, (obj, res) => {
+                try {
+                    launcher.launch.end (res);
+                } catch (Error e) {
+                    if (!(e is Gtk.DialogError.DISMISSED)) {
+                        try {
+                            AppInfo.launch_default_for_uri (normalized_url, null);
+                        } catch (Error fallback_error) {
+                            Services.EventBus.get_default ().send_toast (
+                                Util.get_default ().create_toast (fallback_error.message)
+                            );
+                        }
+                    }
+                }
+            });
         }
     }
 
