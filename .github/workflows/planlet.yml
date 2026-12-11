@@ -223,6 +223,7 @@ jobs:
           dbus-run-session -- flatpak install --user --no-related --no-deps -y "$bundle"
           meta=$(flatpak info --user --show-metadata "io.github.skyarse.Planlet//$channel")
           grep -Fq "wayland" <<<"$meta"
+          grep -Fq "pulseaudio" <<<"$meta"
           ! grep -Eq "org\.gnome\.evolution|org\.gnome\.OnlineAccounts" <<<"$meta"
           test -f "$HOME/.local/share/flatpak/app/io.github.skyarse.Planlet/x86_64/$channel/active/files/share/locale/ru/LC_MESSAGES/io.github.skyarse.Planlet.mo"
           test -f "$HOME/.local/share/flatpak/exports/share/icons/hicolor/128x128/apps/io.github.skyarse.Planlet.png"

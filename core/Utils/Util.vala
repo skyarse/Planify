@@ -552,12 +552,19 @@ public class Util : GLib.Object {
 
     public void play_audio () {
         if (is_flatpak ()) {
-            _audio_media = Gtk.MediaFile.for_resource ("/io/github/skyarse/Planlet/success.ogg");
-            _audio_media.loop = false;
-            _audio_media.notify["ended"].connect (() => {
+            if (_audio_media != null) {
+                _audio_media.pause ();
                 _audio_media = null;
+            }
+            var media = Gtk.MediaFile.for_resource ("/io/github/skyarse/Planlet/success.ogg");
+            media.loop = false;
+            media.notify["ended"].connect (() => {
+                if (_audio_media == media) {
+                    _audio_media = null;
+                }
             });
-            _audio_media.play ();
+            _audio_media = media;
+            media.play ();
             return;
         }
 
@@ -575,7 +582,7 @@ public class Util : GLib.Object {
                 var bytes = GLib.resources_lookup_data ("/io/github/skyarse/Planlet/success.ogg", GLib.ResourceLookupFlags.NONE);
                 var cache_dir = Environment.get_user_cache_dir ();
                 DirUtils.create_with_parents (cache_dir, 0755);
-                var path = Path.build_filename (cache_dir, "planify-success.ogg");
+                var path = Path.build_filename (cache_dir, "planlet-success.ogg");
                 FileUtils.set_data (path, bytes.get_data ());
                 _audio_cache_path = path;
             } catch (Error e) {
@@ -589,10 +596,29 @@ public class Util : GLib.Object {
         }
 
         try {
-            new GLib.Subprocess.newv (
-                { player, _audio_cache_path },
+            var launcher = new GLib.SubprocessLauncher (
                 GLib.SubprocessFlags.STDOUT_SILENCE | GLib.SubprocessFlags.STDERR_SILENCE
             );
+            // Restore host library/config env so AppImage's bundled runtime libs do not break host pw-play/paplay.
+            string? host_ld = Environment.get_variable ("PLANLET_HOST_LD_LIBRARY_PATH");
+            if (host_ld != null) {
+                if (host_ld == "") {
+                    launcher.unsetenv ("LD_LIBRARY_PATH");
+                } else {
+                    launcher.setenv ("LD_LIBRARY_PATH", host_ld, true);
+                }
+            } else if (Environment.get_variable ("APPIMAGE") != null) {
+                launcher.unsetenv ("LD_LIBRARY_PATH");
+            }
+            string? host_cfg = Environment.get_variable ("PLANLET_HOST_XDG_CONFIG_HOME");
+            if (host_cfg != null) {
+                if (host_cfg == "") {
+                    launcher.unsetenv ("XDG_CONFIG_HOME");
+                } else {
+                    launcher.setenv ("XDG_CONFIG_HOME", host_cfg, true);
+                }
+            }
+            launcher.spawnv ({ player, _audio_cache_path });
         } catch (Error e) {
             debug ("Could not play audio via %s: %s", player, e.message);
         }
