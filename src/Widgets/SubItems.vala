@@ -182,6 +182,12 @@ public class Widgets.SubItems : Adw.Bin {
 
         signal_map[item_parent.item_added.connect (add_item)] = item_parent;
 
+        signal_map[Services.EventBus.get_default ().update_section_sort_func.connect ((project_id, section_id, value) => {
+            if (item_parent.project_id == project_id && item_parent.section_id == section_id) {
+                update_sort ();
+            }
+        })] = Services.EventBus.get_default ();
+
         signal_map[Services.Store.instance ().item_updated.connect ((item, update_id) => {
             if (items_map.has_key (item.id)) {
                 if (items_map[item.id].update_id != update_id) {

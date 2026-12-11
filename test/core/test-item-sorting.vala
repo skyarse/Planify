@@ -172,6 +172,88 @@ namespace Planify.Tests.ItemSorting {
         }
     }
 
+    void test_duplicate_child_order_places_below_source () {
+        var project = make_project ("project-dup", "Work");
+
+        // 1. Sparse 1000-spaced list: duplicating middle item uses midpoint with zero sibling writes
+        var a = make_item (project, Constants.PRIORITY_4, "2026-01-01T10:00:00Z", "A");
+        a.id = "a";
+        a.child_order = 1000;
+        var b = make_item (project, Constants.PRIORITY_4, "2026-01-02T10:00:00Z", "B");
+        b.id = "b";
+        b.child_order = 2000;
+        var c = make_item (project, Constants.PRIORITY_4, "2026-01-03T10:00:00Z", "C");
+        c.id = "c";
+        c.child_order = 3000;
+
+        var siblings = new Gee.ArrayList<Objects.Item> ();
+        siblings.add (a);
+        siblings.add (b);
+        siblings.add (c);
+
+        var dup_b = b.duplicate ();
+        assert_cmpint (dup_b.child_order, CompareOperator.EQ, 2000);
+        var modified = Util.assign_duplicate_child_order (b, dup_b, siblings, SortOrderType.ASC);
+        assert_cmpint (modified.size, CompareOperator.EQ, 0);
+        assert_cmpint (dup_b.child_order, CompareOperator.EQ, 2500);
+        assert_true (Util.get_default ().set_item_sort_func (b, dup_b, SortedByType.MANUAL, SortOrderType.ASC) < 0);
+        assert_true (Util.get_default ().set_item_sort_func (dup_b, c, SortedByType.MANUAL, SortOrderType.ASC) < 0);
+
+        // 2. Last item gets +1000
+        var dup_c = c.duplicate ();
+        var mod_c = Util.assign_duplicate_child_order (c, dup_c, siblings, SortOrderType.ASC);
+        assert_cmpint (mod_c.size, CompareOperator.EQ, 0);
+        assert_cmpint (dup_c.child_order, CompareOperator.EQ, 4000);
+
+        // 3. Dense consecutive orders (0, 1, 2): normalizes cleanly so duplicate sits strictly between B and C
+        var d0 = make_item (project, Constants.PRIORITY_4, "2026-01-01T10:00:00Z", "D0");
+        d0.id = "d0";
+        d0.child_order = 0;
+        var d1 = make_item (project, Constants.PRIORITY_4, "2026-01-02T10:00:00Z", "D1");
+        d1.id = "d1";
+        d1.child_order = 1;
+        var d2 = make_item (project, Constants.PRIORITY_4, "2026-01-03T10:00:00Z", "D2");
+        d2.id = "d2";
+        d2.child_order = 2;
+
+        var dense = new Gee.ArrayList<Objects.Item> ();
+        dense.add (d0);
+        dense.add (d1);
+        dense.add (d2);
+
+        var dup_d1 = d1.duplicate ();
+        var mod_dense = Util.assign_duplicate_child_order (d1, dup_d1, dense, SortOrderType.ASC);
+        assert_true (mod_dense.size > 0);
+        assert_true (d0.child_order < d1.child_order);
+        assert_true (d1.child_order < dup_d1.child_order);
+        assert_true (dup_d1.child_order < d2.child_order);
+
+        // 4. Large CalDAV-like sort orders do not overflow 32-bit int midpoint
+        var cal1 = make_item (project, Constants.PRIORITY_4, "2026-01-01T10:00:00Z", "Cal1");
+        cal1.id = "cal1";
+        cal1.child_order = 1500000000;
+        var cal2 = make_item (project, Constants.PRIORITY_4, "2026-01-02T10:00:00Z", "Cal2");
+        cal2.id = "cal2";
+        cal2.child_order = 1500001000;
+
+        var cal_list = new Gee.ArrayList<Objects.Item> ();
+        cal_list.add (cal1);
+        cal_list.add (cal2);
+
+        var dup_cal1 = cal1.duplicate ();
+        var mod_cal = Util.assign_duplicate_child_order (cal1, dup_cal1, cal_list, SortOrderType.ASC);
+        assert_cmpint (mod_cal.size, CompareOperator.EQ, 0);
+        assert_cmpint (dup_cal1.child_order, CompareOperator.EQ, 1500000500);
+
+        // 5. Reverse manual order (DESC): duplicate sorts visually right below source
+        var dup_b_desc = b.duplicate ();
+        var mod_desc = Util.assign_duplicate_child_order (b, dup_b_desc, siblings, SortOrderType.DESC);
+        assert_cmpint (mod_desc.size, CompareOperator.EQ, 0);
+        assert_cmpint (dup_b_desc.child_order, CompareOperator.EQ, 1500);
+        assert_true (Util.get_default ().set_item_sort_func (b, dup_b_desc, SortedByType.MANUAL, SortOrderType.DESC) < 0);
+        assert_true (Util.get_default ().set_item_sort_func (dup_b_desc, a, SortedByType.MANUAL, SortOrderType.DESC) < 0);
+    }
+
     public void register_tests () {
         Test.add_func ("/item-sorting/orders-by-priority-within-the-same-project",
                        test_orders_by_priority_within_the_same_project);
@@ -189,5 +271,7 @@ namespace Planify.Tests.ItemSorting {
                        test_sorts_an_orphaned_task_against_one_with_a_project);
         Test.add_func ("/item-sorting/returns-zero-only-when-comparing-an-item-with-itself",
                        test_returns_zero_only_when_comparing_an_item_with_itself);
+        Test.add_func ("/item-sorting/duplicate-child-order-places-below-source",
+                       test_duplicate_child_order_places_below_source);
     }
 }
